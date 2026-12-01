@@ -458,19 +458,23 @@ def seg_Q():
     blk = hero_block(face="-Y", reveal=(t0 - 0.2, t0 + 1.7))
     blk.location = (bx, by, Q_FLOOR - 0.02)
     blk.rotation_euler = (math.radians(2.5), 0.0, math.radians(4.0))
-    agent("scribe", (bx - 1.0, by - 1.05, Q_FLOOR), math.radians(-35), seed=5, fallbacks=("point", "talkA"))
-    for k in range(3):                                       # the levering crew, on the far side
-        agent("pry", (bx - 0.55 + 0.55 * k, by + 1.25 + 0.1 * k, Q_FLOOR), math.pi + rnd.uniform(-0.2, 0.2), seed=40 + k,
+    fy0 = by - BLOCK[1] / 2                                   # the marked (south) face
+    agent("scribe", (bx - 0.75, fy0 - 0.9, Q_FLOOR), math.atan2(-0.75, 0.9), seed=5, fallbacks=("point", "talkA"))
+    for k in range(3):                                       # the levering crew, on the far side: lever tips under its edge
+        agent("pry", (bx - 0.5 + 0.5 * k, by + BLOCK[1] / 2 + 1.77, Q_FLOOR), math.pi, seed=40 + k,
               fallbacks=("lever", "pullheavy", "push"))
-    # masons kneeling on the blocks, striking into the channels with mallet and copper chisel
+    # masons kneeling on the floor along the edges of the cut grid, chisels on the blocks' sides (~0.4 m up)
     ms = 0
-    for i in range(1, len(gx) - 1, 2):
-        for j in (1, 3, 5, 7):
-            if rnd.random() < 0.55:
-                x = gx[i] + 0.83 * rnd.choice((-1, 1))
-                y = gy[j] + rnd.uniform(-0.3, 0.3)
-                agent("mason", (x, y, top), rnd.choice((math.pi / 2, -math.pi / 2)) + rnd.uniform(-0.3, 0.3),
-                      seed=rnd.randrange(999), fallbacks=("mallet", "mallet2", "dig"))
+    for i in range(0, len(gx), 2):
+        for side, y_face in ((-1, gy[0] - 0.5), (1, gy[-1] + 0.5)):
+            if rnd.random() < 0.6:
+                # the chisel tip is ~0.63 m ahead and 0.30 m to his left: stand him off the face accordingly
+                facing = 0.0 if side < 0 else math.pi                # facing the grid (+Y from the south side)
+                fwd = Vector((-math.sin(facing), math.cos(facing), 0.0))
+                left = Vector((-fwd.y, fwd.x, 0.0))
+                tip = Vector((gx[i] + rnd.uniform(-0.3, 0.3), y_face, 0.0))
+                p = tip - fwd * 0.63 - left * 0.30
+                agent("mason", (p.x, p.y, Q_FLOOR), facing, seed=rnd.randrange(999), fallbacks=("mallet", "mallet2", "dig"))
                 ms += 1
     # a sledge waits at the ramp foot; porters carry chips out in baskets; an overseer on the bench above
     g, front, d, side, facing = R.crew("q_haul", (-20.5, 0.4, Q_FLOOR), (-1.0, 0.0), n=6, seed=7, step=False)
@@ -592,8 +596,9 @@ def seg_C():
     tm = 23.6
     for t, p in ((t0, p0), (tm, p0), (tm + 0.6, p0.lerp(p1, 0.5) + Vector((0, 0, 0.7))), (tm + 1.3, p1), (t1, p1)):
         R.obj_key(blk, "location", Vector(p), t, "BEZIER")
-    for k in range(4):
-        agent("pry", (hx - 1.2 + 0.4 * k, hy - 20.2, 1.6), 0.0, seed=70 + k, fallbacks=("lever", "pullheavy", "push"))
+    for k in range(3):                                       # lever tips under the sledge load's near edge
+        agent("pry", (hx - 3.5 + 0.5 * k, hy - 18.0 - BLOCK[0] / 2 - 1.77, 1.6), 0.0, seed=70 + k,
+              fallbacks=("lever", "pullheavy", "push"))
     R.sky(150, 48, strength=0.2, key=7.0, colour=(1.0, 0.92, 0.82), mist=(150, 3000, 0.15, (0.85, 0.82, 0.78)))
     # a low drone flight up the canal, over the queueing boats, ending on the quay with the pyramid beyond
     keys = [R.k8(t0, (hx + 470, hy + 30, 34), (hx + 80, hy + 5, 4), 26),

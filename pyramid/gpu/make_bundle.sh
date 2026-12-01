@@ -12,6 +12,8 @@ for f in water_hq; do [ -f "pyramid/blender/$f.py" ] && cp "pyramid/blender/$f.p
 cp assets/mocap/cmu/*.bvh "$STAGE/pyramid/assets/cmu/"
 cp pyramid/geometry.py "$STAGE/pyramid/"
 cp pyramid/gpu/{job.json,README.md} "$STAGE/pyramid/gpu/"
+mkdir -p "$STAGE/pyramid/gpu/cache"                            # the baked crowd library (saves ~6 min and the MPFB skins on the GPU box)
+cp pyramid/gpu/cache/agents_v5.blend "$STAGE/pyramid/gpu/cache/"
 cp -r pyramid/assets/polyhaven "$STAGE/pyramid/assets/"
 cp -r pyramid/assets/dem "$STAGE/pyramid/assets/"                # real elevation (NASA SRTM, public domain), cleaned cache
 cp -r pyramid/assets/gen3d_photos "$STAGE/pyramid/assets/"         # CC0 museum photos -> scripts/gen3d.sh -> assets/gen3d
