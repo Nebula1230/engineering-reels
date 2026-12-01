@@ -1,0 +1,19 @@
+15:34:25 | INFO: Data are loaded, start creating Blender stuff
+15:34:25 | INFO: Blender create Mesh node Cube.004
+15:34:25 | INFO: Blender create Mesh node BODY.040
+15:34:26 | INFO: Blender create Mesh node BODY.000
+15:34:26 | INFO: Blender create Mesh node BODY.002
+15:34:26 | INFO: glTF import finished in 0.42s
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+RNA_float_set: NodeSocket.default_value not found.
+Fra:138 Mem:446.75M (Peak 446.75M) | Time:00:14.03 | Rendering 1 / 48 samples
+Fra:138 Mem:446.75M (Peak 446.75M) | Time:00:22.16 | Rendering 25 / 48 samples
+Fra:138 Mem:446.75M (Peak 446.75M) | Time:00:29.92 | Rendering 48 / 48 samples
+Fra:138 Mem:136.97M (Peak 478.39M) | Time:00:30.17 | Compositing
+Saved: '/home/hkerroum/Documents/engineering-reels/space-skills-workspace/iteration-2/saturn-flyby-stills/with_skill/outputs/iter2/still_end.png'
+Time: 00:37.55 (Saving: 00:01.97)
+
+PLAN f=138 dist=227 saturn_px=(594, 813, 225.2) planet_diam=823px phase=130deg sun_from_axis=54deg (vfov/2=35) ring_outer=[(1625, 457, 134.7), (1305, 337, 227.1), (875, 483, 318.3), (495, 699, 355.0), (154, 964, 315.6), (-130, 1297, 223.2), (-84, 1608, 132.0), (960, 1236, 95.3)] probe_px=(472, 1442, 6.6)
+DONE iter2/still_end.png
+
+Blender quit

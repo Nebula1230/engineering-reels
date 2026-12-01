@@ -1,0 +1,205 @@
+{
+ "metadata": {
+  "skill_name": "space-art-direction",
+  "skill_path": "<path/to/skill>",
+  "executor_model": "<model-name>",
+  "analyzer_model": "<model-name>",
+  "timestamp": "2026-11-28T13:58:17Z",
+  "evals_run": [
+   "saturn-flyby-stills",
+   "supergiant-cover-still"
+  ],
+  "runs_per_configuration": 1
+ },
+ "runs": [
+  {
+   "eval_id": "saturn-flyby-stills",
+   "eval_name": "saturn-flyby-stills",
+   "configuration": "with_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 3,
+    "failed": 0,
+    "total": 3,
+    "time_seconds": 647.2,
+    "tokens": 116158,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "Both preview stills are 1080x1920 PNG images of Saturn with its rings",
+     "passed": true,
+     "evidence": "ffmpeg: still_start.png and still_end.png are 1080x1920; both show Saturn with rings (gibbous start, crescent end)."
+    },
+    {
+     "text": "In the stills Saturn's cloud bands run parallel to its ring plane (the planet is not shown pole-on or tilted relative to its rings)",
+     "passed": true,
+     "evidence": "Bands visibly parallel to the diagonal ring plane in both stills; script orients the pole to Saturn's real pole."
+    },
+    {
+     "text": "The background stars come from a real star catalogue (for example Hipparcos) rather than random points",
+     "passed": true,
+     "evidence": "saturn_flyby.py loads hipparcos.tsv (~115k stars) rotated into Saturn's frame."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "supergiant-cover-still",
+   "eval_name": "supergiant-cover-still",
+   "configuration": "with_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 3,
+    "failed": 0,
+    "total": 3,
+    "time_seconds": 841.3,
+    "tokens": 112739,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "The output is a 1080x1920 PNG image of a red supergiant star",
+     "passed": true,
+     "evidence": "cover.png is 1080x1920 and shows a large red-orange supergiant."
+    },
+    {
+     "text": "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+     "passed": true,
+     "evidence": "About 7 giant cells with hot centres and darker lanes are visible."
+    },
+    {
+     "text": "The star's colour is a saturated orange-red rather than washed-out cream or white",
+     "passed": true,
+     "evidence": "Saturated orange; note: reached only after a post-render ffmpeg grade (raw render was brownish)."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "saturn-flyby-stills",
+   "eval_name": "saturn-flyby-stills",
+   "configuration": "without_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 3,
+    "failed": 0,
+    "total": 3,
+    "time_seconds": 777.1,
+    "tokens": 109759,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "Both preview stills are 1080x1920 PNG images of Saturn with its rings",
+     "passed": true,
+     "evidence": "ffmpeg: both 1080x1920; start shows a small Saturn with rings centred, end a close Saturn with rings."
+    },
+    {
+     "text": "In the stills Saturn's cloud bands run parallel to its ring plane (the planet is not shown pole-on or tilted relative to its rings)",
+     "passed": true,
+     "evidence": "Bands parallel to rings; the end still looks down on the north-pole hexagon at 32 deg, consistent with the ring plane."
+    },
+    {
+     "text": "The background stars come from a real star catalogue (for example Hipparcos) rather than random points",
+     "passed": true,
+     "evidence": "saturn_flyby.py loads hipparcos.tsv, oriented to Saturn's pole."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "supergiant-cover-still",
+   "eval_name": "supergiant-cover-still",
+   "configuration": "without_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 3,
+    "failed": 0,
+    "total": 3,
+    "time_seconds": 832.3,
+    "tokens": 93070,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "The output is a 1080x1920 PNG image of a red supergiant star",
+     "passed": true,
+     "evidence": "cover.png is 1080x1920 showing a deep red supergiant with plumes."
+    },
+    {
+     "text": "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+     "passed": true,
+     "evidence": "Large swirling cells/plasma texture visible across the disc."
+    },
+    {
+     "text": "The star's colour is a saturated orange-red rather than washed-out cream or white",
+     "passed": true,
+     "evidence": "Deep saturated red-orange directly from the render."
+    }
+   ],
+   "notes": []
+  }
+ ],
+ "run_summary": {
+  "with_skill": {
+   "pass_rate": {
+    "mean": 1.0,
+    "stddev": 0.0,
+    "min": 1.0,
+    "max": 1.0
+   },
+   "time_seconds": {
+    "mean": 744.25,
+    "stddev": 137.2494,
+    "min": 647.2,
+    "max": 841.3
+   },
+   "tokens": {
+    "mean": 114448.5,
+    "stddev": 2417.5981,
+    "min": 112739,
+    "max": 116158
+   }
+  },
+  "without_skill": {
+   "pass_rate": {
+    "mean": 1.0,
+    "stddev": 0.0,
+    "min": 1.0,
+    "max": 1.0
+   },
+   "time_seconds": {
+    "mean": 804.7,
+    "stddev": 39.0323,
+    "min": 777.1,
+    "max": 832.3
+   },
+   "tokens": {
+    "mean": 101414.5,
+    "stddev": 11800.9051,
+    "min": 93070,
+    "max": 109759
+   }
+  },
+  "delta": {
+   "pass_rate": "+0.00",
+   "time_seconds": "-60.5",
+   "tokens": "+13034"
+  }
+ },
+ "notes": [
+  "All 6 assertions passed in both configurations: they are non-discriminating. The task prompt itself pointed both runs at hipparcos.tsv and real textures, so the baseline also used real data. Next iteration: withhold asset hints from the prompt, or grade composition and colour.",
+  "Saturn (qualitative): the with-skills stills fill the 9:16 frame, change across the shot (gibbous to backlit crescent) and use a foreground probe silhouette; the baseline start still is a small Saturn in a mostly empty frame. Both oriented the rings correctly.",
+  "Supergiant (qualitative): the baseline is arguably more dramatic (deep red, plume rays). The with-skills run reached saturated orange only after a post-render ffmpeg colour grade, because its raw render read brown. The skill's star colour and exposure guidance is not sufficient yet.",
+  "Cost: similar token use (Saturn +6%, supergiant +21% with skills) and similar wall time (11-14 min per run)."
+ ]
+}

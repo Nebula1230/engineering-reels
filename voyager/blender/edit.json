@@ -1,0 +1,4 @@
+{"fps": 30,
+ "shots": [["L", 4.0], ["S", 5.0], ["B", 4.5], ["I", 4.5], ["R", 4.0], ["T", 3.0], ["P", 6.0], ["H", 7.0], ["X", 10.0], ["C", 6.0], ["E", 6.0]],
+ "cuts": ["up+flash", "right", "down", "up", "right", "right", "left+flash", "left", "down", "up"],
+ "_cuts_doc": "Transition at each cut (shot i -> i+1): a motion-blurred whip of the camera (right/left = pan, up/down = tilt); the outgoing shot accelerates into it over its last --twin s, the incoming one decelerates out of it, same direction and speed at the cut. +flash adds an exposure flash peaking on the cut."}

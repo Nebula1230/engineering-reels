@@ -1,0 +1,30 @@
+{
+ "expectations": [
+  {
+   "text": "The output is a 1080x1920 PNG of Earth from orbit with the day/night terminator visible in the frame",
+   "passed": true,
+   "evidence": "1080x1920; terminator crosses the Gulf of Mexico / US; check_still fill 33.8%."
+  },
+  {
+   "text": "City lights are visible on the night side and do not appear on the sunlit side",
+   "passed": true,
+   "evidence": "US East Coast and Great Lakes lights on the night side only."
+  },
+  {
+   "text": "Clouds are visible over the surface on the day side",
+   "passed": true,
+   "evidence": "Cloud layer visible over the day side."
+  },
+  {
+   "text": "The atmosphere glow appears along the sunlit limb and is not a uniform glow around the whole night-side limb",
+   "passed": true,
+   "evidence": "Blue day limb, orange sunset band, faint green airglow on the night limb (not a uniform glow)."
+  }
+ ],
+ "summary": {
+  "passed": 4,
+  "failed": 0,
+  "total": 4,
+  "pass_rate": 1.0
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "name": "pyramid",
+ "type": "Instagram/TikTok reel, 62 s, 9 shots (GPU edition of v3)",
+ "out": "out/pyramid",
+ "quality": {
+  "preview": "gpu_preview",
+  "final": "gpu_final"
+ },
+ "preview_every": 30,
+ "env": {
+  "PYRAMID_TEX_RES": "4k",
+  "PYRAMID_DISPLACE": "1"
+ },
+ "shots": [
+  {
+   "id": "A",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "A"
+   ],
+   "frames": "0-274"
+  },
+  {
+   "id": "B",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "B"
+   ],
+   "frames": "265-479"
+  },
+  {
+   "id": "C",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "C"
+   ],
+   "frames": "480-659"
+  },
+  {
+   "id": "D",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "D"
+   ],
+   "frames": "660-989"
+  },
+  {
+   "id": "E",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "E"
+   ],
+   "frames": "990-1079"
+  },
+  {
+   "id": "F",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "F"
+   ],
+   "frames": "1080-1349"
+  },
+  {
+   "id": "G",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "G"
+   ],
+   "frames": "1350-1448"
+  },
+  {
+   "id": "H",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "H"
+   ],
+   "frames": "1431-1664"
+  },
+  {
+   "id": "I",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "I"
+   ],
+   "frames": "1635-1859"
+  }
+ ]
+}

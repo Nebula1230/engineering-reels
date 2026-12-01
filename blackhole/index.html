@@ -1,0 +1,236 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Kerr Black Hole Render</title>
+<style>html, body { margin: 0; background: #000; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+// Kerr black hole (spin a), geometric units G = c = M = 1. Boyer-Lindquist coordinates.
+// Light rays: separated Kerr geodesics in Mino time  r'' = R'(r)/2,  theta'' = Theta'(theta)/2,
+//   phi' = a P/Delta - a + L/sin^2(theta),  with E = 1, angular momentum L and Carter constant Q.
+// Camera: zero-angular-momentum observer (ZAMO), optionally free-falling inwards (relativistic aberration + Doppler).
+uniform vec2 uRes;
+uniform vec3 uCamBL;        // camera (r, theta, phi)
+uniform vec3 uLook;         // forward, in the local (e_r, e_theta, e_phi) frame
+uniform vec3 uUp;
+uniform float uTanFov, uTime, uExposure, uBeta, uSpin;
+uniform mat3 uSkyRot;
+uniform sampler2D uSky;
+uniform int uSPP;
+out vec4 frag;
+
+const float PI = 3.14159265;
+const float ROUT = 15.0;
+
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float noise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float n000 = hash3(i), n100 = hash3(i + vec3(1, 0, 0)), n010 = hash3(i + vec3(0, 1, 0)), n110 = hash3(i + vec3(1, 1, 0));
+  float n001 = hash3(i + vec3(0, 0, 1)), n101 = hash3(i + vec3(1, 0, 1)), n011 = hash3(i + vec3(0, 1, 1)), n111 = hash3(i + vec3(1, 1, 1));
+  return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y), mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+}
+float fbm3(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * noise3(p); p *= 2.03; a *= 0.5; } return s; }
+
+vec3 blackbody(float T) {
+  float t = clamp(T, 800.0, 40000.0) / 100.0;
+  float r = t <= 66.0 ? 1.0 : clamp(1.293 * pow(t - 60.0, -0.1332), 0.0, 1.0);
+  float g = t <= 66.0 ? clamp(0.390 * log(t) - 0.6318, 0.0, 1.0) : clamp(1.1298 * pow(t - 60.0, -0.0755), 0.0, 1.0);
+  float b = t >= 66.0 ? 1.0 : (t <= 19.0 ? 0.0 : clamp(0.5432 * log(t - 10.0) - 1.1963, 0.0, 1.0));
+  return pow(vec3(r, g, b), vec3(2.2));
+}
+vec3 sky(vec3 d, float lod) {
+  d = uSkyRot * d;
+  vec2 uv = vec2(0.5 - atan(d.y, d.x) / (2.0 * PI), 0.5 - asin(clamp(d.z, -1.0, 1.0)) / PI);
+  return pow(texture(uSky, uv, 0.5 + lod).rgb, vec3(2.2));
+}
+vec3 bl2cart(float r, float th, float ph, float a) {
+  float s = sqrt(r * r + a * a) * sin(th);
+  return vec3(s * cos(ph), s * sin(ph), r * cos(th));
+}
+float rIsco(float a) {                                      // prograde ISCO (Bardeen-Press-Teukolsky)
+  float z1 = 1.0 + pow(1.0 - a * a, 1.0 / 3.0) * (pow(1.0 + a, 1.0 / 3.0) + pow(1.0 - a, 1.0 / 3.0));
+  float z2 = sqrt(3.0 * a * a + z1 * z1);
+  return 3.0 + z2 - sqrt((3.0 - z1) * (3.0 + z1 + 2.0 * z2));
+}
+vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+vec3 trace(vec2 fragPos) {
+  float a = uSpin, a2 = a * a;
+  float rh = 1.0 + sqrt(1.0 - a2), risco = rIsco(a);
+  // ---- view direction in the camera frame, then relativistic aberration for the in-falling camera
+  vec2 ndc = (fragPos / uRes) * 2.0 - 1.0; ndc.x *= uRes.x / uRes.y;
+  vec3 fw = normalize(uLook), rt = normalize(cross(fw, uUp)), up = cross(rt, fw);
+  vec3 d = normalize(fw + ndc.x * uTanFov * rt + ndc.y * uTanFov * up);   // local (e_r, e_th, e_ph)
+  float beta = uBeta, gam = 1.0 / sqrt(1.0 - beta * beta);
+  vec3 m = vec3(-1.0, 0.0, 0.0);                             // motion: radially inwards
+  float cp = dot(d, m);                                      // angle to the motion, observer frame
+  float cz = (cp - beta) / (1.0 - beta * cp);               // same direction in the ZAMO frame
+  vec3 perp = d - cp * m; float pl = length(perp);
+  vec3 dz = pl > 1e-6 ? normalize(cz * m + sqrt(max(1.0 - cz * cz, 0.0)) * perp / pl) : d;
+  float Dcam = 1.0 / (gam * (1.0 - beta * cp));              // observer Doppler factor
+  // ---- constants of motion from the ZAMO frame at the camera (E = 1)
+  float r = uCamBL.x, th = uCamBL.y, ph = uCamBL.z;
+  float s = sin(th), c = cos(th);
+  float S = r * r + a2 * c * c, D = r * r - 2.0 * r + a2;
+  float Aa = (r * r + a2) * (r * r + a2) - a2 * D * s * s, om = 2.0 * a * r / Aa;
+  float Eloc = 1.0 / (sqrt(S * D / Aa) + om * sqrt(Aa / S) * s * dz.z);
+  float L = Eloc * dz.z * sqrt(Aa / S) * s;
+  float pr = Eloc * dz.x * sqrt(S / D), pth = Eloc * dz.y * sqrt(S);
+  float Q = pth * pth + c * c * (L * L / (s * s) - a2);
+  float rd = D * pr, thd = pth;                              // dr/dtau, dtheta/dtau (Mino time)
+  vec3 col = vec3(0.0); float trans = 1.0;
+  vec3 prev = bl2cart(r, th, ph, a);
+  bool escaped = false; vec3 outDir = vec3(0.0); float winding = 0.0;
+  for (int i = 0; i < 1500; i++) {
+    float sn = max(abs(sin(th)), 1e-4);
+    float z0 = r * cos(th), hgt = 0.035 * r;
+    bool inSlab = abs(z0) < 4.0 * hgt && r < ROUT + 2.0 && r > risco * 0.85;
+    float ds = inSlab ? 0.04 + 0.012 * r : 0.05 + 0.08 * r * clamp((r - rh) / 3.0, 0.15, 1.0);
+    float SS = r * r + a2 * cos(th) * cos(th);
+    float h = ds / SS * clamp(sn / 0.3, 0.015, 1.0);          // Mino-time step ~ spatial step ds (finer near the spin axis)
+    // RK2 (midpoint) on the second-order system
+    float P = r * r + a2 - a * L, Dd = r * r - 2.0 * r + a2;
+    float Rp = 4.0 * r * P - (2.0 * r - 2.0) * ((L - a) * (L - a) + Q);
+    float Tp = -2.0 * a2 * cos(th) * sn + 2.0 * L * L * cos(th) / (sn * sn * sn);
+    float rm = r + 0.5 * h * rd, thm = th + 0.5 * h * thd;
+    float rdm = rd + 0.25 * h * Rp, thdm = thd + 0.25 * h * Tp;
+    float snm = max(abs(sin(thm)), 1e-4);
+    float Pm = rm * rm + a2 - a * L, Dm = rm * rm - 2.0 * rm + a2;
+    float Rpm = 4.0 * rm * Pm - (2.0 * rm - 2.0) * ((L - a) * (L - a) + Q);
+    float Tpm = -2.0 * a2 * cos(thm) * snm + 2.0 * L * L * cos(thm) / (snm * snm * snm);
+    float phdm = a * Pm / Dm - a + L / (snm * snm);
+    r += h * rdm; th += h * thdm; ph += h * phdm;
+    rd += 0.5 * h * Rpm; thd += 0.5 * h * Tpm;
+    // stay on the exact constraint surface (verified against the analytic shadow size in tests/kerr_ray.py)
+    float Rn = (r * r + a2 - a * L) * (r * r + a2 - a * L) - (r * r - 2.0 * r + a2) * ((L - a) * (L - a) + Q);
+    if (Rn > 0.0) rd = sign(rd) * sqrt(Rn);
+    float cth = cos(th), sn2 = max(sin(th) * sin(th), 1e-8);
+    float Tn = Q + a2 * cth * cth - L * L * cth * cth / sn2;
+    if (Tn > 0.0) thd = sign(thd) * sqrt(Tn);
+    winding += abs(h * phdm);
+    if (r < rh * 1.01) { trans = 0.0; break; }               // through the horizon
+    vec3 pos = bl2cart(r, th, ph, a);
+    float segl = length(pos - prev);
+    // ---- volumetric accretion disc: emission + absorption, Keplerian Kerr orbits, exact orbital redshift
+    if (inSlab && r > risco && r < ROUT) {
+      float z = pos.z, hh = 0.035 * r;
+      float omg = 1.0 / (pow(r, 1.5) + a);                    // prograde circular orbit
+      float gtt = -(1.0 - 2.0 / r), gtp = -2.0 * a / r, gpp = r * r + a2 + 2.0 * a2 / r;
+      float ut = 1.0 / sqrt(max(-(gtt + 2.0 * gtp * omg + gpp * omg * omg), 1e-6));
+      float g = (1.0 / (ut * (1.0 - omg * L))) / Eloc * Dcam; // emitter -> camera frequency ratio
+      float azi = atan(pos.y, pos.x) - omg * uTime * 2.2;
+      vec3 q = vec3(log(r) * 22.0, azi * 3.0 + log(r) * 4.0, z / hh * 0.5);
+      float turb = 0.65 * fbm3(q + vec3(0.0, 0.0, uTime * 0.05)) + 0.5 * fbm3(q * vec3(0.25, 1.0, 1.0));
+      for (int k = 0; k < 2; k++) {                           // two orbiting hot spots
+        float rk = risco + 1.2 + 2.8 * float(k), ak = float(k) * 2.4 + uTime * 2.2 / (pow(rk, 1.5) + a);
+        vec3 hs = vec3(rk * cos(ak), rk * sin(ak), 0.0);
+        turb += 1.6 * exp(-dot(pos - hs, pos - hs) / 0.35);
+      }
+      float prof = pow(r / risco, -2.3) * (1.0 - sqrt(risco / r));
+      float rho = exp(-0.5 * z * z / (hh * hh)) * smoothstep(risco, risco + 0.4, r) * (1.0 - smoothstep(ROUT - 6.0, ROUT, r));
+      float dens = rho * (0.08 + 1.8 * pow(turb, 3.0));
+      float T = 11000.0 * pow(r / risco, -0.75) * pow(max(1.0 - sqrt(risco / r), 0.0), 0.25) * 1.25;
+      vec3 em = blackbody(T * g) * pow(g, 4.0) * prof * 30.0;
+      float tau = dens * segl * 1.4;
+      col += trans * em * dens * segl * (winding > 7.0 ? 0.6 : 1.0);
+      trans *= exp(-tau);
+      if (trans < 0.01) break;
+    }
+    // ---- relativistic jets along the spin axis (the approaching jet is Doppler-boosted)
+    float az_ = abs(pos.z), rxy = length(pos.xy);
+    if (az_ > 1.8 && az_ < 70.0 && rxy < 0.4 + 0.07 * az_) {
+      float w = 0.22 + 0.045 * az_;
+      float jd = exp(-rxy * rxy / (w * w)) * 3.0 / az_ * (0.6 + 0.8 * noise3(vec3(rxy * 2.0, atan(pos.y, pos.x) * 2.0, az_ * 0.6 - uTime * 3.0)));
+      vec3 jdir = vec3(0.0, 0.0, sign(pos.z));
+      vec3 k = -normalize(pos - prev);
+      float bj = 0.92, gj = 1.0 / sqrt(1.0 - bj * bj);
+      float Dj = 1.0 / (gj * (1.0 - bj * dot(jdir, k)));
+      col += trans * vec3(0.55, 0.72, 1.0) * jd * pow(Dj, 3.0) * segl * 0.09;
+    }
+    if (r > 400.0 && rd > 0.0) { escaped = true; outDir = normalize(pos - prev); break; }
+    prev = pos;
+  }
+  if (escaped) col += trans * sky(outDir, clamp((winding - 5.0) * 1.5, 0.0, 7.0)) * pow(Dcam / Eloc, 2.0);
+  return col;
+}
+
+void main() {
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < 16; i++) {
+    if (i >= uSPP) break;
+    float fi = float(i);
+    vec2 o = vec2(fract(fi * 0.618034 + 0.31), fract(fi * 0.381966 + 0.73)) - 0.5;   // low-discrepancy sub-pixel offsets
+    acc += trace(gl_FragCoord.xy + o);
+  }
+  frag = vec4(pow(aces(acc / float(uSPP) * uExposure), vec3(1.0 / 2.2)), 1.0);
+}
+</script>
+<script type="module">
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+const vsSrc = `#version 300 es
+in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, document.getElementById('fs').text));
+gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = (n) => gl.getUniformLocation(prog, n);
+const img = new Image(); img.src = 'assets/sky_8k.png'; await img.decode();
+const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+gl.uniform1i(U('uSky'), 0); gl.uniform2f(U('uRes'), cv.width, cv.height);
+
+const SPIN = 0.9;
+// Camera keys: [t, r, inclination above the disc (deg), azimuth (deg), vertical fov (deg), look-away (deg)]
+const KEYS = [
+  [0, 70, 6, -95, 32, 0], [6, 44, 9, -60, 38, 0], [14, 28, 26, 20, 44, 0], [22, 16, 5, 85, 50, 0],
+  [28, 13, 62, 130, 54, 0], [33, 11, 12, 175, 58, 0], [38, 8.0, 10, 190, 74, 0], [44, 5.0, 9, 200, 104, 0],
+  [49, 3.0, 8, 206, 124, 0], [53, 1.9, 8, 210, 128, 0], [60, 1.62, 8, 212, 128, 0],
+];
+const FALL_START = 34.0;               // from here the camera free-falls: aberration + Doppler
+function camAt(t) {
+  let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
+  const k = [KEYS[Math.max(i - 1, 0)], KEYS[i], KEYS[i + 1], KEYS[Math.min(i + 2, KEYS.length - 1)]];
+  let s = (t - k[1][0]) / (k[2][0] - k[1][0]); s = Math.min(Math.max(s, 0), 1);
+  const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (-a + 3 * b - 3 * c + d) * s * s * s);
+  const rh = 1 + Math.sqrt(1 - SPIN * SPIN);
+  const lr = cr(...k.map((x) => Math.log(x[1] - rh)));
+  return { r: rh + Math.exp(lr), inc: cr(...k.map((x) => x[2])), az: cr(...k.map((x) => x[3])), fov: cr(...k.map((x) => x[4])), look: cr(...k.map((x) => x[5])) };
+}
+window.camAt = camAt;
+function rotX(a) { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, s, 0, -s, c]; }
+window.DURATION = 60;
+window.SPP = 8;
+window.renderFrame = (t) => {
+  const c = camAt(t);
+  const th = (90 - c.inc) * Math.PI / 180, ph = c.az * Math.PI / 180;
+  const la = c.look * Math.PI / 180;
+  gl.uniform3f(U('uLook'), -Math.cos(la), 0, Math.sin(la));     // towards the hole, optionally turned along e_phi
+  gl.uniform3f(U('uUp'), 0, -1, 0);                             // up = -e_theta (towards the spin axis)
+  gl.uniform3f(U('uCamBL'), c.r, th, ph);
+  gl.uniform1f(U('uTanFov'), Math.tan(c.fov * Math.PI / 360));
+  gl.uniform1f(U('uTime'), t);
+  gl.uniform1f(U('uExposure'), 1.0);
+  gl.uniform1f(U('uSpin'), SPIN);
+  const fall = Math.min(Math.max((t - FALL_START) / 3.0, 0), 1);
+  gl.uniform1f(U('uBeta'), Math.min(0.995, fall * Math.sqrt(2 / c.r)));     // free fall from rest at infinity
+  gl.uniformMatrix3fv(U('uSkyRot'), false, rotX(-0.45));
+  gl.uniform1i(U('uSPP'), window.SPP);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.finish();
+};
+window.renderFrame(0);
+window.READY = true;
+</script>
+</body>
+</html>

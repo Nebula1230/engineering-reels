@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Voyager Text Layer</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root { --gold: #ffcf5a; --ink: #eef2f8; --muted: #a9b2c2; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+  body { font-family: Inter, sans-serif; color: var(--ink); }
+  .hdr { position: absolute; top: 215px; left: 50px; right: 50px; text-align: center; }
+  .kicker { font-weight: 600; font-size: 30px; letter-spacing: 8px; color: var(--gold);
+            text-shadow: 0 2px 14px rgba(0,0,0,0.95); }
+  .title { font-weight: 800; font-size: 96px; line-height: 1.04; margin-top: 14px; letter-spacing: -2px;
+           text-shadow: 0 4px 30px rgba(0,0,0,0.95); }
+  .count { font-weight: 800; font-size: 120px; margin-top: 8px; color: var(--gold); font-variant-numeric: tabular-nums;
+           letter-spacing: -2px; text-shadow: 0 0 34px rgba(255,207,90,0.35), 0 4px 30px rgba(0,0,0,0.95); }
+  .count small { font-size: 46px; color: var(--ink); margin: 0 10px 0 6px; letter-spacing: 0; }
+  .cap { position: absolute; top: 1440px; left: 70px; right: 70px; text-align: center; font-size: 38px; line-height: 1.32;
+         padding: 24px 10px; text-shadow: 0 2px 18px rgba(0,0,0,1), 0 0 4px rgba(0,0,0,1);
+         background: radial-gradient(ellipse 60% 75% at 50% 50%, rgba(0,0,0,0.55), rgba(0,0,0,0) 100%); }
+  .cap b { color: var(--gold); font-weight: 800; }
+  .credit { position: absolute; top: 1560px; left: 60px; right: 60px; text-align: center; font-size: 20px; color: var(--muted);
+            text-shadow: 0 1px 8px rgba(0,0,0,1); }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 600; font-size: 30px; padding: 8px 18px;
+         border-radius: 30px; background: rgba(4,8,12,0.7); border: 2px solid #7fb2ff; }
+</style>
+</head>
+<body>
+  <div id="text"></div>
+  <div class="tag" id="earth">Earth ↓</div>
+  <script type="module">
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+    const root = document.getElementById('text');
+    const track = [];
+    const add = (cls, html, t0, t1, fade = 0.3) => {
+      const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+      root.appendChild(el); track.push({ el, t0, t1, fade }); return el;
+    };
+    const hdr = (k, title, t0, t1, fade) => add('hdr', `<div class="kicker">${k}</div>` + (title ? `<div class="title">${title}</div>` : ''), t0, t1, fade);
+    const cap = (html, t0, t1) => add('cap', html, t0, t1);
+
+    hdr('SEPT 5, 1977 · CAPE CANAVERAL', 'Ignition.', 0.3, 4.0, 0.15);
+    hdr('VOYAGER 1', '69 KB<br>of memory', 4.1, 9.0, 0.15);
+    cap('Less than <b>one photo</b> on your phone.', 4.6, 9.0);
+    hdr('JUPITER · MARCH 1979', 'Slingshot.', 9.1, 13.5, 0.15);
+    hdr('IO, MOON OF JUPITER', 'Volcanoes!', 13.6, 18.0, 0.15);
+    cap('A Voyager 1 discovery: <b>active volcanoes</b> on another world.', 14.2, 18.0);
+    hdr('SATURN · NOVEMBER 1980', '', 18.1, 22.0, 0.15);
+    hdr('TITAN', 'Out of the plane.<br>Forever.', 22.1, 25.0, 0.15);
+    hdr('FEB 14, 1990 · 6 BILLION KM', 'A pale<br>blue dot', 26.0, 31.0, 0.5);
+    hdr('AUGUST 25, 2012', '', 31.2, 33.9, 0.2);
+    cap('The edge of the Sun’s bubble…', 31.5, 33.9);
+    hdr('AUGUST 25, 2012', 'Interstellar<br>space', 34.0, 38.0, 0.08);
+    const counter = add('hdr', '<div class="kicker">SIGNAL TRAVEL TIME</div><div class="count"><span id="h">0</span><small>h</small><span id="m">00</span><small>m</small></div>', 38.2, 48.0);
+    cap('<b>25.9 billion km</b> away.<br>At the speed of light.', 39.0, 48.0);
+    hdr('DEEP SPACE NETWORK', 'Still<br>listening.', 48.2, 54.0, 0.15);
+    hdr('49 YEARS · 23 WATTS', 'Still calling<br>home.', 54.4, 61, 0.4);
+    cap('Follow for more ↓', 56.5, 61);
+    add('credit', 'Voyager model: NASA · Planet textures: Solar System Scope (CC BY 4.0) · Stars: ESA Hipparcos · Environments: Poly Haven', 56.5, 61);
+
+    const H = document.getElementById('h'), M = document.getElementById('m'), earth = document.getElementById('earth');
+    window.DURATION = 60;
+    window.renderFrame = (t) => {
+      for (const { el, t0, t1, fade } of track) {
+        const o = Math.min(clamp01((t - t0) / fade), clamp01((t1 - t) / fade));
+        el.style.opacity = o; el.style.display = o > 0 ? '' : 'none';
+        el.style.transform = `translateY(${(1 - o) * 14}px)`;
+      }
+      const mins = Math.round(24 * 60 * Math.pow(ease((t - 38.6) / 8.4), 1.15));
+      H.textContent = Math.floor(mins / 60); M.textContent = String(mins % 60).padStart(2, '0');
+      // Pale Blue Dot: Earth sits 1.39 deg left of the Sun at the end of the zoom (135 mm on a 36 mm sensor: ~126 px/deg)
+      earth.style.opacity = Math.min(clamp01((t - 29.7) / 0.4), clamp01((31.0 - t) / 0.2));
+      earth.style.transform = `translate(${540 - 1.39 * 126.4}px, ${960 - 40}px) translate(-50%, -100%)`;
+    };
+    await document.fonts.ready;
+    window.renderFrame(0);
+    window.READY = true;
+  </script>
+</body>
+</html>

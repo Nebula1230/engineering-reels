@@ -1,0 +1,7 @@
+0.4 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_am_fenrir/line_1.wav
+3.4 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_am_fenrir/line_2.wav
+7.3 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_am_fenrir/line_3.wav
+11.6 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_am_fenrir/line_4.wav
+17.5 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_am_fenrir/line_5.wav
+22.6 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_am_fenrir/line_6.wav
+24.5 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_am_fenrir/line_7.wav

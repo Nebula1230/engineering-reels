@@ -1,0 +1,176 @@
+{
+ "fps": 30,
+ "scenario": "SCENARIO_v2.md",
+ "narrator": {
+  "voice": "bm_george",
+  "lang": "en-gb"
+ },
+ "world": "one continuous Blender world (geometry.py); the camera flies through the real passages, so most transitions are in-camera",
+ "shots": [
+  {
+   "id": "hook",
+   "dur": 3.0,
+   "camera": "low push-in over the plateau toward the NE corner / north face (slow-zoom: 24 mm, accelerating)",
+   "out": {
+    "type": "in-camera",
+    "note": "keep pushing and rising up the north face"
+   },
+   "voice": [
+    0.0,
+    "There's a room in this pyramid no one has ever entered."
+   ],
+   "text": "A ROOM NO ONE HAS ENTERED"
+  },
+  {
+   "id": "entrance",
+   "dur": 5.0,
+   "camera": "rise up the north face to the entrance (17 m); the chevrons pass overhead (hold ~1 s); dive into the opening",
+   "out": {
+    "type": "in-camera",
+    "note": "fly through the entrance: the dark opening fills the frame (natural wipe)"
+   },
+   "voice": [
+    0.7,
+    "Physicists found it in 2017, with particles from space."
+   ],
+   "minimap": "entrance"
+  },
+  {
+   "id": "ascending",
+   "dur": 6.0,
+   "camera": "down the descending passage a few metres, turn up into the ascending passage, race up at 26 deg toward the light",
+   "out": {
+    "type": "in-camera",
+    "note": "burst: the tunnel mouth opens and the gallery explodes in scale (speed ramp)"
+   },
+   "voice": [
+    0.7,
+    "Up a tunnel barely a metre wide..."
+   ],
+   "text": "26 DEG · 1 M WIDE",
+   "minimap": "ascending"
+  },
+  {
+   "id": "gallery",
+   "dur": 7.0,
+   "camera": "crane-shot: from the foot of the Grand Gallery, rise and glide up its 47 m length (velocity continuous with the burst)",
+   "out": {
+    "type": "in-camera",
+    "note": "through the top doorway (low passage) into the King's Chamber"
+   },
+   "voice": [
+    0.1,
+    "...into the Grand Gallery. Forty-seven metres long. Four and a half thousand years old."
+   ],
+   "text": "GRAND GALLERY · 47 M",
+   "minimap": "gallery"
+  },
+  {
+   "id": "kings",
+   "dur": 6.0,
+   "camera": "enter the red granite chamber past the sarcophagus, tilt up and rise through the ceiling: five relieving chambers flick past",
+   "out": {
+    "type": "in-camera+material",
+    "note": "keep rising out of the stone; the stone fades to the X-ray shell (material crossfade)"
+   },
+   "voice": [
+    0.2,
+    "Above the King's Chamber: five hidden rooms, built just to carry the weight. Remember that."
+   ],
+   "text": "5 RELIEVING CHAMBERS",
+   "minimap": "kings"
+  },
+  {
+   "id": "known_map",
+   "dur": 4.0,
+   "camera": "pull back to see the whole X-ray pyramid; all known rooms glow; tilt up toward the sky at the end",
+   "out": {
+    "type": "in-camera",
+    "note": "tilt up past the apex into the sky (whip-tilt)"
+   },
+   "voice": [
+    0.2,
+    "That was the full map. Until 2015."
+   ],
+   "text": "THE KNOWN MAP · ?",
+   "minimap": "complete-but-?"
+  },
+  {
+   "id": "muons",
+   "dur": 9.0,
+   "camera": "high above Giza looking down: cosmic-ray showers, muon streaks rain through the X-ray pyramid; detectors flash in the Queen's Chamber",
+   "out": {
+    "type": "dissolve",
+    "dur": 0.5,
+    "note": "into the density image building up"
+   },
+   "voice": [
+    0.3,
+    "Cosmic rays hit our atmosphere and rain down muons. Ten thousand per square metre, every minute. Stone stops some. Empty space doesn't."
+   ],
+   "text": "MUONS · ~10,000 / M² / MIN"
+  },
+  {
+   "id": "density",
+   "dur": 3.0,
+   "camera": "2D: the muon density image computed from our geometry (detector in the Queen's Chamber), building pixel by pixel; an excess band appears; 0.7 s silence",
+   "out": {
+    "type": "match",
+    "note": "the bright band match-cuts to the void's position in 3D"
+   },
+   "voice": [
+    0.6,
+    "Then: too many muons."
+   ],
+   "text": "TOO MANY MUONS",
+   "label": "simulated"
+  },
+  {
+   "id": "void",
+   "dur": 7.0,
+   "camera": "X-ray: the Big Void lights up above the gallery; slow orbit around it; the mini-map ? fills in",
+   "out": {
+    "type": "whip",
+    "dur": 0.35,
+    "note": "whip to the north face exterior"
+   },
+   "voice": [
+    0.2,
+    "A void. At least thirty metres long, right above the Grand Gallery."
+   ],
+   "text": "THE BIG VOID · ≥ 30 M",
+   "label": "shape approximate",
+   "minimap": "void"
+  },
+  {
+   "id": "nfc",
+   "dur": 5.0,
+   "camera": "the chevrons from shot 2 (callback); slide between two stones into the 9 m North Face Corridor, lit by a tiny cold endoscope light",
+   "out": {
+    "type": "in-camera+material",
+    "note": "pull back out through the stone; the pyramid turns X-ray"
+   },
+   "voice": [
+    0.0,
+    "And behind these stones? A second hidden corridor, found in 2023."
+   ],
+   "text": "NORTH FACE CORRIDOR · 9 M · FILMED BY A 5 MM CAMERA",
+   "label": "interior reconstructed",
+   "minimap": "nfc"
+  },
+  {
+   "id": "ending",
+   "dur": 7.0,
+   "camera": "the void glowing inside the X-ray stone; pull out to the exterior at blue hour (real stars), settle on frame 1's framing",
+   "out": {
+    "type": "loop",
+    "note": "last frame = first frame's framing"
+   },
+   "voice": [
+    0.4,
+    "Experts think it relieves weight. But no one has ever looked inside. What do you think is in there?"
+   ],
+   "text": "EGYPT IS SCANNING IT NOW · WHAT'S INSIDE? ↓"
+  }
+ ]
+}

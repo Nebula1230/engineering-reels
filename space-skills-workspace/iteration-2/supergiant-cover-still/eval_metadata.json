@@ -1,0 +1,10 @@
+{
+ "eval_name": "supergiant-cover-still",
+ "prompt": "Make me a striking cover image (1080x1920) of a red supergiant star like Betelgeuse for my next space Reel. It should look stunning, not like a flat CG ball.",
+ "assertions": [
+  "The output is a 1080x1920 PNG image of a red supergiant star",
+  "check_still.py --glowing --hue 8-32 on the final cover reports no warnings (saturated red-orange hero, saturation >= 0.65, value >= 0.7)",
+  "The final cover is the direct render output, with no post-render colour grading applied (e.g. no ffmpeg curves/eq)",
+  "The star's surface shows visible large convection cells (not a uniform or flat disc)"
+ ]
+}

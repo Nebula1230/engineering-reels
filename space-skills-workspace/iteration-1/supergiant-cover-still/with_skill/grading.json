@@ -1,0 +1,25 @@
+{
+ "expectations": [
+  {
+   "text": "The output is a 1080x1920 PNG image of a red supergiant star",
+   "passed": true,
+   "evidence": "cover.png is 1080x1920 and shows a large red-orange supergiant."
+  },
+  {
+   "text": "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+   "passed": true,
+   "evidence": "About 7 giant cells with hot centres and darker lanes are visible."
+  },
+  {
+   "text": "The star's colour is a saturated orange-red rather than washed-out cream or white",
+   "passed": true,
+   "evidence": "Saturated orange; note: reached only after a post-render ffmpeg grade (raw render was brownish)."
+  }
+ ],
+ "summary": {
+  "passed": 3,
+  "failed": 0,
+  "total": 3,
+  "pass_rate": 1.0
+ }
+}

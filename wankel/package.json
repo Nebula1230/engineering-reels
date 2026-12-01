@@ -1,0 +1,19 @@
+{
+  "name": "wankel-reel",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@fontsource/inter": "^5.1.0",
+    "ffmpeg-static": "^5.2.0",
+    "puppeteer-core": "^23.11.1",
+    "three": "^0.170.0"
+  },
+  "type": "module"
+}

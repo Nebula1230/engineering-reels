@@ -1,0 +1,9 @@
+{
+ "eval_name": "saturn-flyby-stills",
+ "prompt": "I want a 5 second shot of a spacecraft-style flyby past Saturn for an Instagram Reel (vertical 1080x1920). Don't render the whole thing yet, just show me 2 preview stills, one near the start and one near the end, so I can judge the look.",
+ "assertions": [
+  "Both preview stills are 1080x1920 PNG images of Saturn with its rings",
+  "In the stills Saturn's cloud bands run parallel to its ring plane (the planet is not shown pole-on or tilted relative to its rings)",
+  "The background stars come from a real star catalogue (for example Hipparcos) rather than random points"
+ ]
+}

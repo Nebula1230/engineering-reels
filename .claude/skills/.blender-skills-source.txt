@@ -1,0 +1,1 @@
+source: https://github.com/kevinbadi/blender-skills @ b2f0f81 (installed 2026-11-27)

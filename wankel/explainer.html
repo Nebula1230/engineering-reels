@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wankel Explainer</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root {
+    --intake: #3d9bff; --compression: #ffbe2e; --power: #ff4a26; --exhaust: #a77bff;
+    --ink: #eef2f8; --muted: #9aa6b8; --hi: #ffbe2e;
+  }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse 120% 70% at 50% 50%, #1c2533 0%, #0d121b 55%, #07090e 100%);
+    font-family: Inter, sans-serif; color: var(--ink);
+  }
+  canvas { position: absolute; inset: 0; }
+  .hdr { position: absolute; top: 205px; left: 40px; right: 40px; text-align: center; }
+  .kicker { font-weight: 600; font-size: 30px; letter-spacing: 9px; color: var(--hi); }
+  .title { font-weight: 800; font-size: 92px; line-height: 1.02; margin-top: 16px; letter-spacing: -2px;
+           text-shadow: 0 4px 30px rgba(0,0,0,0.85); }
+  .cap { position: absolute; top: 1462px; left: 70px; right: 70px; text-align: center;
+         font-size: 36px; line-height: 1.32; font-weight: 400; text-shadow: 0 2px 16px rgba(0,0,0,0.9); }
+  .cap b { font-weight: 800; color: var(--hi); }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 600; font-size: 28px;
+         color: var(--ink); text-shadow: 0 2px 12px rgba(0,0,0,0.9); }
+  .pill { padding: 8px 18px; border-radius: 30px; background: rgba(9,13,20,0.78);
+          border: 2px solid var(--hi); text-shadow: none; }
+  .ph { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 27px; letter-spacing: 3px;
+        text-shadow: 0 0 6px rgba(0,0,0,1), 0 2px 14px rgba(0,0,0,0.95); white-space: nowrap; }
+</style>
+</head>
+<body>
+  <div id="text"></div>
+  <div id="tags"></div>
+  <script type="importmap">
+    { "imports": { "three": "./node_modules/three/build/three.module.js",
+                   "three/addons/": "./node_modules/three/examples/jsm/" } }
+  </script>
+  <script type="module" src="explainer.js"></script>
+</body>
+</html>

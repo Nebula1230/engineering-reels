@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fermi Text Layer</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root { --green: #39ff9f; --ink: #eef2f8; --muted: #9aa6b8; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+  body { font-family: Inter, sans-serif; color: var(--ink); }
+  .hdr { position: absolute; top: 215px; left: 50px; right: 50px; text-align: center; }
+  .kicker { font-weight: 600; font-size: 30px; letter-spacing: 9px; color: var(--green); }
+  .title { font-weight: 800; font-size: 84px; line-height: 1.05; margin-top: 16px; letter-spacing: -2px;
+           text-shadow: 0 4px 30px rgba(0,0,0,0.9); }
+  .count { font-weight: 800; font-size: 96px; margin-top: 10px; letter-spacing: -2px; color: var(--green);
+           font-variant-numeric: tabular-nums; text-shadow: 0 0 30px rgba(57,255,159,0.35), 0 4px 30px rgba(0,0,0,0.9); }
+  .count small { font-size: 40px; font-weight: 600; color: var(--ink); letter-spacing: 0; margin-left: 12px; }
+  .cap { position: absolute; top: 1440px; left: 70px; right: 70px; text-align: center; font-size: 38px;
+         line-height: 1.32; text-shadow: 0 2px 18px rgba(0,0,0,1), 0 0 4px rgba(0,0,0,1);
+         padding: 26px 10px; background: radial-gradient(ellipse 60% 75% at 50% 50%, rgba(0,0,0,0.62), rgba(0,0,0,0) 100%); }
+  .cap b { font-weight: 800; color: var(--green); }
+  .note { font-size: 24px; color: var(--muted); margin-top: 14px; }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 600; font-size: 30px;
+         padding: 8px 18px; border-radius: 30px; background: rgba(4,8,12,0.7); border: 2px solid var(--green); }
+</style>
+</head>
+<body>
+  <div id="text"></div>
+  <div class="tag" id="origin">One civilisation</div>
+  <div class="tag" id="sun" style="border-color:#ffd166">You are here</div>
+  <script type="module">
+    const meta = await (await fetch('out/frames.json')).json();
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const root = document.getElementById('text');
+    const track = [];
+    const add = (cls, html, t0, t1) => {
+      const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+      root.appendChild(el); track.push({ el, t0, t1 }); return el;
+    };
+    const hdr = (k, title, t0, t1) => add('hdr', `<div class="kicker">${k}</div><div class="title">${title}</div>`, t0, t1);
+    const cap = (html, t0, t1) => add('cap', html, t0, t1);
+
+    hdr('THE FERMI PARADOX', 'Something is wrong<br>with our galaxy.', -1, 7.0);
+    cap('100 billion+ stars.<br>13 billion years.<br>It should be <b>full of life</b>.', 3.0, 7.0);
+    const counter = add('hdr', '<div class="kicker">TIME ELAPSED</div><div class="count"><span id="n">0</span><small>years</small></div>', 7.0, 21.6);
+    cap('One civilisation.<br>One <b>self-copying</b> probe.', 7.3, 11.4);
+    cap('Every copy builds more…<br>star by star by star.', 11.4, 17.4);
+    cap('Every star reached in about <b>10 million years</b>*.<br>That’s less than 0.1% of the galaxy’s age.'
+        + '<div class="note">*rough estimate: it depends on probe speed and stopovers</div>', 17.4, 21.6);
+    hdr('ENRICO FERMI, 1950', 'So where is<br>everybody?', 21.8, 25.5);
+    hdr('ONE POSSIBLE ANSWER', 'The Great Filter', 25.6, 31.0);
+    cap('Maybe we’re the first.<br>Or something stops every civilisation<br>before it spreads.', 25.8, 31.0);
+    hdr('THE GREAT FILTER', 'Behind us…<br>or ahead?', 31.1, 36);
+    cap('What do you think? ↓', 32.6, 36);
+
+    const n = document.getElementById('n');
+    const origin = document.getElementById('origin');
+    window.DURATION = 35;
+    const sunTag = document.getElementById('sun');
+    window.renderFrame = (t) => {
+      const m = meta[String(Math.round(t * 30) + 1)];
+      for (const { el, t0, t1 } of track) {
+        const o = Math.min(clamp01((t - t0) / 0.4), clamp01((t1 - t) / 0.4));
+        el.style.opacity = o; el.style.display = o > 0 ? '' : 'none';
+        el.style.transform = `translateY(${(1 - o) * 16}px)`;
+      }
+      if (!m) return;
+      n.textContent = (Math.round(m.sim * 1e6 / 10000) * 10000).toLocaleString('en-US');
+      const [x, y, front] = m.origin;
+      const o = front ? Math.min(clamp01((t - 6.6) / 0.4), clamp01((10.6 - t) / 0.4)) : 0;
+      origin.style.opacity = o;
+      origin.style.transform = `translate(${x}px, ${y - 60}px) translate(-50%, -100%)`;
+      const [sx, sy, sfront] = m.sun;
+      sunTag.style.opacity = sfront ? Math.min(clamp01((t - 27.0) / 0.5), clamp01((35.5 - t) / 0.4)) : 0;
+      sunTag.style.transform = `translate(${sx}px, ${sy - 70}px) translate(-50%, -100%)`;
+    };
+    await document.fonts.ready;
+    window.renderFrame(0);
+    window.READY = true;
+  </script>
+</body>
+</html>

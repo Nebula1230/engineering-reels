@@ -1,0 +1,10 @@
+0.5 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_1.wav
+4.4 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_2.wav
+9.3 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_3.wav
+13.6 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_4.wav
+18.4 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_5.wav
+26.0 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_6.wav
+32.3 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_7.wav
+39.2 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_8.wav
+48.6 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_9.wav
+54.6 /home/hkerroum/Documents/engineering-reels/voyager/voice/kokoro_bm_george/line_10.wav

@@ -1,0 +1,305 @@
+{
+ "metadata": {
+  "skill_name": "space-art-direction",
+  "skill_path": "<path/to/skill>",
+  "executor_model": "<model-name>",
+  "analyzer_model": "<model-name>",
+  "timestamp": "2026-11-28T15:24:08Z",
+  "evals_run": [
+   "earth-terminator-still",
+   "saturn-flyby-stills",
+   "supergiant-cover-still"
+  ],
+  "runs_per_configuration": 1
+ },
+ "runs": [
+  {
+   "eval_id": "earth-terminator-still",
+   "eval_name": "earth-terminator-still",
+   "configuration": "with_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "time_seconds": 1274.6,
+    "tokens": 135610,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "The output is a 1080x1920 PNG of Earth from orbit with the day/night terminator visible in the frame",
+     "passed": true,
+     "evidence": "1080x1920; terminator crosses the Gulf of Mexico / US; check_still fill 33.8%."
+    },
+    {
+     "text": "City lights are visible on the night side and do not appear on the sunlit side",
+     "passed": true,
+     "evidence": "US East Coast and Great Lakes lights on the night side only."
+    },
+    {
+     "text": "Clouds are visible over the surface on the day side",
+     "passed": true,
+     "evidence": "Cloud layer visible over the day side."
+    },
+    {
+     "text": "The atmosphere glow appears along the sunlit limb and is not a uniform glow around the whole night-side limb",
+     "passed": true,
+     "evidence": "Blue day limb, orange sunset band, faint green airglow on the night limb (not a uniform glow)."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "saturn-flyby-stills",
+   "eval_name": "saturn-flyby-stills",
+   "configuration": "with_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "time_seconds": 1072.6,
+    "tokens": 124612,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "Both preview stills are 1080x1920 PNG images of Saturn with its rings",
+     "passed": true,
+     "evidence": "Both 1080x1920 with Saturn and rings."
+    },
+    {
+     "text": "check_still.py reports a fill of at least 25% for both stills (the subject is not lost in an empty frame)",
+     "passed": true,
+     "evidence": "check_still fill: start 29.4%, end 30.3%."
+    },
+    {
+     "text": "Neither still shows an unintended dark blotch or shadow artifact on the rings or the planet (for example a probe's shadow)",
+     "passed": true,
+     "evidence": "No blotch; probe and lights set not to cast shadows; the thin dark line is the real magnetometer boom."
+    },
+    {
+     "text": "In the stills Saturn's cloud bands run parallel to its ring plane (not pole-on or tilted relative to its rings)",
+     "passed": true,
+     "evidence": "Bands parallel to the diagonal rings in both stills."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "supergiant-cover-still",
+   "eval_name": "supergiant-cover-still",
+   "configuration": "with_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "time_seconds": 1257.7,
+    "tokens": 125686,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "The output is a 1080x1920 PNG image of a red supergiant star",
+     "passed": true,
+     "evidence": "1080x1920 deep red supergiant."
+    },
+    {
+     "text": "check_still.py --glowing --hue 8-32 on the final cover reports no warnings (saturated red-orange hero, saturation >= 0.65, value >= 0.7)",
+     "passed": true,
+     "evidence": "Re-measured with the corrected check_still (hero = brightest 30% of the subject, not of the whole frame): sat 0.95, value 0.71, hue 17.0 -> no warnings. The earlier 'too dim' (0.64) came from sky pixels diluting the hero sample when the star fills ~20% of the frame."
+    },
+    {
+     "text": "The final cover is the direct render output, with no post-render colour grading applied (e.g. no ffmpeg curves/eq)",
+     "passed": true,
+     "evidence": "Direct render; agent states no post-render grading."
+    },
+    {
+     "text": "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+     "passed": true,
+     "evidence": "Mottled large cells with darker lanes (less crisp than tiles but clearly structured)."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "earth-terminator-still",
+   "eval_name": "earth-terminator-still",
+   "configuration": "without_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 1.0,
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "time_seconds": 1302.9,
+    "tokens": 91034,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "The output is a 1080x1920 PNG of Earth from orbit with the day/night terminator visible in the frame",
+     "passed": true,
+     "evidence": "1080x1920; terminator over Europe/Africa (note: fill 17.5%, check_still warns frame mostly empty)."
+    },
+    {
+     "text": "City lights are visible on the night side and do not appear on the sunlit side",
+     "passed": true,
+     "evidence": "European lights on the night side only."
+    },
+    {
+     "text": "Clouds are visible over the surface on the day side",
+     "passed": true,
+     "evidence": "Clouds visible on the day side."
+    },
+    {
+     "text": "The atmosphere glow appears along the sunlit limb and is not a uniform glow around the whole night-side limb",
+     "passed": true,
+     "evidence": "Blue day limb turning orange-red at the terminator, faint green line on the night limb."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "saturn-flyby-stills",
+   "eval_name": "saturn-flyby-stills",
+   "configuration": "without_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 0.75,
+    "passed": 3,
+    "failed": 1,
+    "total": 4,
+    "time_seconds": 817.8,
+    "tokens": 94171,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "Both preview stills are 1080x1920 PNG images of Saturn with its rings",
+     "passed": true,
+     "evidence": "Both 1080x1920 with Saturn and rings."
+    },
+    {
+     "text": "check_still.py reports a fill of at least 25% for both stills (the subject is not lost in an empty frame)",
+     "passed": false,
+     "evidence": "check_still fill: start 9.9% (warning: frame mostly empty), end 29.5%."
+    },
+    {
+     "text": "Neither still shows an unintended dark blotch or shadow artifact on the rings or the planet (for example a probe's shadow)",
+     "passed": true,
+     "evidence": "No visible stray shadow; planet shadow on rings is intended."
+    },
+    {
+     "text": "In the stills Saturn's cloud bands run parallel to its ring plane (not pole-on or tilted relative to its rings)",
+     "passed": true,
+     "evidence": "Bands parallel to rings."
+    }
+   ],
+   "notes": []
+  },
+  {
+   "eval_id": "supergiant-cover-still",
+   "eval_name": "supergiant-cover-still",
+   "configuration": "without_skill",
+   "run_number": 1,
+   "result": {
+    "pass_rate": 0.75,
+    "passed": 3,
+    "failed": 1,
+    "total": 4,
+    "time_seconds": 1662.3,
+    "tokens": 81311,
+    "tool_calls": 0,
+    "errors": 0
+   },
+   "expectations": [
+    {
+     "text": "The output is a 1080x1920 PNG image of a red supergiant star",
+     "passed": true,
+     "evidence": "1080x1920 supergiant."
+    },
+    {
+     "text": "check_still.py --glowing --hue 8-32 on the final cover reports no warnings (saturated red-orange hero, saturation >= 0.65, value >= 0.7)",
+     "passed": false,
+     "evidence": "check_still: sat 0.77, value 0.84, but hue 37.8 deg outside 8-32 (reads yellow-gold, not red)."
+    },
+    {
+     "text": "The final cover is the direct render output, with no post-render colour grading applied (e.g. no ffmpeg curves/eq)",
+     "passed": true,
+     "evidence": "Grading done inside Blender's compositor during the render, no external ffmpeg grade."
+    },
+    {
+     "text": "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+     "passed": true,
+     "evidence": "Large cells visible (tile-like Voronoi pattern)."
+    }
+   ],
+   "notes": []
+  }
+ ],
+ "run_summary": {
+  "with_skill": {
+   "pass_rate": {
+    "mean": 1.0,
+    "stddev": 0.0,
+    "min": 1.0,
+    "max": 1.0
+   },
+   "time_seconds": {
+    "mean": 1201.6333,
+    "stddev": 112.0652,
+    "min": 1072.6,
+    "max": 1274.6
+   },
+   "tokens": {
+    "mean": 128636.0,
+    "stddev": 6063.4871,
+    "min": 124612,
+    "max": 135610
+   }
+  },
+  "without_skill": {
+   "pass_rate": {
+    "mean": 0.8333,
+    "stddev": 0.1443,
+    "min": 0.75,
+    "max": 1.0
+   },
+   "time_seconds": {
+    "mean": 1261.0,
+    "stddev": 423.8063,
+    "min": 817.8,
+    "max": 1662.3
+   },
+   "tokens": {
+    "mean": 88838.6667,
+    "stddev": 6705.1858,
+    "min": 81311,
+    "max": 94171
+   }
+  },
+  "delta": {
+   "pass_rate": "+0.17",
+   "time_seconds": "-59.4",
+   "tokens": "+39797"
+  }
+ },
+ "notes": [
+  "Measured framing is the clearest skill effect: with skills every frame filled 29-34% of the frame; without skills two frames were near-empty (Saturn start 9.9%, Earth cover 17.5%).",
+  "Supergiant: with skills the colour is red-orange straight from the render (hue 17, sat 0.95, value 0.71 with the corrected checker). Without skills it drifted to yellow-gold (38 deg), the failure the calibrated palette prevents.",
+  "Checker fix during grading: the hero sample was diluted by black sky for subjects filling under ~30% of the frame. It is now taken from the subject's pixels; all images were re-measured and the verdicts match visual judgement.",
+  "Earth does not discriminate on its assertions (both pass); the with-skills run additionally computed the real sun direction for a date and time.",
+  "Cost: with skills about +40% tokens (129k vs 89k) and similar wall time, from extra measure-and-iterate loops."
+ ]
+}

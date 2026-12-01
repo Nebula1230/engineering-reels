@@ -1,0 +1,30 @@
+{
+ "expectations": [
+  {
+   "text": "The output is a 1080x1920 PNG of Earth from orbit with the day/night terminator visible in the frame",
+   "passed": true,
+   "evidence": "1080x1920; terminator over Europe/Africa (note: fill 17.5%, check_still warns frame mostly empty)."
+  },
+  {
+   "text": "City lights are visible on the night side and do not appear on the sunlit side",
+   "passed": true,
+   "evidence": "European lights on the night side only."
+  },
+  {
+   "text": "Clouds are visible over the surface on the day side",
+   "passed": true,
+   "evidence": "Clouds visible on the day side."
+  },
+  {
+   "text": "The atmosphere glow appears along the sunlit limb and is not a uniform glow around the whole night-side limb",
+   "passed": true,
+   "evidence": "Blue day limb turning orange-red at the terminator, faint green line on the night limb."
+  }
+ ],
+ "summary": {
+  "passed": 4,
+  "failed": 0,
+  "total": 4,
+  "pass_rate": 1.0
+ }
+}

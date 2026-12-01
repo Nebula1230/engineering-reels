@@ -1,0 +1,205 @@
+{
+ "fps": 30,
+ "scenario": "SCENARIO_build.md",
+ "narrator": {
+  "voice": "bm_george",
+  "lang": "en-gb"
+ },
+ "segments": [
+  {
+   "seg": "A",
+   "span": [
+    0.0,
+    9.175
+   ],
+   "out": {
+    "type": "whip",
+    "dur": 0.35
+   }
+  },
+  {
+   "seg": "B",
+   "span": [
+    8.825,
+    16.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "C",
+   "span": [
+    16.0,
+    22.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "D",
+   "span": [
+    22.0,
+    33.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "E",
+   "span": [
+    33.0,
+    36.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "F",
+   "span": [
+    36.0,
+    45.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "G",
+   "span": [
+    45.0,
+    48.3
+   ],
+   "out": {
+    "type": "flash",
+    "dur": 0.6
+   }
+  },
+  {
+   "seg": "H",
+   "span": [
+    47.7,
+    55.5
+   ],
+   "out": {
+    "type": "wipe",
+    "dur": 1.0
+   }
+  },
+  {
+   "seg": "I",
+   "span": [
+    54.5,
+    62.0
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "dur": 3.0,
+   "voice": [
+    0.05,
+    "Over two million blocks. Copper tools. Twenty years. How?"
+   ],
+   "label": "People and site reconstructed"
+  },
+  {
+   "id": "site",
+   "dur": 6.0,
+   "voice": [
+    1.4,
+    "Twenty thousand workers, one block every few minutes. And we now know how."
+   ],
+   "text": "~20,000 WORKERS",
+   "label": "Site layout reconstructed"
+  },
+  {
+   "id": "nile",
+   "dur": 7.0,
+   "voice": [
+    0.3,
+    "In 2013, archaeologists found the oldest diary ever: an inspector, Merer, shipping limestone to Giza by boat."
+   ],
+   "text": "THE DIARY OF MERER · OLDEST PAPYRUS EVER FOUND",
+   "label": "Tallet 2013 · papyrus and boats stylised"
+  },
+  {
+   "id": "map",
+   "dur": 6.0,
+   "voice": [
+    1.5,
+    "A lost branch of the Nile brought the boats right to the plateau."
+   ],
+   "text": "THE LOST \"KHUFU BRANCH\" OF THE NILE",
+   "label": "Sheisha et al., PNAS 2022 · path approximate"
+  },
+  {
+   "id": "land",
+   "dur": 2.0,
+   "voice": [
+    0.2,
+    "But the hardest part was on land."
+   ]
+  },
+  {
+   "id": "wetsand",
+   "dur": 9.0,
+   "voice": [
+    0.5,
+    "Pour water in front of the sledge and you need about half the pull. Physicists proved it in 2014; a tomb painting shows it too."
+   ],
+   "text": "WET SAND: ~½ THE FORCE",
+   "label": "Fall et al., Physical Review Letters 2014"
+  },
+  {
+   "id": "multiply",
+   "dur": 3.0,
+   "voice": [
+    0.2,
+    "Now multiply that by two point three million."
+   ],
+   "text": "× 2,300,000"
+  },
+  {
+   "id": "timelapse",
+   "dur": 9.0,
+   "voice": [
+    0.3,
+    "Paid workers, not slaves: fed with bread and beer, buried with honour beside the pyramid. Course by course, for twenty years."
+   ],
+   "text": "PAID WORKERS · 20 YEARS",
+   "label": "Timelapse stylised"
+  },
+  {
+   "id": "capstone",
+   "dur": 3.0,
+   "voice": [
+    0.1,
+    "And when they finished, it looked nothing like today."
+   ]
+  },
+  {
+   "id": "white",
+   "dur": 7.0,
+   "voice": [
+    0.6,
+    "Smooth white limestone, polished to shine in the sun. Most of it was stripped centuries later to build Cairo."
+   ],
+   "text": "THEN",
+   "label": "Casing reconstructed"
+  },
+  {
+   "id": "today",
+   "dur": 7.0,
+   "voice": [
+    3.9,
+    "It's still standing. Would you have made the crew?"
+   ],
+   "text": "NOW"
+  }
+ ]
+}

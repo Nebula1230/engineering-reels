@@ -1,0 +1,30 @@
+{
+ "expectations": [
+  {
+   "text": "The output is a 1080x1920 PNG image of a red supergiant star",
+   "passed": true,
+   "evidence": "1080x1920 deep red supergiant."
+  },
+  {
+   "text": "check_still.py --glowing --hue 8-32 on the final cover reports no warnings (saturated red-orange hero, saturation >= 0.65, value >= 0.7)",
+   "passed": true,
+   "evidence": "Re-measured with the corrected check_still (hero = brightest 30% of the subject, not of the whole frame): sat 0.95, value 0.71, hue 17.0 -> no warnings. The earlier 'too dim' (0.64) came from sky pixels diluting the hero sample when the star fills ~20% of the frame."
+  },
+  {
+   "text": "The final cover is the direct render output, with no post-render colour grading applied (e.g. no ffmpeg curves/eq)",
+   "passed": true,
+   "evidence": "Direct render; agent states no post-render grading."
+  },
+  {
+   "text": "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+   "passed": true,
+   "evidence": "Mottled large cells with darker lanes (less crisp than tiles but clearly structured)."
+  }
+ ],
+ "summary": {
+  "passed": 4,
+  "failed": 0,
+  "total": 4,
+  "pass_rate": 1.0
+ }
+}

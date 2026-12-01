@@ -1,0 +1,85 @@
+# Code, scenarios, skills and docs only. Everything heavy or licensed stays local.
+
+# licensed: Mixamo animations may not be redistributed
+**/mixamo/
+*.fbx
+
+# downloaded assets (Poly Haven, CMU mocap, models): re-downloadable
+assets/
+**/assets/
+*.bvh
+
+# renders, caches, outputs
+out/
+out_*/
+**/out/
+**/out_*/
+**/frames/
+**/cache/
+**/renders/
+**/stills/
+*.blend
+*.blend1
+*.blend@
+
+# media and binary data
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.exr
+*.hdr
+*.tif
+*.tiff
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.gif
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.npy
+*.npz
+*.pkl
+*.glb
+*.gltf
+*.bin
+*.obj
+*.mtl
+*.abc
+*.vdb
+*.ply
+*.stl
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# tools: installs, venvs, downloads (setup scripts and our own .py stay)
+tools/blender-*/
+tools/*-venv/
+tools/downloads/
+tools/voices/
+tools/post/ffmpeg/
+tools/post/rife/
+**/node_modules/
+**/__pycache__/
+*.pyc
+.venv/
+venv/
+
+# local settings
+.claude/settings.local.json
+**/.env
+**/.env.*
+
+# skill-eval review pages embed every image (60-200 MB each)
+**/review.html

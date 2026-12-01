@@ -1,0 +1,267 @@
+{
+ "fps": 30,
+ "narrator": {
+  "voice": "af_bella",
+  "lang": "en-us"
+ },
+ "shots": [
+  {
+   "id": "ridge",
+   "dur": 10,
+   "out": {
+    "type": "cut",
+    "note": "ride the ray: ends on the Moon as a centred dot"
+   },
+   "counter": [
+    0,
+    1.28
+   ],
+   "voice": [
+    0.3,
+    "Everything you see up there is the past."
+   ],
+   "more": [
+    [
+     6.5,
+     "Because light takes time to reach you."
+    ]
+   ]
+  },
+  {
+   "id": "moon",
+   "dur": 11,
+   "out": {
+    "type": "flash",
+    "dur": 0.6,
+    "note": "bank to the Sun; glare to white"
+   },
+   "counter": [
+    1.28,
+    1.28
+   ],
+   "voice": [
+    0.5,
+    "The Moon you see is the Moon of one point three seconds ago."
+   ],
+   "more": [
+    [
+     6.0,
+     "Light is the fastest thing there is. It still takes time."
+    ]
+   ]
+  },
+  {
+   "id": "sun",
+   "dur": 13,
+   "out": {
+    "type": "cut",
+    "note": "log pull-back; ends on Jupiter as a centred dot"
+   },
+   "counter": [
+    499,
+    2400
+   ],
+   "voice": [
+    0.5,
+    "The Sun: eight minutes and twenty seconds. If it vanished, you'd still see it shining."
+   ],
+   "more": [
+    [
+     7.0,
+     "Every sunrise you've ever seen was already old."
+    ]
+   ]
+  },
+  {
+   "id": "jupiter",
+   "dur": 11,
+   "out": {
+    "type": "cut",
+    "note": "ride Voyager's trajectory line; ends on the probe as a dot"
+   },
+   "counter": [
+    2400,
+    86400
+   ],
+   "voice": [
+    0.5,
+    "Jupiter: more than half an hour."
+   ],
+   "more": [
+    [
+     4.0,
+     "Up to fifty-four minutes, depending on where both planets are."
+    ]
+   ]
+  },
+  {
+   "id": "voyager",
+   "dur": 12,
+   "out": {
+    "type": "cut",
+    "note": "warp streak; ends on Proxima as a red centred dot"
+   },
+   "counter": [
+    86400,
+    133800000.0
+   ],
+   "voice": [
+    0.5,
+    "Our farthest probe: one full day."
+   ],
+   "more": [
+    [
+     3.8,
+     "Launched in seventy-seven. Now one light-day away."
+    ]
+   ]
+  },
+  {
+   "id": "proxima",
+   "dur": 9,
+   "out": {
+    "type": "cut",
+    "note": "quick pull-back; Proxima as a red dot among real 3D stars"
+   },
+   "counter": [
+    133800000.0,
+    133800000.0
+   ],
+   "voice": [
+    0.5,
+    "The nearest star: four years. Its light left before this year's news happened."
+   ]
+  },
+  {
+   "id": "neighbourhood",
+   "dur": 5,
+   "out": {
+    "type": "cut",
+    "note": "3D Hipparcos flight to Orion; ends on Betelgeuse as a dot"
+   },
+   "counter": [
+    133800000.0,
+    19000000000.0
+   ],
+   "voice": null,
+   "more": [
+    [
+     0.3,
+     "Our neighbours, at their real distances."
+    ]
+   ]
+  },
+  {
+   "id": "betelgeuse",
+   "dur": 10,
+   "out": {
+    "type": "cut",
+    "note": "pull-back; Betelgeuse as a dot near the Sun's position"
+   },
+   "counter": [
+    19000000000.0,
+    19000000000.0
+   ],
+   "voice": [
+    0.5,
+    "Betelgeuse: about six centuries. It may already have exploded, and we wouldn't know yet."
+   ]
+  },
+  {
+   "id": "galaxy",
+   "dur": 5,
+   "out": {
+    "type": "cut",
+    "note": "turn to Andromeda; ends on it as a small blob"
+   },
+   "counter": [
+    19000000000.0,
+    79000000000000.0
+   ],
+   "voice": null,
+   "more": [
+    [
+     0.3,
+     "Every star here is a different moment in the past."
+    ]
+   ]
+  },
+  {
+   "id": "andromeda",
+   "dur": 14,
+   "out": {
+    "type": "dip",
+    "dur": 1.0,
+    "note": "dip through darkness"
+   },
+   "counter": [
+    79000000000000.0,
+    4.1e+17
+   ],
+   "voice": [
+    0.5,
+    "Andromeda: two and a half million years. That light left before our species existed."
+   ],
+   "more": [
+    [
+     7.6,
+     "On a dark night, you can see it with your own eyes."
+    ]
+   ]
+  },
+  {
+   "id": "deepfield",
+   "dur": 12,
+   "out": {
+    "type": "cut",
+    "note": "approach the wall; ends on the speckled wall filling the frame"
+   },
+   "counter": [
+    4.1e+17,
+    4.35e+17
+   ],
+   "voice": [
+    0.5,
+    "These galaxies: over thirteen billion years. Baby pictures of the universe."
+   ],
+   "more": [
+    [
+     7.2,
+     "Some of them may not even exist anymore."
+    ]
+   ]
+  },
+  {
+   "id": "cmb",
+   "dur": 7,
+   "out": {
+    "type": "rewind",
+    "dur": 4.0,
+    "note": "every scene in reverse, back to the ridge"
+   },
+   "counter": [
+    4.35e+17,
+    4.35e+17
+   ],
+   "voice": [
+    0.5,
+    "And beyond them, the oldest light of all. It comes from every direction at once."
+   ]
+  },
+  {
+   "id": "ending",
+   "dur": 8,
+   "out": {
+    "type": "end"
+   },
+   "counter": [
+    null,
+    null
+   ],
+   "voice": [
+    0.3,
+    "So tonight, when you look up, you're not looking out. You're looking back."
+   ]
+  }
+ ]
+}

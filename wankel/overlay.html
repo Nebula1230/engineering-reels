@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wankel Text Layer</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root {
+    --intake: #3d9bff; --compression: #ffbe2e; --power: #ff4a26; --exhaust: #a77bff;
+    --ink: #eef2f8; --muted: #9aa6b8;
+  }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    background: transparent;
+    font-family: Inter, sans-serif; color: var(--ink);
+  }
+  canvas { position: absolute; inset: 0; }
+  .header { position: absolute; top: 215px; left: 0; right: 0; text-align: center; }
+  .kicker { font-weight: 600; font-size: 30px; letter-spacing: 9px; color: var(--compression); }
+  .title { font-weight: 800; font-size: 92px; line-height: 1.02; margin-top: 18px; letter-spacing: -2px; }
+  .sub { font-weight: 400; font-size: 36px; color: var(--muted); margin-top: 22px; }
+  .footer { position: absolute; top: 1478px; left: 70px; right: 70px; text-align: center; }
+  .legend { display: flex; justify-content: center; gap: 16px; }
+  .chip { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 29px;
+          padding: 12px 20px; border-radius: 40px; background: rgba(255,255,255,0.06);
+          border: 2px solid rgba(255,255,255,0.08); }
+  .chip i { width: 20px; height: 20px; border-radius: 50%; display: block; }
+  .fact { margin-top: 30px; font-size: 33px; line-height: 1.35; color: var(--ink); font-weight: 400; }
+  .fact b { color: var(--power); font-weight: 800; }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 600; font-size: 28px;
+         color: var(--ink); text-shadow: 0 2px 12px rgba(0,0,0,0.9); }
+  .tag small { display: block; font-weight: 400; font-size: 23px; color: var(--muted); }
+  .ph { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 27px; letter-spacing: 3px;
+        text-shadow: 0 0 6px rgba(0,0,0,1), 0 2px 14px rgba(0,0,0,0.95); white-space: nowrap; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="kicker">HOW IT WORKS</div>
+    <div class="title">The Wankel Engine</div>
+    <div class="sub">No pistons. No valves. One spinning triangle.</div>
+  </div>
+  <div class="footer">
+    <div class="legend">
+      <div class="chip"><i style="background:var(--intake)"></i>Intake</div>
+      <div class="chip"><i style="background:var(--compression)"></i>Compress</div>
+      <div class="chip"><i style="background:var(--power)"></i>Power</div>
+      <div class="chip"><i style="background:var(--exhaust)"></i>Exhaust</div>
+    </div>
+    <div class="fact">All 3 faces run the full cycle at once:<br><b>3 power pulses</b> every turn of the rotor.</div>
+  </div>
+  <div id="tags"></div>
+  <script type="module">
+    // Text layer for the Blender render: positions come from out/blender/labels.json (Blender camera projection).
+    const COLORS = { intake: '#3d9bff', compression: '#ffbe2e', power: '#ff4a26', exhaust: '#a77bff' };
+    const LABEL = { intake: 'INTAKE', compression: 'COMPRESS', power: 'POWER', exhaust: 'EXHAUST' };
+    const labels = await (await fetch('out/blender/labels.json')).json();
+    const tags = document.getElementById('tags');
+    const mk = (cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; tags.appendChild(e); return e; };
+    const ph = [0, 1, 2].map(() => mk('ph', ''));
+    const intake = mk('tag', 'Intake'), exhaust = mk('tag', 'Exhaust'), plugs = mk('tag', 'Spark plugs');
+    const place = (el, [x, y], anchor) => {
+      const tx = anchor === 'right' ? '0%' : '-50%', ty = anchor === 'below' ? '0%' : '-50%';
+      el.style.transform = `translate(${x}px, ${y}px) translate(${tx}, ${ty})`;
+    };
+    window.DURATION = 15;
+    window.renderFrame = (t) => {
+      const L = labels[String(Math.round(t * 30) + 1)];
+      if (!L) return;
+      L.chambers.forEach((c, k) => { ph[k].textContent = LABEL[c.phase]; ph[k].style.color = COLORS[c.phase]; place(ph[k], c.xy); });
+      place(intake, L.intake, 'below'); place(exhaust, L.exhaust, 'below'); place(plugs, L.plugs, 'right');
+    };
+    await document.fonts.ready;
+    window.renderFrame(0);
+    window.READY = true;
+  </script>
+</body>
+</html>

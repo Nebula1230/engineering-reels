@@ -1,0 +1,8 @@
+0.3 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_1.wav
+3.1 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_2.wav
+7.4 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_3.wav
+11.6 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_4.wav
+17.5 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_5.wav
+22.8 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_6.wav
+25.7 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_7.wav
+31.2 /home/hkerroum/Documents/engineering-reels/fermi/voice/kokoro_bm_george/line_8.wav

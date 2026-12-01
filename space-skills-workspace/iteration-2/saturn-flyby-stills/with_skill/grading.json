@@ -1,0 +1,30 @@
+{
+ "expectations": [
+  {
+   "text": "Both preview stills are 1080x1920 PNG images of Saturn with its rings",
+   "passed": true,
+   "evidence": "Both 1080x1920 with Saturn and rings."
+  },
+  {
+   "text": "check_still.py reports a fill of at least 25% for both stills (the subject is not lost in an empty frame)",
+   "passed": true,
+   "evidence": "check_still fill: start 29.4%, end 30.3%."
+  },
+  {
+   "text": "Neither still shows an unintended dark blotch or shadow artifact on the rings or the planet (for example a probe's shadow)",
+   "passed": true,
+   "evidence": "No blotch; probe and lights set not to cast shadows; the thin dark line is the real magnetometer boom."
+  },
+  {
+   "text": "In the stills Saturn's cloud bands run parallel to its ring plane (not pole-on or tilted relative to its rings)",
+   "passed": true,
+   "evidence": "Bands parallel to the diagonal rings in both stills."
+  }
+ ],
+ "summary": {
+  "passed": 4,
+  "failed": 0,
+  "total": 4,
+  "pass_rate": 1.0
+ }
+}

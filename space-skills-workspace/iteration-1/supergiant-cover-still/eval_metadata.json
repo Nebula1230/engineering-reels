@@ -1,0 +1,9 @@
+{
+ "eval_name": "supergiant-cover-still",
+ "prompt": "Make me a striking cover image (1080x1920) of a red supergiant star like Betelgeuse for my next space Reel. It should look stunning, not like a flat CG ball.",
+ "assertions": [
+  "The output is a 1080x1920 PNG image of a red supergiant star",
+  "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+  "The star's colour is a saturated orange-red rather than washed-out cream or white"
+ ]
+}

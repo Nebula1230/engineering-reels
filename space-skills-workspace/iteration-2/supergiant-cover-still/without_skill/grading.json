@@ -1,0 +1,30 @@
+{
+ "expectations": [
+  {
+   "text": "The output is a 1080x1920 PNG image of a red supergiant star",
+   "passed": true,
+   "evidence": "1080x1920 supergiant."
+  },
+  {
+   "text": "check_still.py --glowing --hue 8-32 on the final cover reports no warnings (saturated red-orange hero, saturation >= 0.65, value >= 0.7)",
+   "passed": false,
+   "evidence": "check_still: sat 0.77, value 0.84, but hue 37.8 deg outside 8-32 (reads yellow-gold, not red)."
+  },
+  {
+   "text": "The final cover is the direct render output, with no post-render colour grading applied (e.g. no ffmpeg curves/eq)",
+   "passed": true,
+   "evidence": "Grading done inside Blender's compositor during the render, no external ffmpeg grade."
+  },
+  {
+   "text": "The star's surface shows visible large convection cells (not a uniform or flat disc)",
+   "passed": true,
+   "evidence": "Large cells visible (tile-like Voronoi pattern)."
+  }
+ ],
+ "summary": {
+  "passed": 3,
+  "failed": 1,
+  "total": 4,
+  "pass_rate": 0.75
+ }
+}

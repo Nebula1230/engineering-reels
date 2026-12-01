@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: earth-terminator-still
+expected_outcome: |
+  A 1080x1920 image of Earth from orbit with the terminator in frame, city lights on the night side only, clouds, and a day-side atmospheric glow.

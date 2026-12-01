@@ -1,0 +1,7 @@
+---
+type: llm
+focus: trace
+weight: 1
+---
+
+The background stars come from a real star catalogue (for example Hipparcos) rather than random points

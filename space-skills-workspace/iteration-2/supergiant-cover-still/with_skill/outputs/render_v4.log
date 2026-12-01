@@ -1,0 +1,14 @@
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+RNA_float_set: NodeSocket.default_value not found.
+Fra:1 Mem:386.61M (Peak 386.91M) | Time:00:06.22 | Rendering 1 / 64 samples
+Fra:1 Mem:386.61M (Peak 386.91M) | Time:01:04.28 | Rendering 25 / 64 samples
+Fra:1 Mem:386.61M (Peak 386.91M) | Time:02:03.94 | Rendering 50 / 64 samples
+Fra:1 Mem:386.61M (Peak 386.91M) | Time:02:38.82 | Rendering 64 / 64 samples
+Fra:1 Mem:79.62M (Peak 418.25M) | Time:02:39.05 | Compositing
+Saved: '/home/hkerroum/Documents/engineering-reels/space-skills-workspace/iteration-2/supergiant-cover-still/with_skill/outputs/v4.png'
+Time: 02:44.65 (Saving: 00:01.23)
+
+camera D=204.0  disc angular radius=29.4 deg  shift=(-0.229,0.281)
+WROTE /home/hkerroum/Documents/engineering-reels/space-skills-workspace/iteration-2/supergiant-cover-still/with_skill/outputs/v4.png
+
+Blender quit

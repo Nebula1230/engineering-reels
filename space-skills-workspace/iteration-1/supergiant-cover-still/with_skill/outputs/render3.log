@@ -1,0 +1,13 @@
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+Fra:1 Mem:378.13M (Peak 378.14M) | Time:00:39.94 | Rendering 1 / 64 samples
+Fra:1 Mem:378.13M (Peak 378.14M) | Time:01:07.67 | Rendering 25 / 64 samples
+Fra:1 Mem:378.13M (Peak 378.14M) | Time:01:55.14 | Rendering 50 / 64 samples
+Fra:1 Mem:378.13M (Peak 378.14M) | Time:02:22.13 | Rendering 64 / 64 samples
+Fra:1 Mem:72.59M (Peak 409.77M) | Time:02:22.24 | Compositing
+Saved: 'iter3.png'
+Time: 02:25.55 (Saving: 00:00.49)
+
+STAR radius px 585.0 Rs 273.33522996279544 centre (9.714742660522461, 1000.0, -58.288455963134766)
+WROTE iter3.png
+
+Blender quit

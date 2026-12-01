@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root { --ink: #f4f1ea; --gold: #ffcf5a; --dim: rgba(244, 241, 234, .62); }
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: Inter, sans-serif; color: var(--ink); position: relative; }
+  .shadow { text-shadow: 0 2px 18px rgba(0,0,0,.85), 0 0 3px rgba(0,0,0,.9); }
+  #counter { position: absolute; top: 230px; left: 0; right: 0; text-align: center; opacity: 0; }
+  #counter .k { font-weight: 600; font-size: 28px; letter-spacing: 9px; color: var(--dim); }
+  #counter .v { font-weight: 800; font-size: 92px; letter-spacing: -1px; color: var(--gold); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  #counter .a { font-weight: 600; font-size: 28px; letter-spacing: 9px; color: var(--dim); margin-top: 2px; }
+  #title { position: absolute; top: 300px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #title .k { font-weight: 600; font-size: 28px; letter-spacing: 9px; color: var(--gold); }
+  #title .t { font-weight: 800; font-size: 96px; line-height: 1.04; letter-spacing: -2px; margin-top: 18px; }
+  #cap { position: absolute; top: 1390px; left: 80px; right: 80px; text-align: center; font-size: 40px; line-height: 1.32; font-weight: 600; opacity: 0; }
+  #label { position: absolute; top: 1575px; left: 0; right: 0; text-align: center; font-size: 22px; letter-spacing: 3px; color: var(--dim); font-weight: 400; text-transform: uppercase; opacity: 0; }
+  #end { position: absolute; top: 330px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #end .t { font-weight: 800; font-size: 92px; letter-spacing: -2px; }
+  #end .t span { color: var(--gold); }
+  #end .f { font-weight: 600; font-size: 34px; color: var(--dim); margin-top: 26px; letter-spacing: 2px; }
+</style></head>
+<body>
+  <div id="title" class="shadow"><div class="k">EVERYTHING YOU SEE IS THE PAST</div><div class="t">The sky is a<br>time machine.</div></div>
+  <div id="counter" class="shadow"><div class="k">LIGHT LEFT</div><div class="v" id="cv">–</div><div class="a">AGO</div></div>
+  <div id="cap" class="shadow"></div>
+  <div id="label" class="shadow"></div>
+  <div id="end" class="shadow"><div class="t">Look up tonight. <span>↑</span></div><div class="f">Follow for more</div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const win = (t, a, b, f = 0.35) => clamp((t - a) / f) * clamp((b - t) / f);       // fade in at a, out at b
+let TL, VOICE;
+(async () => {
+  TL = await (await fetch('out/timeline.json')).json();
+  const lines = await (await fetch('out/voice_lines.json')).json();         // [start, dur, file]
+  VOICE = TL.voice.map((v, i) => ({ start: v[0], end: v[0] + lines[i][1] + 0.35, text: v[2] }));
+  await document.fonts.ready; window.READY = true;
+})();
+window.renderFrame = (i) => {
+  const fr = TL.frames[Math.min(i, TL.frames.length - 1)], t = fr.t;
+  $('title').style.opacity = win(t, 0.6, 6.2, 0.5);
+  const hasC = fr.counter !== null && fr.shot !== 'ending';
+  $('counter').style.opacity = hasC ? (fr.shot === 'ridge' ? clamp((fr.lt - 7.0) / 0.4) : 1) : 0;
+  if (hasC) $('cv').textContent = fr.counter;
+  const v = VOICE.find((x) => t >= x.start - 0.1 && t <= x.end);
+  $('cap').style.opacity = v ? win(t, v.start - 0.1, v.end, 0.2) : 0;
+  if (v) $('cap').textContent = v.text;
+  if (fr.shot === 'ridge' && t < 6.3) $('cap').style.opacity = 0;                    // the title carries the opening line
+  $('label').textContent = fr.label;
+  const st = TL.starts[fr.shot] ?? 0, nx = Object.values(TL.starts).filter((x) => x > st).sort((a, b) => a - b)[0] ?? TL.total;
+  $('label').style.opacity = fr.label ? 0.9 * win(t, st + 0.4, nx - 0.2, 0.4) : 0;
+  $('end').style.opacity = fr.shot === 'ending' ? clamp((fr.lt - 4.6) / 0.6) : 0;
+  if (fr.shot === 'ending' && fr.lt > 4.4) $('cap').style.opacity = 0;
+};
+</script></body></html>

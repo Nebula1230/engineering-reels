@@ -1,0 +1,92 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root { --ink: #f6f1e7; --gold: #ffcf5a; --dim: rgba(246, 241, 231, .66); --void: #ff3d9a; --nfc: #46f0d8; }
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: Inter, sans-serif; color: var(--ink); position: relative; }
+  .shadow { text-shadow: 0 2px 18px rgba(0,0,0,.9), 0 0 3px rgba(0,0,0,.95); }
+  #hook { position: absolute; top: 250px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #hook .k { font-weight: 600; font-size: 28px; letter-spacing: 9px; color: var(--gold); }
+  #hook .t { font-weight: 800; font-size: 104px; line-height: 1.02; letter-spacing: -2px; margin-top: 16px; }
+  #shot { position: absolute; top: 235px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #shot .t { font-weight: 800; font-size: 58px; letter-spacing: 1px; line-height: 1.12; }
+  #shot .t b { color: var(--gold); font-weight: 800; }
+  #cap { position: absolute; top: 1395px; left: 80px; right: 80px; text-align: center; font-size: 40px; line-height: 1.32; font-weight: 600; opacity: 0; }
+  #label { position: absolute; top: 1580px; left: 0; right: 0; text-align: center; font-size: 22px; letter-spacing: 3px; color: var(--dim); font-weight: 400; text-transform: uppercase; opacity: 0; }
+  #map { position: absolute; left: 70px; top: 1150px; width: 276px; height: 180px; opacity: 0; }
+  #end { position: absolute; top: 300px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #end .t { font-weight: 800; font-size: 96px; letter-spacing: -2px; line-height: 1.04; }
+  #end .t span { color: var(--void); }
+  #end .s { font-weight: 600; font-size: 30px; letter-spacing: 6px; color: var(--gold); margin-top: 22px; }
+  #end .f { font-weight: 600; font-size: 32px; color: var(--dim); margin-top: 20px; letter-spacing: 2px; }
+</style></head>
+<body>
+  <div id="hook" class="shadow"><div class="k">THE GREAT PYRAMID</div><div class="t">A room no one<br>has entered.</div></div>
+  <div id="shot" class="shadow"><div class="t" id="st"></div></div>
+  <svg id="map" viewBox="-8 -6 246 160"></svg>
+  <div id="cap" class="shadow"></div>
+  <div id="label" class="shadow"></div>
+  <div id="end" class="shadow"><div class="t">What's<br>inside? <span>↓</span></div><div class="s">EGYPT IS SCANNING IT NOW</div><div class="f">Follow for more</div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const win = (t, a, b, f = 0.3) => clamp((t - a) / f) * clamp((b - t) / f);
+let TL, VOICE;
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); $('map').appendChild(e); return e; };
+let VOIDR, VOIDQ, NFCR, DOT, HALO;
+(async () => {
+  TL = await (await fetch('out/timeline.json')).json();
+  const lines = await (await fetch('out/voice_lines.json')).json();
+  // one sentence at a time: split each line, time the pieces by character count
+  VOICE = [];
+  TL.voice.forEach((v, i) => {
+    const s0 = v[0], d = lines[i][1], parts = v[2].match(/[^.?!]+[.?!]+/g) || [v[2]];
+    const tot = parts.reduce((a, p) => a + p.length, 0); let acc = 0;
+    parts.forEach((p, k) => { const a = s0 + d * acc / tot; acc += p.length;
+      VOICE.push({ start: a, end: k === parts.length - 1 ? s0 + d + 0.3 : s0 + d * acc / tot, text: p.trim() }); });
+  });
+  const M = TL.minimap;
+  el('rect', { x: -8, y: -6, width: 246, height: 160, rx: 14, fill: 'rgba(5,10,24,.55)', stroke: 'rgba(120,170,255,.35)', 'stroke-width': 1.2 });
+  el('polygon', { points: M.outline.map((p) => p.join(',')).join(' '), fill: 'rgba(80,140,255,.08)', stroke: '#6aa6ff', 'stroke-width': 1.6 });
+  for (const p of M.passages) el('polyline', { points: p.map((q) => q.join(',')).join(' '), fill: 'none', stroke: '#ffb347', 'stroke-width': 1.4 });
+  const g = M.passages[2]; el('line', { x1: g[0][0], y1: g[0][1] - M.gallery_w / 2, x2: g[1][0], y2: g[1][1] - M.gallery_w / 2, stroke: '#ffb347', 'stroke-width': M.gallery_w, 'stroke-opacity': .55 });
+  for (const r of M.rooms) el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], fill: '#ffb347', 'fill-opacity': .8 });
+  const v = M.void;
+  VOIDR = el('rect', { x: v[0], y: v[1], width: v[2], height: v[3], fill: 'none', stroke: '#ff3d9a', 'stroke-width': 1.4, 'stroke-dasharray': '3 2' });
+  VOIDQ = el('text', { x: v[0] + v[2] / 2, y: v[1] + v[3] / 2 + 6, 'text-anchor': 'middle', 'font-family': 'Inter', 'font-weight': 800, 'font-size': 17, fill: '#ff3d9a' });
+  VOIDQ.textContent = '?';
+  const n = M.nfc;
+  NFCR = el('rect', { x: n[0], y: n[1], width: n[2], height: n[3], fill: '#46f0d8', opacity: 0 });
+  HALO = el('circle', { r: 7, fill: '#ffcf5a', 'fill-opacity': .3 });
+  DOT = el('circle', { r: 3.6, fill: '#ffcf5a' });
+  await document.fonts.ready; window.READY = true;
+})();
+window.renderFrame = (i) => {
+  const fr = TL.frames[Math.min(i, TL.frames.length - 1)], t = fr.t;
+  $('hook').style.opacity = win(t, 0.15, 2.85, 0.25);
+  const showShot = fr.text && !['hook', 'ending'].includes(fr.shot);
+  $('shot').style.opacity = showShot ? win(fr.lt, 0.35, fr.dur - 0.25, 0.3) : 0;
+  if (showShot) $('st').innerHTML = fr.text.replace(/·/g, '<b>·</b>');
+  const v = VOICE.find((x) => t >= x.start - 0.05 && t < x.end);
+  $('cap').style.opacity = v && fr.shot !== 'hook' ? win(t, v.start - 0.05, v.end, 0.12) : 0;
+  if (v) $('cap').textContent = v.text;
+  $('label').textContent = fr.label;
+  $('label').style.opacity = fr.label ? 0.9 * win(fr.lt, 0.4, fr.dur - 0.2, 0.4) : 0;
+  // mini-map: visible from the entrance to the corridor; the void is a dashed "?" until revealed
+  const mapOn = !['hook', 'ending'].includes(fr.shot);
+  $('map').style.opacity = mapOn ? (fr.shot === 'entrance' ? clamp((fr.lt - 0.4) / 0.4) : 1) : (fr.shot === 'ending' ? clamp(1 - fr.lt / 0.6) : 0);
+  VOIDR.setAttribute('fill', fr.void ? '#ff3d9a' : 'none');
+  VOIDR.setAttribute('stroke-dasharray', fr.void ? '' : '3 2');
+  VOIDQ.setAttribute('opacity', fr.void ? 0 : (0.55 + 0.45 * Math.abs(Math.sin(t * 3))));
+  NFCR.setAttribute('opacity', fr.nfc ? 0.9 : 0);
+  const on = fr.dot !== null;
+  DOT.setAttribute('opacity', on ? 1 : 0); HALO.setAttribute('opacity', on ? 0.4 + 0.4 * Math.abs(Math.sin(t * 4)) : 0);
+  if (on) { DOT.setAttribute('cx', fr.dot[0]); DOT.setAttribute('cy', fr.dot[1]); HALO.setAttribute('cx', fr.dot[0]); HALO.setAttribute('cy', fr.dot[1]); }
+  $('end').style.opacity = fr.shot === 'ending' ? clamp((fr.lt - 4.0) / 0.6) : 0;
+  if (fr.shot === 'ending' && fr.lt > 3.9) $('cap').style.opacity = Math.min(+$('cap').style.opacity, clamp((4.4 - fr.lt) / 0.4));
+};
+</script></body></html>

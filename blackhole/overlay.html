@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Black Hole Text Layer</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root { --gold: #ffb347; --ink: #eef2f8; --muted: #a9b2c2; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+  body { font-family: Inter, sans-serif; color: var(--ink); }
+  .hdr { position: absolute; top: 215px; left: 50px; right: 50px; text-align: center; }
+  .kicker { font-weight: 600; font-size: 30px; letter-spacing: 8px; color: var(--gold);
+            text-shadow: 0 2px 14px rgba(0,0,0,0.95); }
+  .title { font-weight: 800; font-size: 96px; line-height: 1.04; margin-top: 14px; letter-spacing: -2px;
+           text-shadow: 0 4px 30px rgba(0,0,0,0.95); }
+  .count { font-weight: 800; font-size: 120px; margin-top: 8px; color: var(--gold); font-variant-numeric: tabular-nums;
+           letter-spacing: -2px; text-shadow: 0 0 34px rgba(255,207,90,0.35), 0 4px 30px rgba(0,0,0,0.95); }
+  .count small { font-size: 46px; color: var(--ink); margin: 0 10px 0 6px; letter-spacing: 0; }
+  .cap { position: absolute; top: 1440px; left: 70px; right: 70px; text-align: center; font-size: 38px; line-height: 1.32;
+         padding: 24px 10px; text-shadow: 0 2px 18px rgba(0,0,0,1), 0 0 4px rgba(0,0,0,1);
+         background: radial-gradient(ellipse 60% 75% at 50% 50%, rgba(0,0,0,0.55), rgba(0,0,0,0) 100%); }
+  .cap b { color: var(--gold); font-weight: 800; }
+  .credit { position: absolute; top: 1560px; left: 60px; right: 60px; text-align: center; font-size: 20px; color: var(--muted);
+            text-shadow: 0 1px 8px rgba(0,0,0,1); }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 600; font-size: 30px; padding: 8px 18px;
+         border-radius: 30px; background: rgba(4,8,12,0.7); border: 2px solid #7fb2ff; }
+</style>
+</head>
+<body>
+  <div id="text"></div>
+  <script type="module">
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const root = document.getElementById('text');
+    const track = [];
+    const add = (cls, html, t0, t1, fade = 0.35) => {
+      const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+      root.appendChild(el); track.push({ el, t0, t1, fade }); return el;
+    };
+    const hdr = (k, title, t0, t1, fade) => add('hdr', `<div class="kicker">${k}</div>` + (title ? `<div class="title">${title}</div>` : ''), t0, t1, fade);
+    const cap = (html, t0, t1) => add('cap', html, t0, t1);
+    hdr('REAL PHYSICS', 'A black hole,<br>as Einstein<br>predicts it', 0.3, 6.6);
+    hdr('GRAVITATIONAL LENSING', 'Bent light', 7.0, 14.2);
+    cap('The glowing arc is the <b>far side</b> of the disc, seen over the top.', 7.6, 14.2);
+    hdr('DOPPLER BEAMING', 'Half the<br>speed of light', 14.5, 24.2);
+    cap('The side spinning <b>towards you</b> blazes brighter.', 15.2, 24.2);
+    hdr('THE PHOTON SPHERE', 'Light in orbit', 24.5, 32.2);
+    cap('At <b>1.5×</b> the horizon radius, light can circle the hole.', 25.2, 32.2);
+    hdr('FALLING IN', '', 32.5, 45.2);
+    hdr('EVENT HORIZON', 'No way back.', 45.5, 53.2);
+    hdr('', 'Would you<br>jump in?', 53.6, 61, 0.5);
+    cap('Comment below ↓', 55.0, 61);
+    add('credit', 'Ray-traced in the Schwarzschild metric · Background stars: ESA Hipparcos (real positions)', 55.0, 61);
+    window.DURATION = 60;
+    window.renderFrame = (t) => {
+      for (const { el, t0, t1, fade } of track) {
+        const o = Math.min(clamp01((t - t0) / fade), clamp01((t1 - t) / fade));
+        el.style.opacity = o; el.style.display = o > 0 ? '' : 'none';
+        el.style.transform = `translateY(${(1 - o) * 14}px)`;
+      }
+    };
+    await document.fonts.ready;
+    window.renderFrame(0);
+    window.READY = true;
+  </script>
+</body>
+</html>

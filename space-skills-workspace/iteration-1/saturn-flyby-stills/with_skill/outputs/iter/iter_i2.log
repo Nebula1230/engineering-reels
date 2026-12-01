@@ -1,0 +1,26 @@
+[geom] sun elevation above ring plane = 26.73 deg (expected ~26.7 at the 2017 solstice)
+14:49:41 | INFO: Data are loaded, start creating Blender stuff
+14:49:41 | INFO: Blender create Mesh node Cube.004
+14:49:41 | INFO: Blender create Mesh node BODY.040
+14:49:41 | INFO: Blender create Mesh node BODY.000
+14:49:41 | INFO: Blender create Mesh node BODY.002
+14:49:41 | INFO: glTF import finished in 0.10s
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+Fra:19 Mem:454.93M (Peak 454.98M) | Time:00:12.86 | Rendering 1 / 32 samples
+Fra:19 Mem:454.93M (Peak 454.98M) | Time:00:37.28 | Rendering 25 / 32 samples
+Fra:19 Mem:454.93M (Peak 454.98M) | Time:00:39.16 | Rendering 32 / 32 samples
+Saved: 'iter/i2/still_start.png'
+Time: 00:40.35 (Saving: 00:01.03)
+
+Fra:133 Mem:421.92M (Peak 421.97M) | Time:00:02.13 | Rendering 1 / 32 samples
+Fra:133 Mem:421.92M (Peak 421.97M) | Time:00:09.13 | Rendering 25 / 32 samples
+Fra:133 Mem:421.92M (Peak 421.97M) | Time:00:11.02 | Rendering 32 / 32 samples
+Saved: 'iter/i2/still_end.png'
+Time: 00:11.66 (Saving: 00:00.57)
+
+[shot] t=0.60s dist=331,035 km phase=43.9 deg cam_elev=10.8 deg
+[saved] iter/i2/still_start.png
+[shot] t=4.40s dist=331,035 km phase=120.6 deg cam_elev=10.8 deg
+[saved] iter/i2/still_end.png
+
+Blender quit
