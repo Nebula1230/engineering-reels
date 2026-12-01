@@ -167,5 +167,11 @@
    "*/__pycache__/*",
    "*.blend1"
   ]
+ },
+ "results": {
+  "extra": [
+   "../assets/gen3d"
+  ],
+  "auto_pack": true
  }
 }

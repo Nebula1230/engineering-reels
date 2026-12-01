@@ -15,14 +15,23 @@ Kinds (CMU motion capture through worldkit.mocap, cmu_mb rig):
   pry       levering with a 2 m wooden pole whose tip rests ~1.4 m in front of the man ("lever" is an alias)
   scribe    painting with a reed brush (right) from a pot of red ochre (left), standing and bending; officials
   overseer  standing, gesturing and pointing, staff in the left hand; officials with wigs
-Mixamo "Pulling A Rope" (retargeted by worldkit.agents, FBX from mixamo.LIB): rope haulers.
+  haul_walk sledge haulers walking backward, rope held low in both hands (CMU 81_09 drag heavy object): the moving
+            crews (mocap_crew, crew with a speed), matched to the sledge speed so their feet stay planted
+  stroll    slow walk (CMU 132_45, 0.42 m/s): people walking beside a sledge
+Mixamo "Pulling A Rope" (retargeted by worldkit.agents, FBX from mixamo.LIB): rope haulers on still sledges.
+Mixamo hero clips (v6): roles with `mixamo` search terms play the matching FBX from mixamo.LIB when the user has
+downloaded it (else their CMU clip): scribe, mason, pry, cheer, carry_shoulder; "heavy rope pull" -> haul.
+Cast (v6): CAST["gang_leader"], one fixed body with a headcloth, the same man in Q, A, D and G.
+Look variants (v6): talkA talkB point overseer cheer cheer2 turn their heads (person(look_at=...)).
 
     import agents as A
     A.load_or_build()                                  # once per shot build
     A.person("walk", (x, y, 0), facing)                # walkers travel along `facing` for the whole shot
     A.person("mason", (x, y, 0), facing)               # faces the stone it works on
     A.hauler((x, y, 0), facing, parent=grp)            # one rope hauler
+    A.person("scribe", loc, facing, cast="gang_leader", look_at=(x, y, z))
     A.install()                                        # P.person(...) poses -> animated agents
+    pts += A.rope_points(hauler, along=d); rope = kit.rope(...); A.hook_rope(rope)   # rope in both hands
 """
 import os
 
@@ -32,7 +41,7 @@ import mixamo as MX
 import people as P
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v5"                                           # cache file agents_v5.blend: bump when the data below changes
+VERSION = "v6"                                           # cache file agents_v6.blend: bump when the data below changes
 CACHE = os.environ.get("PYRAMID_AGENT_CACHE") or os.path.join(os.path.dirname(HERE), "gpu", "cache")
 CMU_DIRS = [d for d in (os.environ.get("PYRAMID_CMU"), os.path.join(os.path.dirname(HERE), "assets", "cmu"),
                         os.path.expanduser("~/Documents/engineering-reels/assets/mocap/cmu"),
@@ -40,7 +49,9 @@ CMU_DIRS = [d for d in (os.environ.get("PYRAMID_CMU"), os.path.join(os.path.dirn
 FRAMES = 2300                                            # every agent loops over the whole 72 s reel (0-2160) and more
 POOL = None                                              # max distinct agents per kind in a shot (None = all)
 COSTUME = "worldkit.kits.egypt_ok.costume"               # imported only when the library is (re)built
+PRY_MIXAMO = ("pry", "pulling lever", "lever")                                          # ("pry", "pulling lever", "lever"): see the v6 report
 MX_PULL = list(range(145, 230))                          # the Mixamo pull cycle (source frames)
+LOOK = (-50, -25, 25, 50)                                # head-turn variants (degrees, + = to his left)
 
 
 def _w(clip, walker=False, bodies="workers", **kw):
@@ -51,24 +62,35 @@ def _w(clip, walker=False, bodies="workers", **kw):
 KINDS = {
     "walk": _w("07_01", True), "walk2": _w("08_01", True), "heavy": _w("17_08", True),
     "carry": _w("02_01", True, props=[dict(mesh="jar", mode="head")]),
-    "carry_shoulder": _w(("aim", "07_01", "shoulder"), True, props=[dict(mesh="sack", mode="shoulder")]),
-    "talkA": _w("18_08", bodies="all"), "talkB": _w("19_08", bodies="all"), "point": _w("13_27", bodies="all"),
+    "carry_shoulder": _w(("aim", "07_01", "shoulder"), True, props=[dict(mesh="sack", mode="shoulder")],
+                         mixamo=("carrying shoulder", "shoulder carry", "carry sack")),
+    "talkA": _w("18_08", bodies="all", look=LOOK), "talkB": _w("19_08", bodies="all", look=LOOK),
+    "point": _w("13_27", bodies="all", look=LOOK),
     "sweep": _w("13_23"), "pickup": _w("80_08"), "lift": _w("26_10"), "scoop": _w("02_06"), "dig": _w("79_04"),
-    "mallet": _w("79_01"), "mallet2": _w("80_71"), "cheer": _w("79_69"), "cheer2": _w("80_43"),
+    "mallet": _w("79_01"), "mallet2": _w("80_71"),
+    "cheer": _w("79_69", look=LOOK, mixamo=("cheering", "victory", "cheer")), "cheer2": _w("80_43", look=LOOK),
     "cheer3": _w(("trim", "13_27", 588, 685)), "row": _w("79_95"),
     "push": _w("81_06"), "push2": _w("81_05"), "pullheavy": _w("81_07"),
     # new story roles
+    "haul_walk": _w("81_09", True, phases=4), "stroll": _w("132_45", True),
     "mason": _w(("layer", "23_03", 90, ("trim", "62_10", 40, 480), ["LowerBack"]), grip=("Right", "Left"),
+                mixamo=("hammering kneeling", "kneeling hammering", "hammering", "hammer"),
                 props=[dict(mesh="chisel", mode="work", hand="Left"), dict(mesh="mallet", mode="strike", hand="Right")]),
-    "pry": _w(("trim", "62_02", 50, 225), grip=("Right",), props=[dict(mesh="lever", mode="lever", hand="Right", key="pry")]),
+    "pry": _w(("trim", "62_02", 50, 225), grip=("Right",), props=[dict(mesh="lever", mode="lever", hand="Right", key="pry")],
+              mixamo=PRY_MIXAMO),
     "scribe": _w(("trim", "80_69", 290, 680), bodies="scribes", grip=("Right", "Left"), grip_amount=0.8,
+                 mixamo=("painting wall", "writing wall", "painting", "writing"),
                  props=[dict(mesh="brush", mode="pen", hand="Right"), dict(mesh="pot", mode="upright", hand="Left")]),
-    "overseer": _w(("trim", "80_14", 30, 400), bodies="overseers", grip=("Left",),
+    "overseer": _w(("trim", "80_14", 30, 400), bodies="overseers", grip=("Left",), look=LOOK,
                    props=[dict(mesh="staff", mode="staff", hand="Left")]),
 }
-ROLES = dict(KINDS, haul=dict(fbx=os.path.join(MX.LIB, "Pulling A Rope.fbx"), frames=MX_PULL, phases=4, yaw=0.0,
-                              speed=(0.95, 1.05), offsets=(17, 21, 5)))
+# rope haulers on still sledges: a downloaded "heavy rope pull" clip, else Mixamo "Pulling A Rope" (its pull cycle)
+_HEAVY = AG.find_fbx([MX.LIB], ("heavy rope pull", "rope pull heavy"))
+ROLES = dict(KINDS, haul=dict(fbx=_HEAVY or os.path.join(MX.LIB, "Pulling A Rope.fbx"), frames=None if _HEAVY else MX_PULL,
+                              phases=4, yaw=0.0, speed=(0.95, 1.05), offsets=(17, 21, 5)))
 ALIASES = {"lever": "pry"}
+# the same man across shots: a fixed body (a worker with a linen headcloth) and every role he plays
+CAST = {"gang_leader": dict(body=2, head="cloth", roles=("scribe", "stroll", "walk", "overseer", "point", "cheer", "talkA"))}
 PROPS = {k: tuple(p["mesh"] for p in r["props"]) for k, r in KINDS.items() if r.get("props")}
 N_PHASES, N_HAULER_PHASES = 3, 4
 
@@ -85,7 +107,17 @@ GROUPS = {"workers": list(range(10)), "all": list(range(13)), "scribes": [10, 11
           "overseers": [10, 11, 12, 6, 3]}
 
 LIB = AG.LIB                                             # kind -> [collection], "haul" -> [collection]
+LOOKS = AG.LOOKS                                         # kind -> head-turn variants
 STATS = AG.STATS
+hook_rope, grips, slide_stats = AG.hook_rope, AG.grips, AG.slide_stats
+
+
+def rope_points(p, along=None):
+    """Where person `p` holds a rope: both hands of an agent (hooked by hook_rope), or the middle of a static
+    pose's wrists (Eevee builds without agents)."""
+    if getattr(p, "instance_collection", None) is not None:
+        return AG.rope_points(p, along=along)
+    return [(P.joint(p, "wristL") + P.joint(p, "wristR")) / 2]
 
 
 def log(*a):
@@ -103,14 +135,15 @@ def load_or_build():
     """Append the cached agent library, or build it (first shot) and cache it for the next shots."""
     return AG.load_or_build(ROLES, [_spec(s) for s in WORKERS + OFFICIALS], costume=COSTUME, cache=CACHE,
                             version=VERSION, frames=FRAMES, aliases=ALIASES, groups=GROUPS,
-                            rope_bodies=[_spec(s) for s in HAULERS], clips=CMU_DIRS,
+                            rope_bodies=[_spec(s) for s in HAULERS], clips=CMU_DIRS, cast=CAST, mixamo=[MX.LIB],
                             mocap_cache=os.environ.get("WORLDKIT_MOCAP_CACHE", os.path.join(CACHE, "mocap")),
                             seed=2560, body_seed=900, rope_seed=330, fps=30)
 
 
-def person(kind, loc, facing, seed=0, scale=1.0, parent=None, frames=(0, FRAMES)):
-    """An animated person of `kind` (see KINDS), facing like people.person (0 = +Y). Walkers move forward."""
-    return AG.person(kind, loc, facing, seed=seed, scale=scale, parent=parent, frames=frames, pool=POOL)
+def person(kind, loc, facing, seed=0, scale=1.0, parent=None, frames=(0, FRAMES), **kw):
+    """An animated person of `kind` (see KINDS), facing like people.person (0 = +Y). Walkers move forward.
+    kw: cast=, body=, head=, look_at=, speed=, travel= (worldkit.agents.person)."""
+    return AG.person(kind, loc, facing, seed=seed, scale=scale, parent=parent, frames=frames, pool=POOL, **kw)
 
 
 def hauler(loc, facing, seed=0, scale=1.0, parent=None):
@@ -125,10 +158,36 @@ POSE_KINDS = {"walk": ("walk", "walk2", "heavy"), "carry_head": ("carry",), "poi
               "cheer": ("cheer", "cheer2", "cheer3"), "haul": ("haul",), "haul2": ("haul",),
               "mason": ("mason",), "pry": ("pry",), "scribe": ("scribe",), "overseer": ("overseer",),
               "carry_shoulder": ("carry_shoulder",)}
-HAND = {"wristL": (0.12, 0.38, 0.95), "wristR": (-0.12, 0.38, 0.95)}    # a hauler's hands, agent space (+Y forward)
+HAND = {}                                                # v6: wrists are each agent's measured grips (agents.grips)
 
 
 def install(frames=(0, FRAMES)):
     """Route people.person() through the agents for every pose they cover, and give agents approximate
     joints (people.joint) so rope crews can hang their ropes from the haulers' hands."""
     AG.install(P, POSE_KINDS, frames=frames, joints=HAND, pool=POOL)
+
+
+def mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_loc, t0, t1, speed):
+    """Drop-in for build_reel_v2._mocap_crew (same arguments and return): the hero crews as library agents
+    (v5+ bodies, kilts) walking backward with the sledge at its speed (feet planted), each rope running through
+    both hands of every hauler and hooked to them."""
+    import kit
+    from mathutils import Vector
+    from build_reel_v2 import obj_key
+    for s in (-1, 1):
+        pts = [front + side * 0.3 * s]
+        for i in range(n):
+            base = front + d * (1.5 + i * spacing) + side * (0.6 * s + rnd.uniform(-0.07, 0.07))
+            h = person("haul_walk", (base.x, base.y, 0.0), facing + rnd.uniform(-0.08, 0.08), seed=rnd.randrange(10 ** 6),
+                       scale=rnd.uniform(0.96, 1.04), parent=grp, speed=speed or None, travel=False)
+            pts += rope_points(h, along=d)
+        tail = pts[-1] + d * 1.2
+        pts += [tail + Vector((0, 0, -0.6)), Vector((tail.x, tail.y, 0.03)) + d * 0.8]
+        rope = kit.rope(f"{name}_rope{s}", [tuple(p) for p in pts], radius=0.016)
+        rope.parent = grp
+        hook_rope(rope)
+    grp.location = sledge_loc
+    if speed:
+        obj_key(grp, "location", Vector(sledge_loc), t0)
+        obj_key(grp, "location", Vector(sledge_loc) + d * speed * (t1 - t0), t1)
+    return grp, front, d, side, facing

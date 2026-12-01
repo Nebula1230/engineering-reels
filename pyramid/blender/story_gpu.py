@@ -153,6 +153,7 @@ def seg_A():
     blk = swap_cargo(sledge_cargo(sl), face="-Y")       # the back face: the camera rides behind the sledge
     P.person(R.BODIES[2], "pour", tuple(front + d * 0.9 + side * 1.1), math.atan2(side.x, -side.y), seed=21, parent=g)
     P.person(R.BODIES[4], "point", tuple(c0 + front + side * 3.0 + d * 2.0), facing - 0.9, seed=31)
+    _a().person("stroll", tuple(c0 - side * 1.8 + d * 0.4), facing, seed=77, cast="gang_leader", speed=spd)  # the gang leader walks beside our sledge
     D.A_HERO = (Vector((c0.x, c0.y)), Vector((d.x, d.y)))
     R.sky(115, 12)
     # aim 25 deg off the haul direction, toward the pyramid: the block's back face at 3/4, the crew ahead, the
@@ -288,9 +289,9 @@ def seg_Q():
     blk.location = (bx, by, Q_FLOOR - 0.02)
     blk.rotation_euler = (math.radians(2.5), 0.0, math.radians(4.0))
     fy0 = by - BLOCK[1] / 2                                   # the marked (south) face
-    agent("scribe", (bx - 0.75, fy0 - 0.9, Q_FLOOR), math.atan2(-0.75, 0.9), seed=5, fallbacks=("point", "talkA"))
+    _a().person("scribe", (bx - 0.75, fy0 - 0.9, Q_FLOOR), math.atan2(-0.75, 0.9), seed=5, cast="gang_leader")  # the gang leader paints the mark
     for k in range(3):                                       # the levering crew, on the far side: lever tips under its edge
-        agent("pry", (bx - 0.5 + 0.5 * k, by + BLOCK[1] / 2 + 1.77, Q_FLOOR), math.pi, seed=40 + k,
+        agent("pry", (bx - 0.5 + 0.5 * k, by + BLOCK[1] / 2 + 1.66, Q_FLOOR), math.pi, seed=40 + k,   # v6 Mixamo lever: tip 1.66 m ahead
               fallbacks=("lever", "pullheavy", "push"))
     # masons kneeling on the floor along the edges of the cut grid, chisels on the blocks' sides (~0.4 m up)
     ms = 0
@@ -467,6 +468,8 @@ def seg_D():
                 inp.default_value = v
                 inp.keyframe_insert("default_value", frame=F(t))
     pr = P.person(R.BODIES[2], "pour", tuple(front + d * 0.9 + side * 1.1), math.atan2(side.x, -side.y), seed=21, parent=g)
+    _a().person("overseer", tuple(c0 + front + d * 3.2 + side * 2.6), math.atan2(side.x, -side.y), seed=78, cast="gang_leader",
+                look_at=tuple(c0 + front + d * 1.8 + side * 1.1 + Vector((0, 0, 1.4))))  # the gang leader directs the pourer
     wet = S.pbr("wet_sand", "sandy_gravel", 1.6, tint=(0.62, 0.48, 0.32), tint_mix=0.8, bright=0.75, rough_add=-0.45)
     strip = R.box("wet_strip", -0.9, 0.9, 0, 1, 0.02, 0.03, wet)
     strip.rotation_euler = (0, 0, facing)
@@ -646,6 +649,8 @@ def seg_G():
         r = rnd.uniform(2.0, w - 0.6)
         P.person(rnd.choice(R.BODIES), rnd.choice(("cheer", "cheer", "point", "stand")), (r * math.cos(a), r * math.sin(a), H),
                  a + math.pi / 2 + rnd.uniform(-0.6, 0.6), seed=rnd.randrange(10 ** 6))
+    _a().person("cheer", (2.4, -1.4, H), math.atan2(13.4, -4.6) + 0.7, seed=79, cast="gang_leader",
+                look_at=(-10.0, -5.0, H + 5.0))  # the gang leader cheers, head turned to the camera
     R.sky(230, 18, strength=0.18, key=7.0, colour=(1.0, 0.72, 0.45), mist=(200, 9000, 0.22, (0.86, 0.80, 0.74)))
     keys = [R.k8(t0, (-11, -6, H + 2.5), (0, 0, H + 1.0), 20),
             R.k8(t0 + 2.2, (-10, -5, H + 5.5), (2, 0.5, H + 0.6), 20),
