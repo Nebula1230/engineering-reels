@@ -36,9 +36,12 @@ Tests to apply:
 ## 3. The map (what exists; check here before writing anything new)
 | Need | Module | Entry points |
 |---|---|---|
+| **a whole video as one file** | `worldkit.spec`, `worldkit.registry`, `scripts/video.py` | `video.yaml` (meta, assets.use personal/commercial, kits, worlds, heroes, shots, post, render, bundle) → `video.py check / compile / build / bundle / catalogue`; every capability is a registered plug-in (see `docs/catalogue.md`); add one with `@register(name, params, licence, ...)` in a `plugins.py` |
 | shot build order | `worldkit.shot` | `run(project, quality, args)`; project has `FPS, SPANS, SHOTS, CONFIG` and hooks `setup, after_shot, camera, after_camera, ground, water, detail, scatter, dust, preset, atmosphere` |
-| camera | `worldkit.camera` | `rig`, `key(t, cam, tgt, lens)`, `animate(keys, span)` (PCHIP), `focus_on`, `check` (clearance/speed), shared paths for in-camera wipes |
+| camera | `worldkit.camera`, `scripts/job.py --look`, `post/stillcheck.py` | `rig`, `key`, `animate`; `path(keys, ease, settle, breathing, streak)`, `follow(subject, screen, deadzone)` (damped), `smooth`, `frame_check` (safe zone, thirds, headroom; logged by `shot.run` over `cfg["frame_window"]`), `check`; `job.py --look` = 10-min GPU art pass, then automatic still checks |
 | follow one object | `worldkit.hero`, `worldkit.decal`, `worldkit.track` | `Hero().make/swap/point/finish`; `decal.image(strokes)`, `decal.material(reveal=)`, `decal.on_face`; tracks → `OUT/tracks.json` (overlay ring) |
+| sound | `post/sfx.py`, `post/sfxgen.py`, `post/music.py`, `post/reelcut.py` | per-shot `sound.cues` / beds / silences in `reel.json` (CC0 sources, procedural fallback, optional AI foley), voice prosody, sample music layers, ducked mix at −14 LUFS |
+| light cards, settings kits | `worldkit.lighting`, `worldkit/kits/{egypt_ok,medieval_cairo}` | `lighting.card(subject, kind=rim|fill|kicker)`; kits register their own plug-ins |
 | sky and light | `worldkit.sky` | `apply(scene, mood=...)`: photographed HDRI, sun matched |
 | atmosphere | `worldkit.atmosphere`, `worldkit.volumes` | `atmosphere.apply(scene, preset, regions, camera_far)`: aerial perspective, shafts, mist, shimmer |
 | ground | `worldkit.terrain` | `Terrain` landforms (quarry, outcrops, wadi, dunes, mounds), `blend_material`, `DEM` (SRTM, any place on Earth) |

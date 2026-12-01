@@ -427,8 +427,11 @@ CONFIG = {
 # light cards (worldkit.lighting): what each shot lights beyond the sun and sky, (subject, kind, strength)
 CARDS = {"A": [("mark", "kicker", 0.6), ("block", "rim", 0.8)], "Q": [("mark", "kicker", 0.5)],
          "D": [("block", "rim", 0.8), ("block", "fill", 0.4), ("mark", "kicker", 0.5)], "J": [("mark", "kicker", 0.4)]}
+_RING = {"C": (23.4, 26.0), "E": (38.2, 41.0), "F": (41.3, 51.0), "H": (60.2, 64.5), "I": (63.5, 69.0), "J": (69.3, 71.6)}
 for _k, _c in CONFIG.items():
     _c.setdefault("sky", _SKY.get(_k))
+    if _k in _RING:
+        _c["frame_window"] = _RING[_k]                   # framing checks measure the overlay ring's window
     _c["terrain"] = _k in TERRAIN_SEGS
     _c["clip_start"] = 0.1 if _k in ("A", "D", "G", "Q", "J") else 0.5
 
