@@ -806,6 +806,32 @@ def _polyhaven_props():
     return out
 
 
+SKETCHFAB_PROPS = [                                              # CC0 museum scans first, then CC BY (needs a credit)
+    ("jar", "cef5cab281b8423f9abdf11b420aeb83", dict(height=0.72, max_polys=20000, name="sf_storage_jar")),
+    ("jar", "f64c57d647324140add058dcbcafccf9", dict(height=0.32, max_polys=15000, name="sf_travertine_jar")),
+    ("quern", "5dd8cde3ed094770a92f1552a0b5853d", dict(length=0.62, max_polys=15000, name="sf_saddle_quern")),
+    ("jar", "f53afbe2077a4c12bc7e13dffeac11f1", dict(height=0.62, max_polys=20000, name="sf_pottery")),
+    ("jar", "4bb5d53be21d4cbd9bf39fc4a8043cac", dict(height=0.55, max_polys=8000, name="sf_vase")),
+    ("basket", "81b9a15bbb284add917056520897d6a4", dict(height=0.8, max_polys=15000, name="sf_baskets")),
+    ("basket", "7c30d436083045be803ea11b3ce22271", dict(height=0.32, max_polys=10000, name="sf_basket")),
+    ("donkey", "2b4086035df94d9e88fd0f18d34b3872", dict(height=1.5, max_polys=25000, name="sf_donkey")),
+]
+# AI-reconstructed from CC0 museum photos of real Old Kingdom objects (scripts/gen3d.sh on the GPU machine)
+GEN3D_PROPS = [
+    ("jar", "chicago_129964_jar", dict(height=0.55, max_polys=20000)),                        # Old Kingdom jar
+    ("jar", "cleveland_101374_squat_jar_with_lug_handles", dict(height=0.38, max_polys=20000)),
+    ("bowl", "chicago_130073_bowl", dict(length=0.32, max_polys=12000)),                      # Old Kingdom bowl
+    ("bowl", "cleveland_152161_spouted_bowl", dict(length=0.3, max_polys=12000)),             # Dynasty 4
+    ("tool", "chicago_136378_mortar_and_pestle", dict(length=0.36, max_polys=12000)),
+    ("headrest", "cleveland_94073_headrest_of_irut", dict(height=0.21, max_polys=12000)),     # Dynasties 5-6
+]
+SKETCHFAB_VEG = [
+    ("acacia", "bb14c2bb679b4d0bb1c578a27e2ddabf", dict(height=7.5, max_polys=30000, name="sf_acacia")),
+    ("palm_young", "9a6e53a3c4a94c3c8144492709fca607", dict(height=2.6, max_polys=30000, name="sf_palm_young_a")),
+    ("palm_young", "7b16be71b86d45f29bddf8be5913161f", dict(height=3.2, max_polys=40000, name="sf_palm_young_b")),
+]
+
+
 def props():
     """The prop library (procedural + Poly Haven) and kind -> instance indices."""
     if "props" in VSETS:
@@ -900,6 +926,22 @@ def props():
         o = _obj("reeds", bm, rg, True)
         o.data.materials.append(rd)
         items.append(("reed", o))
+    for kind, uid, kw in SKETCHFAB_PROPS:                         # real models (Sketchfab, CC BY, credited)
+        try:
+            from worldkit import assets
+            items.append((kind, assets.model(uid, **kw)))
+        except Exception as e:
+            log(f"sketchfab {kind} {uid[:8]} skipped ({type(e).__name__}: {e})")
+    try:                                                          # AI-reconstructed museum objects, if generated
+        from worldkit import gen3d
+        if gen3d.allowed():
+            have = set(gen3d.available())
+            for kind, name, kw in GEN3D_PROPS:
+                if name in have:
+                    items.append((kind, gen3d.model(name, **kw)))
+            log(f"gen3d: {len([n for _, n, _ in GEN3D_PROPS if n in have])}/{len(GEN3D_PROPS)} museum objects available")
+    except Exception as e:
+        log(f"gen3d props skipped ({type(e).__name__}: {e})")
     for kind, objs in _polyhaven_props().items():
         for o in objs:
             items.append((kind, o))
@@ -914,7 +956,8 @@ def props():
 # what a work area holds (kind, relative weight, scale range)
 CAMP = [("jar", 6, (0.9, 1.5)), ("basket", 5, (0.9, 1.4)), ("coil", 4, (0.9, 1.3)), ("lever", 4, (1.0, 1.0)),
         ("log", 3, (1.0, 1.0)), ("wedge", 2, (0.9, 1.4)), ("tool", 3, (0.9, 1.2)), ("pounder", 2, (0.8, 1.3)),
-        ("bowl", 2, (0.9, 1.3)), ("mat", 1, (1.0, 1.0)), ("logpile", 1, (0.8, 1.2)), ("brush", 1, (0.8, 1.2))]
+        ("bowl", 2, (0.9, 1.3)), ("mat", 1, (1.0, 1.0)), ("logpile", 1, (0.8, 1.2)), ("brush", 1, (0.8, 1.2)),
+        ("quern", 2, (0.9, 1.1))]
 
 
 def camp_points(area, n, rnd, z=0.0, mix=CAMP, avoid=None, keep=None):
@@ -1165,13 +1208,69 @@ def box(name, x0, x1, y0, y1, z0, z1, material):
 
 
 # ================================================================== the site: camps around the work
+def track(name, pts, width=7.0, z=0.03):
+    """A compacted haul road (tafla, darkened by water and traffic) along a polyline on level ground."""
+    m = bpy.data.materials.get("haul_track") or desaturate(_mat("haul_track", "mud_cracked_dry_03", 2.0, (0.62, 0.52, 0.40), 0.7, 0.85,
+                                                                rough_add=-0.1), 0.6)
+    bm = bmesh.new()
+    P = [Vector((x, y, 0.0)) for x, y in pts]
+    dense = []
+    for a, b in zip(P[:-1], P[1:]):
+        n = max(1, int((b - a).length / 4.0))
+        dense += [a.lerp(b, i / n) for i in range(n)]
+    dense.append(P[-1])
+    rows = []
+    for i, p in enumerate(dense):
+        t = (dense[min(i + 1, len(dense) - 1)] - dense[max(i - 1, 0)]).normalized()
+        sd = Vector((-t.y, t.x, 0.0))
+        w = width * (0.9 + 0.2 * noise.noise(Vector((p.x / 30.0, p.y / 30.0, 1.0))))
+        rows.append((bm.verts.new(p - sd * w / 2 + Vector((0, 0, z))), bm.verts.new(p + sd * w / 2 + Vector((0, 0, z)))))
+    for (a0, a1), (b0, b1) in zip(rows[:-1], rows[1:]):
+        bm.faces.new((a0, a1, b1, b0))
+    o = S.mesh_obj(name, bm, m)
+    o["detailed"] = 1
+    return o
+
+
 def site(height, n_teams=6, ramp_teams=8, town_on=True, harbour_on=True, nile_on=True, chunks=1, porters=60, seed=0):
-    cores = _ORIG["site"](height, n_teams=n_teams, ramp_teams=ramp_teams, town_on=town_on, harbour_on=harbour_on,
-                          nile_on=nile_on, chunks=chunks, porters=porters, seed=seed)
+    cores = _ORIG["site"](height, n_teams=int(n_teams * 1.6), ramp_teams=ramp_teams, town_on=town_on, harbour_on=harbour_on,
+                          nile_on=nile_on, chunks=chunks, porters=int(porters * 2.5), seed=seed)
     rnd = random.Random(seed + 4242)
     w_top = G.HALF * (1 - height / G.HEIGHT)
     yb = w_top + 2.2 * height + 40
     lane = lambda x, y: abs(x) < 34 and yb - 20 < y < yb + 60       # noqa: E731  queues + crews at the ramp foot
+    R = _R["mod"]
+    routes = {"quarry": [(-205.0, 15.0), (-165.0, 150.0), (-70.0, yb + 35.0), (-12.0, yb + 22.0)],
+              "harbour": [(248.0, 230.0), (150.0, 290.0), (60.0, yb + 30.0), (14.0, yb + 22.0)]}
+    for k, pts_ in routes.items():                             # haul roads with crews dragging stone along them
+        track(f"track_{k}", pts_)
+        P = [Vector(p) for p in pts_]
+        for j in range(3):
+            seg_i = min(len(P) - 2, j)
+            a, b = P[seg_i], P[seg_i + 1]
+            p = a.lerp(b, rnd.uniform(0.25, 0.75))
+            d = (b - a).normalized()
+            R.crew(f"trk_{k}{j}", (p.x, p.y, 0.0), (d.x, d.y), n=rnd.randint(5, 8), seed=rnd.randrange(999), step=False)
+        R.scatter_people((min(p[0] for p in pts_), max(p[0] for p in pts_), min(p[1] for p in pts_), max(p[1] for p in pts_)),
+                         25, ("walk", "carry_head", "walk", "stand"), seed=rnd.randrange(999))
+    _, K = props()
+    if "donkey" in K:                                           # pack donkeys: tethered at the camps, waiting by the roads
+        dk = []
+        for _ in range(16):
+            x, y = rnd.uniform(-75, 85), rnd.uniform(yb - 25, yb + 85)
+            if not lane(x, y):
+                dk.append((x, y, 0.0, 0, 0, rnd.uniform(0, 6.28), 1, 1, 1, K["donkey"][0]))
+        for pts_ in routes.values():
+            for (ax, ay), (bx, by) in zip(pts_[:-1], pts_[1:]):
+                for _ in range(3):
+                    u, off = rnd.uniform(0.1, 0.9), rnd.choice((-1, 1)) * rnd.uniform(5.0, 9.0)
+                    dx, dy = bx - ax, by - ay
+                    L_ = math.hypot(dx, dy) or 1.0
+                    dk.append((ax + dx * u - dy / L_ * off, ay + dy * u + dx / L_ * off, 0.0, 0, 0, math.atan2(dy, dx) + rnd.gauss(0, 0.4),
+                               1, 1, 1, K["donkey"][0]))
+        scatter_place(f"donkeys{seed}", VSETS["props"], dk)
+    for j in range(6):                                          # cooking fires in the camps
+        R.smoke(f"campfire{seed}_{j}", (rnd.uniform(-70, 80), rnd.uniform(yb + 40, yb + 85), 0.0), height=rnd.uniform(10, 18))
     pts = []
     pts += features((-75, 85, yb - 25, yb + 85), rnd, shelters=10, heaps=6, gypsum=3, jars_station=3, avoid=lane)
     pts += camp_points((-75, 85, yb - 25, yb + 85), 70, rnd, avoid=lane)
@@ -1219,6 +1318,9 @@ def house(name, x, y, w, d, h, rnd, door_side=-1):
         if kind in K:
             s = rnd.uniform(0.8, 1.2)
             pr.append((rnd.uniform(x0 + 0.6, x1 - 0.6), rnd.uniform(y0 + 0.6, y1 - 0.6), h + 0.25, 0, 0, rnd.uniform(0, 6.28), s, s, s, rnd.choice(K[kind])))
+    if "headrest" in K and rnd.random() < 0.3:                     # a headrest left on the roof (people slept up there)
+        pr.append((rnd.uniform(x0 + 0.8, x1 - 0.8), rnd.uniform(y0 + 0.8, y1 - 0.8), h + 0.25, 0, 0, rnd.uniform(0, 6.28), 1, 1, 1,
+                   rnd.choice(K["headrest"])))
     for _ in range(rnd.randint(0, 3)):                             # by the door
         kind = rnd.choice(("jar", "basket", "bowl", "mould"))
         if kind in K:
@@ -1646,6 +1748,66 @@ def birds(name, center, n, radius, h, seed, dark=True, span=1.3):
     log(f"birds: {n} {'kites' if dark else 'egrets'} over {center}")
 
 
+# where each shot's camera sees the valley: crops on the field parcels, tree groves, papyrus
+VALLEY_LIFE = {
+    "A": dict(crops=(560, 900, 0, 500), groves=[((560, 1590, -800, 800), 270)]),
+    "B": dict(crops=(-400, 500, 85, 230), groves=[((-400, 700, 95, 215), 234), ((-400, 700, -215, -75), 108)],
+              papyrus=(-160, 160, 86, 96)),
+    "C": dict(crops=(560, 1300, -100, 600), groves=[((560, 1590, 60, 400), 288), ((560, 1590, -600, 60), 144)]),
+    "E": dict(crops=None, groves=[((560, 1590, -800, 800), 216)]),
+    "F": dict(crops=(560, 1100, -500, 400), groves=[((560, 1590, -800, 800), 270)]),
+    "G": dict(crops=(560, 1590, -600, 800), groves=[((560, 1590, -800, 800), 324)]),
+    "H": dict(crops=(340, 700, -500, 600), groves=[((340, 700, -600, 600), 216), ((700, 1100, -600, 600), 144)]),
+}
+
+
+def valley_life(seg):
+    cfg = VALLEY_LIFE.get(seg)
+    if not cfg:
+        return
+    from worldkit import biome, instancing as inst
+    col, K = biome.library()
+    waters = []
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH" and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith("nile"):
+            xs = [v.co.x for v in o.data.vertices]
+            ys = [v.co.y for v in o.data.vertices]
+            waters.append((min(xs) - 3, max(xs) + 3, min(ys) - 3, max(ys) + 3))
+    keep = waters + FOOTPRINTS
+    pts = []
+    if cfg.get("crops"):
+        rules = {0: "wheat_green", 1: "young", 2: "wheat_ripe", 4: "wheat_green"}
+        for o in [o for o in bpy.context.scene.objects if o.name.startswith("fields")]:
+            pts += biome.cover(o, rules, K, roi=cfg["crops"], seed=len(pts))
+    n_crops = len(pts)
+    for k, (area, n) in enumerate(cfg.get("groves", [])):
+        pts += biome.grove(area, n, K, mix={"palm": 0.72, "acacia": 0.16, "sycamore": 0.12}, seed=k + ord(seg), keep_out=keep)
+    try:                                                         # real acacias and young date palms (Sketchfab, CC BY)
+        from worldkit import assets
+        if "sf_veg" not in VSETS:
+            objs = []
+            for kind, uid, kw in SKETCHFAB_VEG:
+                objs.append(assets.model(uid, **kw))
+            VSETS["sf_veg"] = inst.variants("sf_veg", objs)
+        rnd2 = random.Random(ord(seg) + 50)
+        sv = []
+        for (area, n) in cfg.get("groves", []):
+            for p in biome.grove(area, int(n * 0.6), {"a": [0], "y": [1, 2]}, mix={"a": 0.35, "y": 0.65}, seed=rnd2.randrange(999), keep_out=keep):
+                sv.append(p)
+        inst.place_cells(f"valley_sf_{seg}", VSETS["sf_veg"], sv, cell=80.0)
+        log(f"valley: {len(sv)} real acacias / young date palms")
+    except Exception as e:
+        log(f"sketchfab vegetation skipped ({type(e).__name__}: {e})")
+    if cfg.get("papyrus"):
+        x0, x1, y0, y1 = cfg["papyrus"]
+        rnd = random.Random(5)
+        for _ in range(120):
+            s_ = rnd.uniform(0.8, 1.3)
+            pts.append((rnd.uniform(x0, x1), rnd.uniform(y0, y1), 0.1, 0, 0, rnd.uniform(0, 6.28), s_, s_, s_, rnd.choice(K["papyrus"])))
+    inst.place_cells(f"valley_{seg}", col, pts, cell=80.0)
+    log(f"valley life: {n_crops} crop patches, {len(pts) - n_crops} trees/papyrus")
+
+
 _R = {}
 
 
@@ -1653,6 +1815,7 @@ def after_segment(seg):
     rnd = random.Random(ord(seg) * 11)
     shores()
     sand_upgrade()
+    valley_life(seg)
     if seg in ("A", "C", "E", "F", "G"):
         crew_dust()
     flocks = {"A": [((150, 220), 22, 90, 55), ((270, 60), 8, 40, 30)], "B": [((0, 10), 16, 70, 18, False)],
@@ -1709,5 +1872,7 @@ def install(R, W, seg):
     kit.sledge = sledge
     S.stepped_pyramid = stepped_pyramid
     W._house = house
+    from worldkit import biome
+    R.palm_variant = lambda seed: biome.palm(seed)                # detailed date palms everywhere
     props()                                                      # build the library once, up front
     log("installed: course blocks, ramp, piles, sledges, camps, quay, town, monuments")

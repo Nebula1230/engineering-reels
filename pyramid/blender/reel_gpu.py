@@ -28,6 +28,13 @@ os.environ.setdefault("PYRAMID_DISPLACE", "1")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# human-made Sketchfab models (CC BY, credited in OUT/CREDITS.md) ship in the bundle: no token needed to render
+os.environ.setdefault("WORLDKIT_SKETCHFAB", os.path.join(os.path.dirname(HERE), "assets", "sketchfab"))
+# no credit line on this video for now: public-domain (CC0) models only; set "cc0,by" to bring the CC BY ones back
+os.environ.setdefault("WORLDKIT_ALLOW_LICENSES", "cc0")
+# mix in AI-reconstructed objects (open-source TRELLIS on our GPU, from CC0 museum photos) when they were generated
+os.environ.setdefault("WORLDKIT_ALLOW_AI", "1")
+os.environ.setdefault("WORLDKIT_GEN3D", os.path.join(os.path.dirname(HERE), "assets", "gen3d"))
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
@@ -138,7 +145,35 @@ def valley_z(x, y):
 
 
 def terrain_z(x, y, terrain):
-    return _relief(x, y) + (valley_z(x, y) if terrain else 0.0)
+    return _relief(x, y) + (valley_z(x, y) + LAND().relief(x, y) if terrain else 0.0)
+
+
+_LAND = {}
+
+
+def LAND():
+    """The plateau's landforms (worldkit.terrain): quarries, bedrock outcrops, wadis down the escarpment,
+    dunes to the west, spoil mounds, a gentle undulation; everything built stays on level ground."""
+    if "T" in _LAND:
+        return _LAND["T"]
+    from worldkit import terrain
+    T = terrain.Terrain(seed=7)
+    for r in ((-200, 200, -200, 200), (-130, 270, 90, 620), (30, 310, -10, 310), (75, 305, -290, -150),
+              (100, 345, -215, 70), (-400, -120, -560, -280), (240, 2600, -2600, 2600), (-215, -110, 0, 470)):
+        T.keep_flat(*r, falloff=35.0)                          # pyramid, ramp + work zones, hero path, town,
+    T.quarry(-345, -215, -95, 115, depth=12.0, terraces=4)     # monuments, Khafre (shot I), harbour/valley
+    T.quarry(-110, 40, -430, -335, depth=8.0, terraces=3)
+    T.outcrops((-1500, -230, -1800, 1800), n=70)
+    T.outcrops((-400, 230, 650, 1500), n=25)
+    T.outcrops((-400, 230, -1500, -620), n=25)
+    T.wadi([(-1400, -820), (-600, -700), (0, -760), (300, -700)], width=22, depth=7)
+    T.wadi([(-1200, 1150), (-400, 980), (150, 1040), (330, 980)], width=18, depth=6)
+    T.dunes((-2600, -900, -2600, 2600), amp=5.0, wavelength=140, direction=35)
+    T.mounds((-300, -140, 140, 460), n=10)                     # spoil heaps beside the work
+    T.mounds((-220, 220, -330, -230), n=8)
+    T.roughness(0.4, 22.0, where=lambda x, y: valley_z(x, y) > -0.5)
+    _LAND["T"] = T
+    return T
 
 
 def _terrain_materials():
@@ -153,32 +188,36 @@ def S_pbr(*a, **k):
     return S.pbr(*a, **k)
 
 
+FINE = (-700.0, 700.0, -800.0, 800.0)                          # 2.5 m relief where the cameras fly
+
+
 def build_terrain_patch():
-    x0, x1, y0, y1 = PATCH
-    nx, ny = int((x1 - x0) / 8), int((y1 - y0) / 8)
-    bm = bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=nx, y_segments=ny, size=0.5)
-    for v in bm.verts:
-        x = x0 + (v.co.x + 0.5) * (x1 - x0)
-        y = y0 + (v.co.y + 0.5) * (y1 - y0)
-        v.co = (x, y, terrain_z(x, y, True))
-    bm.normal_update()
-    for f in bm.faces:
-        c = f.calc_center_median()
-        if f.normal.z < 0.8:
-            f.material_index = 1                                 # rock where the ground is steep
-        elif c.z < VALLEY + 0.5 and c.x > edge_x(c.y) + 25:
-            f.material_index = 2                                 # dark Nile silt on the floodplain
-        f.smooth = True
-    me = bpy.data.meshes.new("terrain_patch")
-    bm.to_mesh(me)
-    bm.free()
-    for m in _terrain_materials():
-        me.materials.append(m)
-    ob = bpy.data.objects.new("terrain_patch", me)
-    bpy.context.scene.collection.objects.link(ob)
-    finish.adaptive_subdivision(ob, dicing_rate=1.0)
-    return ob
+    """The site's terrain (worldkit.terrain): fine 2.5 m geometry around the site, 8 m beyond."""
+    T = LAND()
+    T.base = lambda x, y: _relief(x, y) + valley_z(x, y)
+
+    from worldkit import terrain
+    res = os.environ.get("PYRAMID_TEX_RES", "2k")
+    try:                                                         # one smoothly blended material: no per-face edges
+        blend = terrain.blend_material("terrain_blend", [
+            dict(asset="sandy_gravel", tile=1.6, tint=(1.0, 0.86, 0.66), tint_mix=0.5, bright=1.15, sat=0.8, macro=True, ripples=True),
+            dict(asset="rock_face_03", tile=7.0, tint=(1.0, 0.88, 0.70), tint_mix=0.5, bright=1.1, sat=0.7, mask=("slope", 0.88, 0.72), jitter=0.08),
+            dict(asset="sandy_gravel", tile=1.4, tint=(0.60, 0.48, 0.34), tint_mix=0.75, bright=0.82, mask=("below", VALLEY + 1.6, VALLEY + 0.4), jitter=0.06),
+        ], res=res)
+        mats, classify = [blend], (lambda x, y, z, n: 0)
+    except Exception as e:                                       # offline: per-face materials as before
+        log(f"blended terrain material skipped ({type(e).__name__}: {e})")
+        mats = _terrain_materials()
+
+        def classify(x, y, z, n):
+            if n.z < 0.8:
+                return 1
+            if z < VALLEY + 0.5 and x > edge_x(y) + 25:
+                return 2
+            return 0
+    objs = T.build("terrain_patch", PATCH, cell=8.0, fine=FINE, fine_cell=2.5, materials=mats, classify=classify)
+    T.base = lambda x, y: 0.0
+    return objs[0]
 
 
 # close-up shots without the valley: a small 1 m grid where the camera sees sand at a few metres
@@ -374,6 +413,12 @@ def _avoid_box(x0, x1, y0, y1):
     return ob
 
 
+# time of day per shot (the sun keeps each shot's azimuth; the elevation comes from the chosen sky photograph).
+# F (timelapse) keeps the animated physical sky.
+SKY_MOOD = {"A": "golden_hour", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
+            "H": "noon", "I": "dawn"}
+
+
 def build(quality, args):
     seg = args[args.index("--seg") + 1] if "--seg" in args else "A"
     R.SEG = seg
@@ -389,6 +434,13 @@ def build(quality, args):
     keys, expo = {"A": R.seg_A, "B": R.seg_B, "C": R.seg_C, "D": R.seg_D, "E": R.seg_E, "F": R.seg_F,
                   "G": R.seg_G, "H": R.seg_H, "I": R.seg_I}[seg]()
     D.after_segment(seg)
+    if seg in SKY_MOOD:                                     # a photographed sky with real clouds lights the shot
+        try:
+            from worldkit import sky
+            info = sky.apply(bpy.context.scene, mood=SKY_MOOD[seg])
+            log(f"sky {info['asset']} (sun {info['sun_az']:.0f} deg az, {info['sun_el']:.0f} deg el)")
+        except Exception as e:
+            log(f"sky skipped ({type(e).__name__}: {e})")
     R.setup_camera()
     R.animate(keys, R.SPANS[seg], expo)
     sc = bpy.context.scene
