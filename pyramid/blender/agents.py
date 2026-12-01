@@ -125,6 +125,7 @@ LIB = AG.LIB                                             # kind -> [collection],
 LOOKS = AG.LOOKS                                         # kind -> head-turn variants
 STATS = AG.STATS
 hook_rope, grips, slide_stats, free = AG.hook_rope, AG.grips, AG.slide_stats, AG.free
+footprints, free_spot = AG.footprints, AG.free_spot
 
 
 def rope_points(p, along=None):

@@ -524,12 +524,14 @@ def seg_E():
         R.crew(f"etm{k}", tuple(p), (dd.x, dd.y), n=rnd.randint(5, 8), seed=rnd.randrange(999), step=False)
     rf = random.Random(96)                                   # the workers' town: families at the lane crossings
     fam = ("bake", "carry_w", "child_walk", "elder_sit", "child_carry", "elder_walk")
+    walls = _a().footprints(("house", "bakery", "gallery"))   # nobody stands or walks in a house or a yard
     for r in range(6):
         for c in (0, 2, 4, 6):
             kd = fam[(r + c // 2) % 6]
             x, y = 150 + 11 * c + 5.5 + rf.uniform(-1, 1), -260 + 11 * r + 5.5 + rf.uniform(-0.8, 0.8)
-            f = rf.choice((math.pi / 2, -math.pi / 2)) if kd in ("carry_w", "child_walk", "child_carry", "elder_walk") \
-                else rf.choice((0.0, math.pi))
+            walk = kd in ("carry_w", "child_walk", "child_carry", "elder_walk")
+            f = rf.choice((math.pi / 2, -math.pi / 2)) if walk else rf.choice((0.0, math.pi))
+            x, y = _a().free_spot((x, y), walls, path=(-math.sin(f) * 5.0, math.cos(f) * 5.0) if walk else None)
             _a().person(kd, (x, y, 0.0), f, seed=960 + 8 * r + c, frames=(F(t0), F(t1)))
     R.sky(140, 40, strength=0.18, key=7.0, colour=(1.0, 0.85, 0.65))
     # one continuous pull back and up from our sledge, accelerating away (speed ramp feel), on the line pyramid ->
