@@ -27,6 +27,8 @@ import geometry as G
 import people as P
 from worldkit import hero
 from worldkit.kits.egypt_ok import marks
+from worldkit.kits.egypt_ok import detail as DT
+from worldkit.kits.egypt_ok import stone as EKS
 
 R = None                                   # build_reel_v2, set by install()
 FPS = 30
@@ -67,15 +69,7 @@ def agent(k, loc, facing, seed=0, parent=None, fallbacks=("talkA",)):
 # ================================================================== our block (worldkit.hero + worldkit.decal)
 def _stone(size, seed=2560, name="hero_block"):
     """Builder for our block: fine white Tura limestone, few chips (origin bottom centre)."""
-    L, Dp, H = size
-    bm = D._block_bm(L, Dp, H, random.Random(seed), chips=(0, 1), chip=(0.03, 0.07))
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(D.M_tura())
-    ob = bpy.data.objects.new(name, me)
-    ob["detailed"] = 1
-    return ob
+    return EKS.hero_block(name, size, seed=seed, mat=D.M_tura())     # chiselled faces that hold at 4K
 
 
 def _mark(reveal=None):
@@ -218,6 +212,7 @@ def _q_terrain():
             dict(asset="rock_face_03", tile=5.0, tint=(1.0, 0.96, 0.90), tint_mix=0.55, bright=1.35, sat=0.45, mask=("slope", 0.85, 0.65), jitter=0.06),
             dict(asset="sandy_gravel", tile=1.4, tint=(0.58, 0.47, 0.33), tint_mix=0.75, bright=0.8, mask=("below", Q_PLAIN + 1.2, Q_PLAIN + 0.3), jitter=0.05),
         ], res=res)
+        DT.quarry_overlay(mat)                                  # pick marks, channel cuts, tone bands
         mats = [mat]
     except Exception as e:
         log(f"quarry blended material skipped ({type(e).__name__}: {e})")
@@ -271,6 +266,9 @@ def seg_Q():
     HERO["terrain"] = T
     _q_ramp()
     _q_galleries()
+    DT.cut_face("q_wall_s", (-20.0, -10.4), (20.0, -10.4), Q_FLOOR, Q_FLOOR + 3.0, spacing=0.03, steps=2, seed=4)
+    DT.cut_face("q_wall_e", (20.4, -10.0), (20.4, 10.0), Q_FLOOR, Q_FLOOR + 3.0, spacing=0.03, steps=2, seed=5)
+    DT.debris("q_chips", (-20, 20, -10, 10), n=1500, seed=5, z=Q_FLOOR)
     rnd = random.Random(1404)
     top = Q_FLOOR + BLOCK[2]
     # the floor: a grid of blocks cut free on four sides, channels between them (masons work in the channels)
@@ -533,6 +531,23 @@ def seg_E():
             f = rf.choice((math.pi / 2, -math.pi / 2)) if walk else rf.choice((0.0, math.pi))
             x, y = _a().free_spot((x, y), walls, path=(-math.sin(f) * 5.0, math.cos(f) * 5.0) if walk else None)
             _a().person(kd, (x, y, 0.0), f, seed=960 + 8 * r + c, frames=(F(t0), F(t1)))
+    # hundreds of sledges on the plateau (agents.crowd_field): near the camera path full agents and ropes hooked to
+    # the hands, further out a few shared agents per role and plain ropes (no per-frame cost growing with the count)
+    from worldkit.kits.egypt_ok import _base as EKB, hauling as EKH
+    goal = Vector((0.0, 300.0, 0.0))
+    away = Matrix.Rotation(math.radians(25), 3, "Z") @ Vector((c0.x, c0.y, 0.0)).normalized()
+    path = [(c0.x + away.x * r, c0.y + away.y * r) for r in (0.0, 22.0, 80.0, 210.0)]
+    busy = walls + [("monument",) + tuple(b) for b in D.FOOTPRINTS] + _a().footprints(("etm", "ourE", "ramp", "team"))
+    nt = [0]
+
+    def team(loc, f, tier, sd):
+        nt[0] += 1
+        _a().rope_team(loc, f, n=6 if tier == 0 else 5, sledge=EKH.sledge, rope=EKB.rope, pool=(None, 6, 2)[tier],
+                       hook=tier == 0, seed=sd, name=f"field{nt[0]}")
+    fs = _a().crowd_field((-260.0, 330.0, 120.0, 560.0), 0.0016, {"haul": 1.0}, camera=path,
+                          lod=((60.0, None), (220.0, 6), (1e9, 2)), seed=97, avoid=busy, unit=team,
+                          facing=lambda x, y: math.atan2(-(goal.x - x), goal.y - y))
+    log(f"E: crowd field {fs}")
     R.sky(140, 40, strength=0.18, key=7.0, colour=(1.0, 0.85, 0.65))
     # one continuous pull back and up from our sledge, accelerating away (speed ramp feel), on the line pyramid ->
     # block, swung 25 deg north: our block stays on the lower-left third with the teams around it, the ramp and
@@ -605,6 +620,14 @@ def seg_F():
     # our block: up the ramp's sledge lane, across the working platform, set into the south face near the top
     w_top = G.HALF * (1 - H / G.HEIGHT)
     y0, y1 = w_top + 2.2 * H + 40, w_top
+
+    def _rcrew(name, root, n, seed):
+        r = random.Random(seed)
+        return [agent("haul", (sd * 0.6, 2.6 + i * 1.0, 0.0), 0.0, seed=r.randrange(999), parent=root,
+                      fallbacks=("pullheavy", "walk")) for sd in (-1, 1) for i in range(n // 2)]
+    for k, x in enumerate((-3.2, 3.2)):                     # sledge traffic up the ramp, clear of our block's lane
+        DT.ramp_traffic(f"ramp_traffic{k}", [(x, y0 - 6, 0), (x, y1 + 8, 0)], n=4, seed=60 + k, crew=_rcrew, crew_n=6,
+                        z_at=lambda xx, yy, f: H * s(f / FPS) * (y0 - yy) / (y0 - y1), frames=(F(t0), F(t1)), travel=40.0)
     blk = hero_block(face="-Y")
     goal = spot() + Vector((0.0, 0.7, -BLOCK[2] / 2))
     t_up, t_across, t_set = t0 + 0.5, t0 + 5.8, t0 + 7.2
@@ -698,6 +721,10 @@ def seg_H():
     R.look(exposure=-0.1)
     R.ground()
     R.white_pyramid()
+    wp = bpy.data.objects.get("white_pyramid")                # joints and wear that hold up near our block's place
+    if wp:
+        p_ = spot()
+        DT.refine_near(wp, (p_.x - 6, p_.x + 6, p_.y - 6, p_.y + 6, p_.z - 6, p_.z + 6), spacing=0.02)
     cw = S.pbr("causeway_stone", "white_sandstone_blocks_02", 3.0, tint=(1.0, 0.95, 0.86), tint_mix=0.3, bright=1.2)
     R.box("causeway", 118, 330, -4, 4, 0, 1.4, cw)
     R.fields(340, 2000, -2000, 2000)
@@ -712,7 +739,7 @@ def seg_H():
     R.scatter_people((380, 460, -60, 60), 20, ("walk", "stand", "carry_head"), seed=22)
     R.sky(200, 34, strength=0.2, key=8.0, colour=(1.0, 0.92, 0.82), mist=(200, 6000, 0.3, (0.88, 0.86, 0.82)))   # the south face lit
     HERO["point"] = spot()
-    return hi_keys(), [(t0, -0.55)]                          # look pass: the white casing was blown out
+    return hi_keys(), [(t0, -0.3)]                           # look pass: blown out; the new casing is darker (1.35)
 
 
 def seg_I():

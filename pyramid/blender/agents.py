@@ -25,6 +25,9 @@ Mixamo hero clips (v6): roles with `mixamo` search terms play the matching FBX f
 downloaded it (else their CMU clip): scribe, mason, pry, cheer, carry_shoulder; "heavy rope pull" -> haul.
 Cast (v6): CAST["gang_leader"], one fixed body with a headcloth, the same man in Q, A, D and G.
 Look variants (v6): talkA talkB point overseer cheer cheer2 turn their heads (person(look_at=...)).
+Captures (v6): roles play the user's recorded motions as soon as they are in the asset library (motion/haul_lead,
+paint_mark, pry_lead, cheer_lead; aliases hero_haul, hero_paint, hero_pry, hero_cheer), and the gang leader's face
+plays face/gang_leader_lines; until then CMU / Mixamo.
 
     import agents as A
     A.load_or_build()                                  # once per shot build
@@ -71,18 +74,18 @@ KINDS = {
     "point": _w("13_27", bodies="all", look=LOOK),
     "sweep": _w("13_23"), "pickup": _w("80_08"), "lift": _w("26_10"), "scoop": _w("02_06"), "dig": _w("79_04"),
     "mallet": _w("79_01"), "mallet2": _w("80_71"),
-    "cheer": _w("79_69", look=LOOK, mixamo=("cheering", "victory", "cheer")), "cheer2": _w("80_43", look=LOOK),
+    "cheer": _w("79_69", look=LOOK, mixamo=("cheering", "victory", "cheer"), capture=("cheer_lead",)), "cheer2": _w("80_43", look=LOOK),
     "cheer3": _w(("trim", "13_27", 588, 685)), "row": _w("79_95"),
     "push": _w("81_06"), "push2": _w("81_05"), "pullheavy": _w("81_07"),
     # new story roles
-    "haul_walk": _w("81_08", True, phases=4), "stroll": _w("132_45", True),
+    "haul_walk": _w("81_08", True, phases=4, capture=("haul_lead",)), "stroll": _w("132_45", True),
     "mason": _w(("layer", "23_03", 90, ("trim", "62_10", 40, 480), ["LowerBack"]), grip=("Right", "Left"),
                 mixamo=("hammering kneeling", "kneeling hammering", "hammering", "hammer"),
                 props=[dict(mesh="chisel", mode="work", hand="Left"), dict(mesh="mallet", mode="strike", hand="Right")]),
     "pry": _w(("trim", "62_02", 50, 225), grip=("Right",), props=[dict(mesh="lever", mode="lever", hand="Right", key="pry")],
-              mixamo=PRY_MIXAMO),
+              mixamo=PRY_MIXAMO, capture=("pry_lead",)),
     "scribe": _w(("trim", "80_69", 290, 680), bodies="scribes", grip=("Right", "Left"), grip_amount=0.8,
-                 mixamo=("painting wall", "writing wall", "painting", "writing"),
+                 mixamo=("painting wall", "writing wall", "painting", "writing"), capture=("paint_mark",),
                  props=[dict(mesh="brush", mode="pen", hand="Right"), dict(mesh="pot", mode="upright", hand="Left")]),
     "overseer": _w(("trim", "80_14", 30, 400), bodies="overseers", grip=("Left",), look=LOOK,
                    props=[dict(mesh="staff", mode="staff", hand="Left")]),
@@ -99,9 +102,10 @@ KINDS = {
 _HEAVY = AG.find_fbx([MX.LIB], ("heavy rope pull", "rope pull heavy"))
 ROLES = dict(KINDS, haul=dict(fbx=_HEAVY or os.path.join(MX.LIB, "Pulling A Rope.fbx"), frames=None if _HEAVY else MX_PULL,
                               phases=4, yaw=0.0, speed=(0.95, 1.05), offsets=(17, 21, 5)))
-ALIASES = {"lever": "pry"}
+ALIASES = {"lever": "pry", "hero_haul": "haul_walk", "hero_paint": "scribe", "hero_pry": "pry", "hero_cheer": "cheer"}
 # the same man across shots: a fixed body (a worker with a linen headcloth) and every role he plays
-CAST = {"gang_leader": dict(body=2, head="cloth", roles=("scribe", "stroll", "walk", "overseer", "point", "cheer", "talkA"))}
+CAST = {"gang_leader": dict(body=2, head="cloth", face="gang_leader_lines",     # face: played once it is recorded
+                           roles=("scribe", "stroll", "walk", "overseer", "point", "cheer", "talkA"))}
 PROPS = {k: tuple(p["mesh"] for p in r["props"]) for k, r in KINDS.items() if r.get("props")}
 N_PHASES, N_HAULER_PHASES = 3, 4
 
@@ -126,6 +130,7 @@ LOOKS = AG.LOOKS                                         # kind -> head-turn var
 STATS = AG.STATS
 hook_rope, grips, slide_stats, free = AG.hook_rope, AG.grips, AG.slide_stats, AG.free
 footprints, free_spot = AG.footprints, AG.free_spot
+crowd_field, rope_team = AG.crowd_field, AG.rope_team
 
 
 def rope_points(p, along=None):

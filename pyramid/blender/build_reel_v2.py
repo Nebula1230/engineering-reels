@@ -471,6 +471,9 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
     sl.parent = grp
     front = sl.matrix_world @ Vector(sl["front"]) if False else Matrix.Rotation(facing, 4, "Z") @ Vector(sl["front"])
     if mocap:
+        _A = sys.modules.get("agents")                     # GPU edition: hooked two-hand grips, planted feet
+        if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "mocap_crew"):
+            return _A.mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_loc, t0, t1, speed)
         return _mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_loc, t0, t1, speed)
     for s in (-1, 1):
         pts = [front + side * 0.3 * s]
@@ -480,8 +483,16 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
             sd = rnd.randrange(10 ** 6)
             sca = rnd.uniform(0.95, 1.04)
             body = rnd.choice(BODIES)
-            pa = P.person(body, "haul", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp)
-            hands = (P.joint(pa, "wristL") + P.joint(pa, "wristR")) / 2
+            _A = sys.modules.get("agents")
+            if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "rope_points"):   # GPU edition
+                if speed:                                    # walking backwards with the sledge, feet planted
+                    pa = _A.person("haul_walk", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp, speed=speed, travel=False)
+                else:
+                    pa = P.person(body, "haul", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp)
+                hands = _A.rope_points(pa, along=d)          # both measured hand grips + a point beside the hip
+            else:
+                pa = P.person(body, "haul", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp)
+                hands = [(P.joint(pa, "wristL") + P.joint(pa, "wristR")) / 2]
             if step:
                 pb = P.person(body, "haul2", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp)
                 ph = rnd.uniform(0, 0.8)
@@ -491,7 +502,7 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
                     vis_key(pa, tt, a_on)
                     vis_key(pb, tt, not a_on)
                     tt += 0.42
-            pts.append(hands)
+            pts += hands
         tail = pts[-1] + d * 1.2
         pts += [tail + Vector((0, 0, -0.6)), Vector((tail.x, tail.y, 0.03)) + d * 0.8, Vector((tail.x, tail.y, 0.03)) + d * 1.8 + side * 0.4 * s]
         sag = [pts[0]]
@@ -500,6 +511,9 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
             sag += [mid, b_]
         r = kit.rope(f"{name}_rope{s}", [tuple(p) for p in sag], radius=0.016)
         r.parent = grp
+        _A = sys.modules.get("agents")
+        if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "hook_rope"):
+            _A.hook_rope(r)                                  # rope points follow the hands (constraints, no sim)
     grp.location = sledge_loc
     if speed:
         obj_key(grp, "location", Vector(sledge_loc), t0)

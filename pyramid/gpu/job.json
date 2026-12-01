@@ -168,7 +168,7 @@
    "pyramid/geometry.py",
    "pyramid/gpu/job.json",
    "pyramid/gpu/README.md",
-   "pyramid/gpu/cache/agents_v5.blend"
+   "pyramid/gpu/cache/agents_v6.blend"
   ],
   "dirs": [
    "pyramid/assets/polyhaven",

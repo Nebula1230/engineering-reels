@@ -128,7 +128,8 @@ def build_ramp(height):
     w_top = G.HALF * (1 - height / G.HEIGHT)
     y0, y1 = w_top + 2.2 * height + 40, w_top
     rz = lambda y: height * (y0 - y) / (y0 - y1)                  # noqa: E731
-    o = _ORIG["box"]("ramp", -9, 9, y1, y0, 0, 1, M_tafla())
+    from worldkit.kits.egypt_ok import detail as DT
+    o = _ORIG["box"]("ramp", -9, 9, y1, y0, 0, 1, DT.ramp_surface(half_width=7.5, lane=7.2, tracks=(-3.2, 0.0, 3.2)))
     for v in o.data.vertices:
         if v.co.z > 0.5:
             v.co.z = height * (y0 - v.co.y) / (y0 - y1)
@@ -177,6 +178,8 @@ def build_ramp(height):
                         rnd.uniform(0.85, 1.15), rnd.choice(K["post"])))
         y += 2.6
     instancer("ramp_timber", col, pts, parent=o)
+    DT.debris("ramp_rubble", (-7.5, 7.5, y1, y0), n=int(10 * (y0 - y1)), seed=int(height), z_at=lambda x, y: rz(y),
+              where=lambda x, y: abs(x) > 6.0, clumps=0.3, parent=o)
     log(f"ramp {height:.0f} m: walls, {2 * n} steps, {len(pts)} sleepers/posts")
     return o
 
