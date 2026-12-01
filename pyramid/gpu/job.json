@@ -195,5 +195,17 @@
    "../assets/gen3d"
   ],
   "auto_pack": true
- }
+ },
+ "gpu_tasks": [
+  {
+   "id": "gen3d_museum",
+   "priority": 5,
+   "vram_gb": 16,
+   "cmd": "bash {repo}/scripts/gen3d.sh ../assets/gen3d_photos ../assets/gen3d",
+   "env": {
+    "WORLDKIT_ALLOW_NONCOMMERCIAL": "1"
+   },
+   "note": "6 CC0 museum photos -> TRELLIS 3D props (textured export, personal use); needs scripts/gen3d_setup.sh once"
+  }
+ ]
 }
