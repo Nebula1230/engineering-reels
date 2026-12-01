@@ -516,4 +516,9 @@ def atmosphere(ctx):
 
 def build(quality, args):
     from worldkit import shot
-    return shot.run(sys.modules[__name__], quality, args)
+    sc = shot.run(sys.modules[__name__], quality, args)
+    # control passes (depth, normals, line art, people mask) for the AI realism pass, on previews and finals
+    if os.environ.get("WORLDKIT_PASSES") == "1" or quality.startswith("gpu_preview"):
+        from worldkit import passes
+        passes.enable(sc)
+    return sc
