@@ -362,7 +362,7 @@ def seg_Q():
     from worldkit import camera as CAM
     keys = CAM.path(keys, ease=["start"], breathing=0.015)
     log(f"Q: {n} cut blocks, {ms} masons, valley objects lowered: {moved}")
-    return keys, [(t0, 0.2)]
+    return keys, [(t0, 0.0)]                                # look pass: the pit read washed out
 
 
 # ================================================================== B: the Nile (12-20 s)
@@ -394,9 +394,11 @@ def seg_B():
 
     def bx(t):
         return -20 + v * (t - t0)
-    keys = [R.k8(t0, (bx(t0) - 16, -26, 4.5), (bx(t0) + 6, 12, 6), 24),
-            R.k8(16.0, (bx(16.0) - 10, -21, 4.0), (bx(16.0) + 3, 11, 5.2), 28),
-            R.k8(t1, (bx(t1) + 6, -25, 7.0), (bx(t1) + 18, 13, 6), 24)]
+    # look pass: from 36 m the boat was a sliver over a sea of grey water. Ride alongside at ~12 m, low, on our
+    # block (cargo1, ~3.6 m aft of the boat's centre, mark facing south), then drift ahead to the bow and the river
+    keys = [R.k8(t0, (bx(t0) - 9, -1.5, 3.0), (bx(t0) - 3.6, 10, 2.4), 28),
+            R.k8(16.0, (bx(16.0) - 5, -0.5, 2.6), (bx(16.0) - 3.6, 10, 2.3), 32),
+            R.k8(t1, (bx(t1) + 2, -3.0, 4.2), (bx(t1) + 10, 12, 3.0), 26)]
     return keys, [(t0, 0.25)]
 
 
@@ -414,6 +416,10 @@ def seg_C():
         R.obj_key(b, "location", Vector((x - 25, hy, 0)), t1)               # ~4 m/s under oars
     R.scatter_people((hx - 40, hx + 5, hy - 70, hy + 70), 45, ("walk", "carry_head", "stand", "point"), seed=33)
     R.block_piles(25, (hx - 40, hx - 8, hy - 60, hy + 60), seed=34, white=True)
+    for k, (kd, dx, dy, f) in enumerate((("carry_w", -12, -34, 1.571), ("carry_w", -18, -6, 1.571), ("carry_w", -9, 30, 1.571),
+                                         ("carry_w", -25, 12, -1.571), ("child_walk", -15, -28, 1.571),
+                                         ("child_carry", -22, 4, 0.0), ("elder_sit", -7, -40, -1.571))):
+        _a().person(kd, (hx + dx, hy + dy, 0.0), f, seed=400 + k)          # families on the land behind the quay
     # Merer's boat moored at the quay; our block is slid off the deck onto a sledge on the quay
     moor = R.boat("moored", (hx + 9.0, hy - 18.0, 0), math.pi / 2, L=22, cargo=4, crew=4, seed=2)
     bpy.context.view_layer.update()
@@ -516,6 +522,15 @@ def seg_E():
         if (p - c0).length < 25:
             continue
         R.crew(f"etm{k}", tuple(p), (dd.x, dd.y), n=rnd.randint(5, 8), seed=rnd.randrange(999), step=False)
+    rf = random.Random(96)                                   # the workers' town: families at the lane crossings
+    fam = ("bake", "carry_w", "child_walk", "elder_sit", "child_carry", "elder_walk")
+    for r in range(6):
+        for c in (0, 2, 4, 6):
+            kd = fam[(r + c // 2) % 6]
+            x, y = 150 + 11 * c + 5.5 + rf.uniform(-1, 1), -260 + 11 * r + 5.5 + rf.uniform(-0.8, 0.8)
+            f = rf.choice((math.pi / 2, -math.pi / 2)) if kd in ("carry_w", "child_walk", "child_carry", "elder_walk") \
+                else rf.choice((0.0, math.pi))
+            _a().person(kd, (x, y, 0.0), f, seed=960 + 8 * r + c, frames=(F(t0), F(t1)))
     R.sky(140, 40, strength=0.18, key=7.0, colour=(1.0, 0.85, 0.65))
     # one continuous pull back and up from our sledge, accelerating away (speed ramp feel), on the line pyramid ->
     # block, swung 25 deg north: our block stays on the lower-left third with the teams around it, the ramp and
@@ -695,7 +710,7 @@ def seg_H():
     R.scatter_people((380, 460, -60, 60), 20, ("walk", "stand", "carry_head"), seed=22)
     R.sky(200, 34, strength=0.2, key=8.0, colour=(1.0, 0.92, 0.82), mist=(200, 6000, 0.3, (0.88, 0.86, 0.82)))   # the south face lit
     HERO["point"] = spot()
-    return hi_keys(), [(t0, -0.1)]
+    return hi_keys(), [(t0, -0.55)]                          # look pass: the white casing was blown out
 
 
 def seg_I():
@@ -732,7 +747,10 @@ def seg_J():
     R.look(exposure=0.1)
     R.ground()
     MC.configure(pbr=lambda name, asset, tile, **kw: S.pbr(name, asset, tile, tint=kw.get("tint", (1, 1, 1)),
-                                                           tint_mix=kw.get("tint_mix", 0.0), bright=kw.get("bright", 1.0)))
+                                                           tint_mix=kw.get("tint_mix", 0.0), bright=kw.get("bright", 1.0)),
+                 rough=("worn_rock_natural_01", 1.2, dict(tint=(0.93, 0.84, 0.68), tint_mix=0.5, bright=1.15)),
+                 white=("sandstone_cracks", 1.4, dict(tint=(1.0, 0.97, 0.90), tint_mix=0.6, bright=1.35)),
+                 mortar=("white_rough_plaster", 1.0, dict(tint=(0.90, 0.85, 0.75), tint_mix=0.4, bright=1.0)))
     root, blk = MC.wall("cairo_wall", length=14.0, height=7.0, origin=(-7.0, 0.0, 0.0), facing=0.0, seed=1356,
                         hero_at=(0.56, 0.36), arch=dict(at=0.2, width=2.4, height=3.8))
     MC.wall("cairo_wall_side", length=10.0, height=6.0, origin=(7.0, 0.0, 0.0), facing=math.radians(-70), seed=7)
@@ -743,7 +761,7 @@ def seg_J():
     h = _hero()
     h.obj, h.mark = blk, dec
     HERO.update(block=blk, mark=dec, focus="mark", fstop=5.6)
-    fauna.flock("pigeons", (0.0, -6.0), n=7, radius=9, h=9, seed=3, dark=False, span=0.7)
+    fauna.flock("pigeons", (-3.0, 6.0), n=7, radius=7, h=10.5, seed=3, dark=False, span=0.7)   # behind the wall, above it
     R.sky(120, 30, strength=0.18, key=6.5, colour=(1.0, 0.86, 0.70), mist=(40, 900, 0.25, (0.92, 0.86, 0.78)))
     bpy.context.view_layer.update()
     c = blk.matrix_world @ Vector((0.0, -0.06, Hh / 2))

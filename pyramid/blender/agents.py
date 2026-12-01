@@ -15,9 +15,11 @@ Kinds (CMU motion capture through worldkit.mocap, cmu_mb rig):
   pry       levering with a 2 m wooden pole whose tip rests ~1.4 m in front of the man ("lever" is an alias)
   scribe    painting with a reed brush (right) from a pot of red ochre (left), standing and bending; officials
   overseer  standing, gesturing and pointing, staff in the left hand; officials with wigs
-  haul_walk sledge haulers walking backward, rope held low in both hands (CMU 81_09 drag heavy object): the moving
+  haul_walk sledge haulers walking backward, rope held low in both hands (CMU 81_08 drag heavy object): the moving
             crews (mocap_crew, crew with a speed), matched to the sledge speed so their feet stay planted
   stroll    slow walk (CMU 132_45, 0.42 m/s): people walking beside a sledge
+  carry_w bake child_walk child_carry elder_sit elder_walk   the workers' town: women (jar on the head, baking),
+            children (walking, basket on the head), elders (sitting, walking with a staff)
 Mixamo "Pulling A Rope" (retargeted by worldkit.agents, FBX from mixamo.LIB): rope haulers on still sledges.
 Mixamo hero clips (v6): roles with `mixamo` search terms play the matching FBX from mixamo.LIB when the user has
 downloaded it (else their CMU clip): scribe, mason, pry, cheer, carry_shoulder; "heavy rope pull" -> haul.
@@ -36,6 +38,7 @@ Look variants (v6): talkA talkB point overseer cheer cheer2 turn their heads (pe
 import os
 
 from worldkit import agents as AG
+from worldkit.kits.egypt_ok import costume_family as FAM
 
 import mixamo as MX
 import people as P
@@ -48,7 +51,7 @@ CMU_DIRS = [d for d in (os.environ.get("PYRAMID_CMU"), os.path.join(os.path.dirn
                         os.environ.get("WORLDKIT_CMU")) if d and os.path.isdir(d)]
 FRAMES = 2300                                            # every agent loops over the whole 72 s reel (0-2160) and more
 POOL = None                                              # max distinct agents per kind in a shot (None = all)
-COSTUME = "worldkit.kits.egypt_ok.costume"               # imported only when the library is (re)built
+COSTUME = "worldkit.kits.egypt_ok.costume_family"        # men: the base costume; women, children, elders: theirs
 PRY_MIXAMO = ("pry", "pulling lever", "lever")                                          # ("pry", "pulling lever", "lever"): see the v6 report
 MX_PULL = list(range(145, 230))                          # the Mixamo pull cycle (source frames)
 LOOK = (-50, -25, 25, 50)                                # head-turn variants (degrees, + = to his left)
@@ -72,7 +75,7 @@ KINDS = {
     "cheer3": _w(("trim", "13_27", 588, 685)), "row": _w("79_95"),
     "push": _w("81_06"), "push2": _w("81_05"), "pullheavy": _w("81_07"),
     # new story roles
-    "haul_walk": _w("81_09", True, phases=4), "stroll": _w("132_45", True),
+    "haul_walk": _w("81_08", True, phases=4), "stroll": _w("132_45", True),
     "mason": _w(("layer", "23_03", 90, ("trim", "62_10", 40, 480), ["LowerBack"]), grip=("Right", "Left"),
                 mixamo=("hammering kneeling", "kneeling hammering", "hammering", "hammer"),
                 props=[dict(mesh="chisel", mode="work", hand="Left"), dict(mesh="mallet", mode="strike", hand="Right")]),
@@ -83,6 +86,14 @@ KINDS = {
                  props=[dict(mesh="brush", mode="pen", hand="Right"), dict(mesh="pot", mode="upright", hand="Left")]),
     "overseer": _w(("trim", "80_14", 30, 400), bodies="overseers", grip=("Left",), look=LOOK,
                    props=[dict(mesh="staff", mode="staff", hand="Left")]),
+    # the workers' town (Heit el-Ghurab): women, children, elders (costume_family)
+    "carry_w": _w("02_01", True, bodies="women", props=[dict(mesh="jar", mode="head")]),
+    "bake": _w(("layer", "23_03", 90, "13_23", ["LowerBack"]), bodies="women"),
+    "child_walk": _w("08_01", True, bodies="children"),
+    "child_carry": _w("02_01", True, bodies="children", props=[dict(mesh="basket", mode="head")]),
+    "elder_sit": _w("13_04", bodies="elders"),
+    "elder_walk": _w("07_04", True, bodies="elders", speed=(0.85, 0.95), grip=("Left",),   # 16_15 slid 21 cm/step
+                     props=[dict(mesh="staff", mode="staff", hand="Left")]),
 }
 # rope haulers on still sledges: a downloaded "heavy rope pull" clip, else Mixamo "Pulling A Rope" (its pull cycle)
 _HEAVY = AG.find_fbx([MX.LIB], ("heavy rope pull", "rope pull heavy"))
@@ -103,13 +114,17 @@ WORKERS = [(0.46, 0.85, 0.40, 0.45, 0.70, 0.60, "crop", 0, 3), (0.55, 0.70, 0.55
 OFFICIALS = [(0.66, 0.45, 0.65, 0.45, 0.55, 0.50, "wig", 0, 11), (0.74, 0.40, 0.72, 0.35, 0.50, 0.55, "wig", 3, 12),
              (0.60, 0.50, 0.55, 0.60, 0.60, 0.45, "wig", 8, 6)]
 HAULERS = [WORKERS[i] for i in (0, 1, 2, 4, 5, 7)]
+# bodies 13-22: women, children, elders of the workers' town (dict specs from costume_family)
+FAMILY = (FAM.bodies("woman", 4, seed=1) + FAM.bodies("child", 3, seed=2) + FAM.bodies("elder_man", 2, seed=3)
+          + FAM.bodies("elder_woman", 1, seed=4))
 GROUPS = {"workers": list(range(10)), "all": list(range(13)), "scribes": [10, 11, 12, 0, 3, 9],
-          "overseers": [10, 11, 12, 6, 3]}
+          "overseers": [10, 11, 12, 6, 3], "women": [13, 14, 15, 16, 22], "children": [17, 18, 19],
+          "elders": [20, 21, 22]}
 
 LIB = AG.LIB                                             # kind -> [collection], "haul" -> [collection]
 LOOKS = AG.LOOKS                                         # kind -> head-turn variants
 STATS = AG.STATS
-hook_rope, grips, slide_stats = AG.hook_rope, AG.grips, AG.slide_stats
+hook_rope, grips, slide_stats, free = AG.hook_rope, AG.grips, AG.slide_stats, AG.free
 
 
 def rope_points(p, along=None):
@@ -133,7 +148,7 @@ def _spec(t):
 
 def load_or_build():
     """Append the cached agent library, or build it (first shot) and cache it for the next shots."""
-    return AG.load_or_build(ROLES, [_spec(s) for s in WORKERS + OFFICIALS], costume=COSTUME, cache=CACHE,
+    return AG.load_or_build(ROLES, [_spec(s) for s in WORKERS + OFFICIALS] + FAMILY, costume=COSTUME, cache=CACHE,
                             version=VERSION, frames=FRAMES, aliases=ALIASES, groups=GROUPS,
                             rope_bodies=[_spec(s) for s in HAULERS], clips=CMU_DIRS, cast=CAST, mixamo=[MX.LIB],
                             mocap_cache=os.environ.get("WORLDKIT_MOCAP_CACHE", os.path.join(CACHE, "mocap")),
@@ -178,7 +193,7 @@ def mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_lo
         pts = [front + side * 0.3 * s]
         for i in range(n):
             base = front + d * (1.5 + i * spacing) + side * (0.6 * s + rnd.uniform(-0.07, 0.07))
-            h = person("haul_walk", (base.x, base.y, 0.0), facing + rnd.uniform(-0.08, 0.08), seed=rnd.randrange(10 ** 6),
+            h = person("haul_walk", (base.x, base.y, 0.0), facing + rnd.uniform(-0.03, 0.03), seed=rnd.randrange(10 ** 6),
                        scale=rnd.uniform(0.96, 1.04), parent=grp, speed=speed or None, travel=False)
             pts += rope_points(h, along=d)
         tail = pts[-1] + d * 1.2

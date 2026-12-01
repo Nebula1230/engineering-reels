@@ -412,12 +412,12 @@ SHOTS = ST.SEGS
 _SKY = {"A": "golden_hour", "Q": "morning", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
         "H": "noon", "I": "dawn", "J": "morning"}       # F (timelapse) keeps its animated physical sky
 CONFIG = {
-    "A": dict(scatter=(-300, 500, -150, 650), dust=["hero_sledge"], handheld=0.25),
+    "A": dict(scatter=(-300, 500, -150, 650), handheld=0.25),       # no plume: the camera rides behind the sledge
     "Q": dict(dust=["q_haul_sledge"], handheld=0.15),
     "B": dict(),
     "C": dict(scatter=(-200, 700, -200, 700)),
     "D": dict(scatter=(-90, 50, -60, 80), dust=["wet_sledge"], handheld=0.3, avoid=(-16.0, 4.0, -2.5, 3.0)),
-    "E": dict(scatter=(-250, 500, -200, 700), dust=["ourE_sledge"]),
+    "E": dict(scatter=(-250, 500, -200, 700)),
     "F": dict(scatter=(-500, 500, -500, 700)),
     "G": dict(scatter=(-300, 700, -300, 800)),
     "H": dict(scatter=(-400, 400, -400, 400)),

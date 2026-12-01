@@ -207,5 +207,8 @@
    },
    "note": "6 CC0 museum photos -> TRELLIS 3D props (textured export, personal use); needs scripts/gen3d_setup.sh once"
   }
- ]
+ ],
+ "vram_hints": {
+  "textures": "PYRAMID_TEX_RES=2k"
+ }
 }
