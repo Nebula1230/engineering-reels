@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2); }
+  @font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+  :root { --ink: #f7f2e6; --gold: #ffcf5a; --dim: rgba(247, 242, 230, .7); --water: #6fd3ff; }
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: Inter, sans-serif; color: var(--ink); position: relative; }
+  .shadow { text-shadow: 0 2px 18px rgba(0,0,0,.9), 0 0 3px rgba(0,0,0,.95); }
+  #hook { position: absolute; top: 250px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #hook .k { font-weight: 600; font-size: 28px; letter-spacing: 8px; color: var(--gold); }
+  #hook .t { font-weight: 800; font-size: 100px; line-height: 1.02; letter-spacing: -2px; margin-top: 14px; }
+  #shot { position: absolute; top: 235px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #shot .t { font-weight: 800; font-size: 56px; letter-spacing: 1px; line-height: 1.12; }
+  #shot .t b { color: var(--gold); }
+  #big { position: absolute; top: 230px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 150px; letter-spacing: 6px; color: var(--gold); opacity: 0; }
+  #cap { position: absolute; top: 1395px; left: 80px; right: 80px; text-align: center; font-size: 40px; line-height: 1.32; font-weight: 600; opacity: 0; }
+  #label { position: absolute; top: 1575px; left: 0; right: 0; text-align: center; font-size: 25px; font-weight: 600; letter-spacing: 3px; color: var(--ink); text-transform: uppercase; opacity: 0; }
+  #counter { position: absolute; left: 70px; top: 420px; opacity: 0; background: rgba(10,8,5,.45); border: 1px solid rgba(255,207,90,.45); border-radius: 14px; padding: 14px 22px; }
+  #counter .k { font-weight: 600; font-size: 20px; letter-spacing: 5px; color: var(--dim); }
+  #counter .v { font-weight: 800; font-size: 54px; color: var(--gold); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  #counter .y { font-weight: 600; font-size: 24px; letter-spacing: 4px; color: var(--ink); margin-top: 2px; }
+  #papyrus { position: absolute; right: 60px; top: 430px; width: 420px; height: 242px; opacity: 0; overflow: hidden; border-radius: 6px;
+             box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #gauge { position: absolute; left: 70px; top: 420px; width: 560px; opacity: 0; background: rgba(10,8,5,.5); border-radius: 14px; padding: 18px 22px;
+           border: 1px solid rgba(111,211,255,.5); }
+  #gauge .k { font-weight: 600; font-size: 22px; letter-spacing: 5px; color: var(--dim); }
+  #gauge .bar { height: 34px; background: rgba(255,255,255,.12); border-radius: 17px; margin-top: 12px; overflow: hidden; }
+  #gauge .fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ffcf5a, #ff8a3d); border-radius: 17px; }
+  #gauge .v { font-weight: 800; font-size: 44px; margin-top: 10px; }
+  #gauge .v span { color: var(--water); }
+  #end { position: absolute; top: 300px; left: 70px; right: 70px; text-align: center; opacity: 0; }
+  #end .t { font-weight: 800; font-size: 90px; letter-spacing: -2px; line-height: 1.04; }
+  #end .t span { color: var(--gold); }
+  #ring { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0; overflow: visible; }
+  #ring circle { fill: none; stroke: var(--gold); stroke-width: 5; filter: drop-shadow(0 0 8px rgba(0,0,0,.8)); }
+  #ring text { fill: var(--gold); font-family: Inter, sans-serif; font-weight: 800; font-size: 30px; letter-spacing: 4px; paint-order: stroke; stroke: rgba(0,0,0,.75); stroke-width: 6px; }
+  #route { position: absolute; right: 56px; top: 1120px; width: 300px; height: 230px; opacity: 0; }
+  #route text { fill: var(--dim); font-family: Inter, sans-serif; font-weight: 600; font-size: 17px; letter-spacing: 3px; paint-order: stroke; stroke: rgba(0,0,0,.7); stroke-width: 4px; }
+  #end .f { font-weight: 600; font-size: 32px; color: var(--dim); margin-top: 24px; letter-spacing: 2px; }
+</style></head>
+<body>
+  <div id="hook" class="shadow"><div class="k">THE GREAT PYRAMID · c. 2560 BC</div><div class="t">2.3 million blocks.<br>Follow one.</div></div>
+  <div id="shot" class="shadow"><div class="t" id="st"></div></div>
+  <div id="big" class="shadow"></div>
+  <svg id="papyrus" viewBox="0 0 520 300"></svg>
+  <div id="counter" class="shadow"><div class="k">BLOCKS PLACED</div><div class="v" id="cv">0</div><div class="y" id="cy">YEAR 1</div></div>
+  <div id="gauge" class="shadow"><div class="k">PULL NEEDED</div><div class="bar"><div class="fill" id="gf"></div></div><div class="v" id="gv">DRY SAND · 100%</div></div>
+  <svg id="ring" viewBox="0 0 1080 1920"><circle id="rc" cx="0" cy="0" r="40"/><circle id="rc2" cx="0" cy="0" r="40" opacity=".35"/><text id="rt" x="0" y="0">OUR BLOCK</text></svg>
+  <svg id="route" viewBox="0 0 300 230">
+    <path d="M 40 40 L 70 60" stroke="#ffcf5a" stroke-width="3" fill="none" opacity=".8"/>
+    <path id="rpath" d="M 250 200 C 200 175, 150 160, 130 120 S 90 70, 70 60 L 40 40" stroke="rgba(111,211,255,.85)" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <polygon points="28,48 40,26 52,48" fill="#ffcf5a"/>
+    <circle cx="250" cy="200" r="6" fill="#f7f2e6"/><circle cx="70" cy="60" r="5" fill="#f7f2e6"/>
+    <text x="196" y="226">TURA</text><text x="150" y="150">NILE</text><text x="78" y="82">HARBOUR</text><text x="60" y="22">GIZA</text>
+    <circle id="rdot" cx="250" cy="200" r="10" fill="#ff8a3d" stroke="#fff" stroke-width="2"/>
+  </svg>
+  <div id="cap" class="shadow"></div>
+  <div id="label" class="shadow"></div>
+  <div id="end" class="shadow"><div class="t">Would you have<br>made the crew? <span>↓</span></div><div class="f">Follow for more</div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const win = (t, a, b, f = 0.3) => clamp((t - a) / f) * clamp((b - t) / f);
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+let TL, VOICE, ST, TRK = {};
+// papyrus: a stylised sheet (fibres + rows of black and red brush marks); NOT a copy of the real Merer papyrus
+function buildPapyrus() {
+  const s = $('papyrus'), NS = 'http://www.w3.org/2000/svg';
+  const add = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); s.appendChild(e); return e; };
+  add('rect', { x: 0, y: 0, width: 520, height: 300, fill: '#d9c28f' });
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) add('line', { x1: 0, y1: rnd() * 300, x2: 520, y2: rnd() * 300, stroke: '#c8ad74', 'stroke-width': 0.6 + rnd(), opacity: 0.6 });
+  for (let i = 0; i < 40; i++) { const x = rnd() * 520; add('line', { x1: x, y1: 0, x2: x + (rnd() - .5) * 20, y2: 300, stroke: '#cfb57d', 'stroke-width': 1, opacity: 0.5 }); }
+  for (let r = 0; r < 9; r++) {                                       // rows of brush marks (stylised, right to left)
+    let x = 490; const y = 34 + r * 29;
+    while (x > 40) {
+      const w = 6 + rnd() * 16, red = (r === 0 || rnd() < 0.05);
+      const shape = rnd();
+      if (shape < 0.4) add('path', { d: `M${x} ${y} q ${-w / 2} ${-12 * rnd()} ${-w} 0`, stroke: red ? '#9c2b1a' : '#1d140b', fill: 'none', 'stroke-width': 3, 'stroke-linecap': 'round' });
+      else if (shape < 0.7) add('line', { x1: x, y1: y - 10, x2: x - 2, y2: y + 6, stroke: red ? '#9c2b1a' : '#1d140b', 'stroke-width': 3, 'stroke-linecap': 'round' });
+      else add('circle', { cx: x - w / 2, cy: y - 2, r: 2 + rnd() * 3, fill: 'none', stroke: red ? '#9c2b1a' : '#1d140b', 'stroke-width': 2.5 });
+      x -= w + 4;
+    }
+  }
+}
+(async () => {
+  TL = await (await fetch('out_gpu/timeline.json')).json();
+  ST = TL.starts;
+  const lines = await (await fetch('out_gpu/voice_lines.json')).json();
+  VOICE = [];
+  TL.voice.forEach((v, i) => {
+    const s0 = v[0], d = lines[i][1], parts = v[2].match(/[^.?!;:]+[.?!;:]+/g) || [v[2]];
+    const tot = parts.reduce((a, p) => a + p.length, 0); let acc = 0;
+    parts.forEach((p, k) => { const a = s0 + d * acc / tot; acc += p.length;
+      VOICE.push({ start: a, end: k === parts.length - 1 ? s0 + d + 0.3 : s0 + d * acc / tot, text: p.trim() }); });
+  });
+  buildPapyrus();
+  for (const seg of Object.keys(TL.ring || {})) {                      // our block's screen track per shot (from the GPU build)
+    try { const r = await fetch(`out_gpu/tracks/${seg}.json`); if (r.ok) TRK[seg] = await r.json(); } catch (e) {}
+  }
+  await document.fonts.ready; window.READY = true;
+})();
+function blocks(t) {                                                   // the counter: 0 -> 2.3 M, mostly during the timelapse
+  const k = [[ST.multiply, 0], [ST.timelapse, 600000], [ST.capstone - 0.3, 2300000]];
+  if (t <= k[0][0]) return 0;
+  for (let i = 0; i < k.length - 1; i++) if (t < k[i + 1][0]) { const u = (t - k[i][0]) / (k[i + 1][0] - k[i][0]); return k[i][1] + (k[i + 1][1] - k[i][1]) * u; }
+  return 2300000;
+}
+window.renderFrame = (i) => {
+  const fr = TL.frames[Math.min(i, TL.frames.length - 1)], t = fr.t, sh = fr.shot;
+  $('hook').style.opacity = win(t, 0.12, 2.9, 0.2);
+  const bigShot = (sh === 'white' || sh === 'today' || sh === 'multiply');
+  $('big').style.opacity = bigShot ? win(fr.lt, 0.3, fr.dur - (sh === 'today' ? 3.4 : 0.2), 0.25) : 0;
+  if (bigShot) $('big').textContent = fr.text;
+  const showShot = fr.text && !bigShot && sh !== 'hook';
+  $('shot').style.opacity = showShot ? win(fr.lt, 0.35, fr.dur - 0.25, 0.3) : 0;
+  if (showShot) $('st').innerHTML = fr.text.replace(/·/g, '<b>·</b>');
+  const v = VOICE.find((x) => t >= x.start - 0.05 && t < x.end);
+  $('cap').style.opacity = v && sh !== 'hook' ? win(t, v.start - 0.05, v.end, 0.12) : 0;
+  if (v) $('cap').textContent = v.text;
+  $('label').textContent = fr.label;
+  $('label').style.opacity = fr.label ? 0.9 * win(fr.lt, 0.4, fr.dur - 0.2, 0.4) : 0;
+  // counter: from the site shot to the top of the pyramid (hidden while the gauge is on screen)
+  const b = blocks(t);
+  const cOn = t >= ST.multiply + 0.3 && t < ST.white;
+  $('counter').style.opacity = cOn ? Math.min(clamp((t - ST.multiply - 0.3) / 0.4), 1) : 0;
+  $('cv').textContent = Math.round(b).toLocaleString('en-US');
+  $('cy').textContent = 'YEAR ' + Math.max(1, Math.min(20, Math.ceil(b / 2300000 * 20)));
+  // papyrus unrolls during the Nile shot
+  const pOn = sh === 'nile' ? win(fr.lt, 0.5, fr.dur - 0.3, 0.3) : 0;
+  $('papyrus').style.opacity = pOn;
+  $('papyrus').style.clipPath = `inset(0 0 0 ${100 - 100 * smooth((fr.lt - 0.5) / 1.2)}%)`;
+  // the force gauge drops when the water is poured
+  const gOn = sh === 'wetsand' ? win(fr.lt, 0.4, fr.dur - 0.3, 0.3) : 0;
+  $('gauge').style.opacity = gOn;
+  const g = 1 - 0.48 * smooth((fr.lt - 1.6) / 1.6);
+  $('gf').style.width = (100 * g).toFixed(1) + '%';
+  $('gv').innerHTML = fr.lt < 2.4 ? 'DRY SAND · 100%' : `<span>WET SAND</span> · ≈ ${Math.round(100 * g)}%`;
+  $('end').style.opacity = sh === 'today' ? clamp((fr.lt - 4.6) / 0.5) : 0;
+  // the ring that follows our block (C, E, F) or marks its place (H, I)
+  let ringOn = 0;
+  for (const [seg, w] of Object.entries(TL.ring || {})) {
+    const tr = TRK[seg]; if (!tr || t < w[0] || t > w[1]) continue;
+    const name = tr.tracks.block ? 'block' : 'spot', v = tr.tracks[name] && tr.tracks[name].frames[String(i)];
+    if (!v || v[0] === null || !v[4]) continue;
+    const x = v[0] * 1080, y = v[1] * 1920, r = Math.max(34, Math.min(160, v[3] * 1.9));
+    const pulse = 1 + 0.12 * Math.sin(t * 6.0);
+    for (const id of ['rc', 'rc2']) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', y); }
+    $('rc').setAttribute('r', r); $('rc2').setAttribute('r', r * 1.35 * pulse);
+    $('rt').setAttribute('x', x + r + 16); $('rt').setAttribute('y', y + 10);
+    $('rt').setAttribute('text-anchor', x > 760 ? 'end' : 'start');
+    if (x > 760) $('rt').setAttribute('x', x - r - 16);
+    $('rt').textContent = sh === 'today' ? 'OUR BLOCK WAS HERE' : 'OUR BLOCK';
+    ringOn = win(t, w[0], w[1], 0.3);
+  }
+  $('ring').style.opacity = ringOn;
+  // the route map: Tura -> Nile -> harbour -> Giza; the dot moves at each change of place
+  const R = TL.route || {}, rv = R[sh];
+  const rOn = rv !== undefined && sh !== 'white' ? win(fr.lt, 0.2, fr.dur - 0.1, 0.25) : 0;
+  $('route').style.opacity = rOn * 0.95;
+  if (rv !== undefined) {
+    const u = Array.isArray(rv) ? rv[0] + (rv[1] - rv[0]) * smooth(fr.lt / fr.dur) : rv;
+    const p = $('rpath'), L = p.getTotalLength(), q = p.getPointAtLength(L * Math.min(1, u));
+    $('rdot').setAttribute('cx', q.x); $('rdot').setAttribute('cy', q.y);
+  }
+};
+</script></body></html>

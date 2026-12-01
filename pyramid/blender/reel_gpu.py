@@ -1,5 +1,5 @@
-"""GPU edition of the pyramid reel: the same 9 shots and timing as build_reel_v2.py (so voice, music and text
-still fit), rendered with Cycles on a GPU at maximum detail. A blender-worldkit scene module:
+"""GPU edition of the pyramid reel: the "follow one block" story (story_gpu.py, 10 shots, 72 s), rendered with
+Cycles on a GPU at maximum detail. A blender-worldkit scene module:
 
     python3 <blender-worldkit>/scripts/job.py            (from pyramid/gpu/, which holds job.json)
 
@@ -44,6 +44,7 @@ import build_reel_v2 as R  # noqa: E402   (also runs build_still's factory reset
 import agents as A  # noqa: E402
 import world_hq as W  # noqa: E402
 import detail_hq as D  # noqa: E402
+import story_gpu as ST  # noqa: E402   the "follow one block" story: spans, shots, our block, screen tracks
 import people as P  # noqa: E402
 from worldkit import finish, volumes  # noqa: E402
 
@@ -58,7 +59,7 @@ def log(*a):
 SITE = Vector((800.0, 0.0))                                 # centre of everything built at z = 0
 
 
-def _relief(x, y):
+def _dunes(x, y):
     """0 where the site, fields and the Nile are; low dunes far out on the plateau and the desert."""
     if 1450.0 < x < 2450.0:                                  # the Nile valley strip stays flat
         return 0.0
@@ -144,6 +145,16 @@ def valley_z(x, y):
     return VALLEY * t + crag
 
 
+import dem_hq  # noqa: E402   real elevation beyond the site (NASA SRTM, public domain)
+
+valley_z = dem_hq.valley_north(valley_z, VALLEY)            # the plateau also ends ~740 m north, as the real one
+
+
+def _relief(x, y):
+    """Terrain shots: the real landscape beyond the site (dem_hq); other shots: the old dunes."""
+    return dem_hq.far_relief(x, y) if TERRAIN["on"] else _dunes(x, y)
+
+
 def terrain_z(x, y, terrain):
     return _relief(x, y) + (valley_z(x, y) + LAND().relief(x, y) if terrain else 0.0)
 
@@ -164,10 +175,8 @@ def LAND():
     T.quarry(-345, -215, -95, 115, depth=12.0, terraces=4)     # monuments, Khafre (shot I), harbour/valley
     T.quarry(-110, 40, -430, -335, depth=8.0, terraces=3)
     T.outcrops((-1500, -230, -1800, 1800), n=70)
-    T.outcrops((-400, 230, 650, 1500), n=25)
     T.outcrops((-400, 230, -1500, -620), n=25)
     T.wadi([(-1400, -820), (-600, -700), (0, -760), (300, -700)], width=22, depth=7)
-    T.wadi([(-1200, 1150), (-400, 980), (150, 1040), (330, 980)], width=18, depth=6)
     T.dunes((-2600, -900, -2600, 2600), amp=5.0, wavelength=140, direction=35)
     T.mounds((-300, -140, 140, 460), n=10)                     # spoil heaps beside the work
     T.mounds((-220, 220, -330, -230), n=8)
@@ -395,16 +404,17 @@ def handheld(influence):
 
 # per segment: scatter area (x0, x1, y0, y1), haze box, dust sources, handheld influence
 EXTRAS = {
-    "A": dict(scatter=(-300, 500, -150, 650), haze=((-1500, 2500, -1500, 2500, 0, 70), 0.0012), dust=["hero_sledge"], hand=0.25),
-    "B": dict(scatter=None, haze=((-700, 900, -400, 400, 0, 5), 0.008, "mist")),
-    "C": dict(scatter=(-200, 700, -200, 700), haze=((-1500, 2600, -1600, 2000, 0, 80), 0.0010)),
-    "D": dict(scatter=(-90, 50, -60, 80), haze=((-300, 300, -300, 300, 0, 20), 0.0025), dust=["wet_sledge"], hand=0.3,
+    "A": dict(scatter=(-300, 500, -150, 650), dust=["hero_sledge"], hand=0.25),
+    "Q": dict(scatter=None, dust=["q_haul_sledge"], hand=0.15),
+    "B": dict(scatter=None),
+    "C": dict(scatter=(-200, 700, -200, 700)),
+    "D": dict(scatter=(-90, 50, -60, 80), dust=["wet_sledge"], hand=0.3,
               avoid=(-16.0, 4.0, -2.5, 3.0)),
-    "E": dict(scatter=(-250, 500, -200, 700), haze=((-1500, 2500, -1500, 2500, 0, 70), 0.0012)),
-    "F": dict(scatter=(-500, 500, -500, 700), haze=((-1500, 2500, -1500, 2500, 0, 90), 0.0010)),
-    "G": dict(scatter=(-300, 700, -300, 800), haze=((-2500, 3000, -2500, 2500, 0, 160), 0.0008)),
-    "H": dict(scatter=(-400, 400, -400, 400), haze=((-2000, 2500, -2000, 2000, 0, 90), 0.0009)),
-    "I": dict(scatter=(-350, 350, -500, 350), haze=((-2000, 2000, -2000, 2000, 0, 90), 0.0010)),
+    "E": dict(scatter=(-250, 500, -200, 700), dust=["ourE_sledge"]),
+    "F": dict(scatter=(-500, 500, -500, 700)),
+    "G": dict(scatter=(-300, 700, -300, 800)),
+    "H": dict(scatter=(-400, 400, -400, 400)),
+    "I": dict(scatter=(-350, 350, -500, 350)),
 }
 
 
@@ -415,12 +425,13 @@ def _avoid_box(x0, x1, y0, y1):
 
 # time of day per shot (the sun keeps each shot's azimuth; the elevation comes from the chosen sky photograph).
 # F (timelapse) keeps the animated physical sky.
-SKY_MOOD = {"A": "golden_hour", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
+SKY_MOOD = {"A": "golden_hour", "Q": "morning", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
             "H": "noon", "I": "dawn"}
 
 
 def build(quality, args):
     seg = args[args.index("--seg") + 1] if "--seg" in args else "A"
+    ST.install(R)                                           # the new story's spans and shots replace v3's
     R.SEG = seg
     log(f"segment {seg} ({quality}), textures {os.environ['PYRAMID_TEX_RES']}, displacement on")
     R.BODIES = P.body_variants(6, seed=11)
@@ -431,8 +442,7 @@ def build(quality, args):
     W.install(R)                                            # detailed boats and workers' town
     D.install(R, W, seg)                                    # no boxes left: blocks, ramp, piles, sledges, camps, monuments
     log("agents + detailed boats/town/blocks installed")
-    keys, expo = {"A": R.seg_A, "B": R.seg_B, "C": R.seg_C, "D": R.seg_D, "E": R.seg_E, "F": R.seg_F,
-                  "G": R.seg_G, "H": R.seg_H, "I": R.seg_I}[seg]()
+    keys, expo = ST.SEGS[seg]()
     D.after_segment(seg)
     if seg in SKY_MOOD:                                     # a photographed sky with real clouds lights the shot
         try:
@@ -443,29 +453,27 @@ def build(quality, args):
             log(f"sky skipped ({type(e).__name__}: {e})")
     R.setup_camera()
     R.animate(keys, R.SPANS[seg], expo)
+    if seg in ("Q",):
+        sc_ = bpy.context.scene
+        sc_.camera.data.clip_start = 0.1
+    ST.after_camera(seg)                                    # focus on the mark, screen tracks for the overlay
     sc = bpy.context.scene
     log("shot built")
 
     TERRAIN["on"] = seg in TERRAIN_SEGS
+    if TERRAIN["on"]:
+        dem_hq.install(valley_z, VALLEY, _dunes)
     upgrade_ground(terrain=TERRAIN["on"])
     if TERRAIN["on"]:
         lower_valley()
+    import water_hq                                         # living water: river surfaces, wakes, rowing boats
+    water_hq.install(seg)
     add_bevels()
     hero_bodies()
     ex = EXTRAS[seg]
     if ex.get("scatter"):
         avoid = _avoid_box(*ex["avoid"]) if ex.get("avoid") else None
         add_scatter(ex["scatter"], avoid=avoid)
-    hz = ex.get("haze")
-    if hz:
-        if len(hz) > 2 and hz[2] == "mist":
-            volumes.river_mist(f"mist_{seg}", hz[0], density=hz[1])
-        else:
-            b = list(hz[0])
-            if TERRAIN["on"]:
-                b[4] = VALLEY - 5.0                              # the haze fills the valley too
-            volumes.haze_box(f"haze_{seg}", tuple(b), density=hz[1], falloff_height=hz[0][5] * 0.4)
-        log("haze volume")
     for name in ex.get("dust", []):
         dust_behind(name)
     if ex.get("hand"):
@@ -482,7 +490,7 @@ def build(quality, args):
     c.offscreen_dicing_scale = 30.0
     c.dicing_rate = 3.0 if quality == "gpu_preview" else 1.5
     sc.render.film_transparent = False
-    if quality == "gpu_preview":
-        volumes.set_quality(0.6)
+    import atmos_hq                                         # aerial perspective, sun shafts, mist, heat shimmer
+    atmos_hq.install(seg, quality)
     log(f"ready: frames {sc.frame_start}-{sc.frame_end}")
     return sc

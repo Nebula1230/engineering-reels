@@ -40,6 +40,7 @@ _ORIG = {}
 MODE = {"seg": "", "ruin": False}
 VSETS = {}
 FOOTPRINTS = []                          # (x0, x1, y0, y1) of monuments: palms and piles keep out
+A_HERO = (Vector((260.0, 30.0)), Vector((1.0, 0.45)))    # shot A's hero crew (xy) and haul direction: camps keep clear
 
 
 def log(*a):
@@ -1825,8 +1826,8 @@ def after_segment(seg):
     for k, f in enumerate(flocks.get(seg, [])):
         birds(f"birds{k}", f[0], f[1], f[2], f[3], seed=k + ord(seg), dark=(f[4] if len(f) > 4 else True))
     if seg == "A":                                               # the opening close-up: a busy foreground
-        c0 = Vector((260.0, 30.0))
-        d = Vector((1.0, 0.45)).normalized()
+        c0, d = A_HERO
+        d = d.normalized()
         side = Vector((-d.y, d.x))
 
         def corridor(x, y):

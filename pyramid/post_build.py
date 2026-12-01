@@ -7,6 +7,8 @@
   node overlay_build.mjs                              -> out_build/overlay/o_####.png
   python3 post_build.py edit <frames_dir> <base.mp4>  -> the 9 segments joined (whip, cuts, flash, wipe) at exact times
   python3 post_build.py final <base.mp4> <out.mp4>    -> + text layer + voice + ducked music
+  python3 post_build.py tracks <gpu_out_dir>          -> copy each shot's tracks.json (our block on screen) for the overlay
+GPU edition: prefix every command with PYRAMID_SPEC=shots_gpu.json (out_gpu/, overlay_gpu.html, frames <seg>/frames/).
 """
 import json
 import os
@@ -15,9 +17,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REELS = os.path.dirname(ROOT)
-OUT = os.path.join(ROOT, "out_build")
 FF = os.path.join(REELS, "wankel", "node_modules", "ffmpeg-static", "ffmpeg")
-SPEC = json.load(open(os.path.join(ROOT, "shots_build.json")))
+# PYRAMID_SPEC=shots_gpu.json selects the GPU edition ("follow one block"): its own out dir and frame layout
+SPEC = json.load(open(os.path.join(ROOT, os.environ.get("PYRAMID_SPEC", "shots_build.json"))))
+OUT = os.path.join(ROOT, SPEC.get("out_dir", "out_build"))
+FRAMES = SPEC.get("frames", "{seg}/f_*.png")
 FPS, SHOTS, SEGS = SPEC["fps"], SPEC["shots"], SPEC["segments"]
 NARR = SPEC["narrator"]
 
@@ -42,7 +46,8 @@ def timeline():
         cur = max((sid for sid in order if starts[sid] <= g + 1e-9), key=lambda k: starts[k])
         s = next(x for x in SHOTS if x["id"] == cur)
         frames.append(dict(t=round(g, 4), shot=cur, lt=round(g - starts[cur], 4), dur=s["dur"], text=s.get("text", ""), label=s.get("label", "")))
-    tl = dict(fps=FPS, total=total, starts=starts, voice=voice, frames=frames)
+    tl = dict(fps=FPS, total=total, starts=starts, voice=voice, frames=frames,
+              segs=[[s["seg"], s["span"][0], s["span"][1]] for s in SEGS], ring=SPEC.get("ring", {}), route=SPEC.get("route", {}))
     os.makedirs(OUT, exist_ok=True)
     json.dump(tl, open(os.path.join(OUT, "timeline.json"), "w"))
     print(f"total {total}s, {len(frames)} frames")
@@ -99,8 +104,9 @@ def edit(frames_dir, out):
     for s in SEGS:
         p = os.path.join(frames_dir, "clips", s["seg"] + ".mp4")
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        run(["-framerate", str(FPS), "-pattern_type", "glob", "-i", os.path.join(frames_dir, s["seg"], "f_*.png"),
-             "-vf", "format=yuv420p", "-c:v", "libx264", "-crf", "14", "-preset", "medium", p])
+        run(["-framerate", str(FPS), "-pattern_type", "glob", "-i", os.path.join(frames_dir, FRAMES.format(seg=s["seg"])),
+             "-vf", "scale=out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
+             "-color_trc", "bt709", "-c:v", "libx264", "-crf", "14", "-preset", "medium", p])
         clips.append(p)
     inputs, g = [], []
     for i, c in enumerate(clips):
@@ -140,8 +146,22 @@ def final(film, out):
     print("wrote", out)
 
 
+def tracks(gpu_out):
+    """OUT/tracks/<seg>.json from the GPU build outputs (<gpu_out>/<seg>/tracks.json)."""
+    import shutil
+    d = os.path.join(OUT, "tracks")
+    os.makedirs(d, exist_ok=True)
+    n = 0
+    for s in SEGS:
+        p = os.path.join(gpu_out, s["seg"], "tracks.json")
+        if os.path.exists(p):
+            shutil.copy(p, os.path.join(d, s["seg"] + ".json"))
+            n += 1
+    print(f"tracks: {n} shot(s) -> {d}")
+
+
 if __name__ == "__main__":
     c = sys.argv[1]
-    {"timeline": lambda: timeline(), "voice": lambda: voice(),
+    {"timeline": lambda: timeline(), "voice": lambda: voice(), "tracks": lambda: tracks(os.path.abspath(sys.argv[2])),
      "edit": lambda: edit(os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3])),
      "final": lambda: final(os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]))}[c]()

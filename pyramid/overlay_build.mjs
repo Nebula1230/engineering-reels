@@ -7,8 +7,12 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
-const OV = path.join(ROOT, 'out_build', 'overlay'); fs.mkdirSync(OV, { recursive: true });
-const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'out_build', 'timeline.json')));
+// PYRAMID_SPEC=shots_gpu.json: the GPU edition (out_gpu/, overlay_gpu.html)
+const SPEC = JSON.parse(fs.readFileSync(path.join(ROOT, process.env.PYRAMID_SPEC || 'shots_build.json')));
+const OUTD = SPEC.out_dir || 'out_build';
+const HTML = OUTD === 'out_build' ? 'overlay_build.html' : 'overlay_gpu.html';
+const OV = path.join(ROOT, OUTD, 'overlay'); fs.mkdirSync(OV, { recursive: true });
+const TL = JSON.parse(fs.readFileSync(path.join(ROOT, OUTD, 'timeline.json')));
 const argv = process.argv;
 const frames = argv.includes('--at') ? argv[argv.indexOf('--at') + 1].split(',').map((t) => Math.round(Number(t) * TL.fps))
   : TL.frames.map((_, i) => i);
@@ -24,7 +28,7 @@ try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.error('PAGE ERROR:', e.message));
   await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
-  await page.goto(`http://127.0.0.1:${server.address().port}/overlay_build.html`, { waitUntil: 'networkidle0' });
+  await page.goto(`http://127.0.0.1:${server.address().port}/${HTML}`, { waitUntil: 'networkidle0' });
   await page.waitForFunction('window.READY === true');
   for (const f of frames) {
     await page.evaluate((i) => window.renderFrame(i), f);

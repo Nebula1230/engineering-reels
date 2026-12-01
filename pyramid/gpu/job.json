@@ -1,6 +1,6 @@
 {
  "name": "pyramid",
- "type": "Instagram/TikTok reel, 62 s, 9 shots (GPU edition of v3)",
+ "type": "Instagram/TikTok reel, 72 s, 10 shots: follow one block (SCENARIO_gpu.md)",
  "out": "out/pyramid",
  "quality": {
   "preview": "gpu_preview",
@@ -19,7 +19,16 @@
     "--seg",
     "A"
    ],
-   "frames": "0-274"
+   "frames": "0-119"
+  },
+  {
+   "id": "Q",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "Q"
+   ],
+   "frames": "120-359"
   },
   {
    "id": "B",
@@ -28,7 +37,7 @@
     "--seg",
     "B"
    ],
-   "frames": "265-479"
+   "frames": "360-599"
   },
   {
    "id": "C",
@@ -37,7 +46,7 @@
     "--seg",
     "C"
    ],
-   "frames": "480-659"
+   "frames": "600-779"
   },
   {
    "id": "D",
@@ -46,7 +55,7 @@
     "--seg",
     "D"
    ],
-   "frames": "660-989"
+   "frames": "780-1109"
   },
   {
    "id": "E",
@@ -55,7 +64,7 @@
     "--seg",
     "E"
    ],
-   "frames": "990-1079"
+   "frames": "1110-1229"
   },
   {
    "id": "F",
@@ -64,7 +73,7 @@
     "--seg",
     "F"
    ],
-   "frames": "1080-1349"
+   "frames": "1230-1529"
   },
   {
    "id": "G",
@@ -73,7 +82,7 @@
     "--seg",
     "G"
    ],
-   "frames": "1350-1448"
+   "frames": "1530-1658"
   },
   {
    "id": "H",
@@ -82,7 +91,7 @@
     "--seg",
     "H"
    ],
-   "frames": "1431-1664"
+   "frames": "1641-1934"
   },
   {
    "id": "I",
@@ -91,7 +100,7 @@
     "--seg",
     "I"
    ],
-   "frames": "1635-1859"
+   "frames": "1905-2159"
   }
  ]
 }

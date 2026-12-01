@@ -1,0 +1,270 @@
+{
+ "fps": 30,
+ "scenario": "SCENARIO_gpu.md",
+ "out_dir": "out_gpu",
+ "frames": "{seg}/frames/f_*.png",
+ "narrator": {
+  "voice": "bm_george",
+  "lang": "en-gb"
+ },
+ "segments": [
+  {
+   "seg": "A",
+   "span": [
+    0.0,
+    4.0
+   ],
+   "out": {
+    "type": "cut",
+    "note": "match cut on the crew mark"
+   }
+  },
+  {
+   "seg": "Q",
+   "span": [
+    4.0,
+    12.0
+   ],
+   "out": {
+    "type": "cut",
+    "note": "crane up out of the pit to the river"
+   }
+  },
+  {
+   "seg": "B",
+   "span": [
+    12.0,
+    20.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "C",
+   "span": [
+    20.0,
+    26.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "D",
+   "span": [
+    26.0,
+    37.0
+   ],
+   "out": {
+    "type": "cut",
+    "note": "the pull back continues in E"
+   }
+  },
+  {
+   "seg": "E",
+   "span": [
+    37.0,
+    41.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  },
+  {
+   "seg": "F",
+   "span": [
+    41.0,
+    51.0
+   ],
+   "out": {
+    "type": "cut",
+    "note": "match on the apex"
+   }
+  },
+  {
+   "seg": "G",
+   "span": [
+    51.0,
+    55.3
+   ],
+   "out": {
+    "type": "flash",
+    "dur": 0.6
+   }
+  },
+  {
+   "seg": "H",
+   "span": [
+    54.7,
+    64.5
+   ],
+   "out": {
+    "type": "wipe",
+    "dur": 1.0
+   }
+  },
+  {
+   "seg": "I",
+   "span": [
+    63.5,
+    72.0
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "seg": "A",
+   "dur": 4.0,
+   "voice": [
+    0.05,
+    "Two point three million blocks. Let's follow just one."
+   ],
+   "label": "Our block and its crew mark are illustrative"
+  },
+  {
+   "id": "quarry",
+   "seg": "Q",
+   "dur": 8.0,
+   "voice": [
+    0.3,
+    "It starts across the Nile, at Tura. Copper chisels, wooden mallets... and the crew paints its name: Friends of Khufu."
+   ],
+   "text": "TURA · THE FINEST WHITE LIMESTONE",
+   "label": "Gang names real · our block illustrative"
+  },
+  {
+   "id": "nile",
+   "seg": "B",
+   "dur": 8.0,
+   "voice": [
+    0.15,
+    "In 2013, archaeologists found the logbook of the man who shipped it: Merer. Two or three trips every ten days."
+   ],
+   "text": "THE DIARY OF MERER · OLDEST PAPYRUS EVER FOUND",
+   "label": "Tallet 2013 · papyrus and boats stylised"
+  },
+  {
+   "id": "harbour",
+   "seg": "C",
+   "dur": 6.0,
+   "voice": [
+    0.4,
+    "A lost branch of the Nile brought it right to the foot of the plateau."
+   ],
+   "text": "THE LOST \"KHUFU BRANCH\" OF THE NILE",
+   "label": "Sheisha et al., PNAS 2022 · path approximate"
+  },
+  {
+   "id": "land",
+   "seg": "D",
+   "dur": 3.0,
+   "voice": [
+    0.2,
+    "But the hardest part was on land."
+   ]
+  },
+  {
+   "id": "wetsand",
+   "seg": "D",
+   "dur": 8.0,
+   "voice": [
+    0.2,
+    "Pour water in front of the sledge and you need about half the pull. Physicists proved it in 2014."
+   ],
+   "text": "WET SAND: ~½ THE FORCE",
+   "label": "Fall et al., Physical Review Letters 2014"
+  },
+  {
+   "id": "multiply",
+   "seg": "E",
+   "dur": 4.0,
+   "voice": [
+    0.2,
+    "Now do that two point three million times."
+   ],
+   "text": "× 2,300,000"
+  },
+  {
+   "id": "timelapse",
+   "seg": "F",
+   "dur": 10.0,
+   "voice": [
+    0.3,
+    "Paid crews, fed with bread and beer, course by course, for twenty years. Our block goes in near the top."
+   ],
+   "text": "PAID CREWS · 20 YEARS",
+   "label": "Timelapse stylised"
+  },
+  {
+   "id": "capstone",
+   "seg": "G",
+   "dur": 3.7,
+   "voice": [
+    0.1,
+    "And when it was finished, it looked nothing like today."
+   ]
+  },
+  {
+   "id": "white",
+   "seg": "H",
+   "dur": 8.8,
+   "voice": [
+    1.0,
+    "Smooth white limestone, polished to shine. And our block, right there."
+   ],
+   "text": "THEN",
+   "label": "Casing reconstructed"
+  },
+  {
+   "id": "today",
+   "seg": "I",
+   "dur": 8.5,
+   "voice": [
+    0.6,
+    "Most of the casing was stripped to build medieval Cairo. Our block? Probably in a wall there."
+   ],
+   "text": "NOW"
+  }
+ ],
+ "ring": {
+  "C": [
+   23.4,
+   26.0
+  ],
+  "E": [
+   38.2,
+   41.0
+  ],
+  "F": [
+   41.3,
+   51.0
+  ],
+  "H": [
+   60.2,
+   64.5
+  ],
+  "I": [
+   63.5,
+   71.0
+  ]
+ },
+ "route": {
+  "quarry": 0.0,
+  "nile": [
+   0.08,
+   0.62
+  ],
+  "harbour": 0.7,
+  "land": 0.78,
+  "wetsand": 0.82,
+  "multiply": 0.86,
+  "timelapse": [
+   0.88,
+   1.0
+  ],
+  "capstone": 1.0,
+  "white": 1.0
+ }
+}

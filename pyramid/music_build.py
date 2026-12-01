@@ -16,11 +16,13 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REELS = os.path.dirname(ROOT)
-OUT = os.path.join(ROOT, "out_build")
+OUT = os.path.join(ROOT, json.load(open(os.path.join(ROOT, os.environ.get("PYRAMID_SPEC", "shots_build.json")))).get("out_dir", "out_build"))
 FF = os.path.join(ROOT, "node_modules", "ffmpeg-static", "ffmpeg")
 SR = 48000
 tl = json.load(open(os.path.join(OUT, "timeline.json")))
 TOTAL, ST = tl["total"], tl["starts"]
+ST.setdefault("site", ST.get("quarry", ST.get("hook", 0.0) + 3.0))       # GPU edition: the quarry plays the site's part
+ST.setdefault("map", ST.get("harbour", ST["nile"] + 7.0))                # ... and the harbour the map's
 
 
 def hz(n):
