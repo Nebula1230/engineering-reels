@@ -22,7 +22,9 @@
    "frames": "0-119",
    "quality": {
     "final": "gpu_max"
-   }
+   },
+   "vram_gb": 9,
+   "weight": "heavy"
   },
   {
    "id": "Q",
@@ -34,7 +36,9 @@
    "frames": "120-359",
    "quality": {
     "final": "gpu_max"
-   }
+   },
+   "vram_gb": 7,
+   "weight": "medium"
   },
   {
    "id": "B",
@@ -43,7 +47,9 @@
     "--seg",
     "B"
    ],
-   "frames": "360-599"
+   "frames": "360-599",
+   "vram_gb": 6,
+   "weight": "medium"
   },
   {
    "id": "C",
@@ -52,7 +58,9 @@
     "--seg",
     "C"
    ],
-   "frames": "600-779"
+   "frames": "600-779",
+   "vram_gb": 9,
+   "weight": "heavy"
   },
   {
    "id": "D",
@@ -64,7 +72,9 @@
    "frames": "780-1109",
    "quality": {
     "final": "gpu_max"
-   }
+   },
+   "vram_gb": 5,
+   "weight": "light"
   },
   {
    "id": "E",
@@ -73,7 +83,9 @@
     "--seg",
     "E"
    ],
-   "frames": "1110-1229"
+   "frames": "1110-1229",
+   "vram_gb": 10,
+   "weight": "heavy"
   },
   {
    "id": "F",
@@ -82,7 +94,9 @@
     "--seg",
     "F"
    ],
-   "frames": "1230-1529"
+   "frames": "1230-1529",
+   "vram_gb": 8,
+   "weight": "heavy"
   },
   {
    "id": "G",
@@ -91,7 +105,9 @@
     "--seg",
     "G"
    ],
-   "frames": "1530-1658"
+   "frames": "1530-1658",
+   "vram_gb": 9,
+   "weight": "heavy"
   },
   {
    "id": "H",
@@ -103,7 +119,9 @@
    "frames": "1641-1934",
    "quality": {
     "final": "gpu_max"
-   }
+   },
+   "vram_gb": 7,
+   "weight": "medium"
   },
   {
    "id": "I",
@@ -112,7 +130,9 @@
     "--seg",
     "I"
    ],
-   "frames": "1905-2069"
+   "frames": "1905-2069",
+   "vram_gb": 6,
+   "weight": "medium"
   },
   {
    "id": "J",
@@ -121,7 +141,9 @@
     "--seg",
     "J"
    ],
-   "frames": "2070-2159"
+   "frames": "2070-2159",
+   "vram_gb": 4,
+   "weight": "light"
   }
  ],
  "bundle": {
