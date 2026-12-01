@@ -1,0 +1,319 @@
+{
+  "name": "pyramid_gpu",
+  "about": "Great Pyramid, GPU edition ('follow one block', SCENARIO_gpu.md) expressed for the worldkit post kit (post/reelcut.py, overlay/overlay.mjs, music.py, pipeline.py). Built from shots_gpu.json + what overlay_gpu.html and music_build.py hard-code.",
+  "fps": 30,
+  "size": [1080, 1920],
+  "out_dir": "out_reel",
+  "frames": "{seg}/frames/f_*.png",
+  "tools": {"dir": "../tools/post", "voices": "../tools/voices", "python": "../tools/piper-venv/bin/python"},
+  "voice": {
+    "voice": "bm_george",
+    "lang": "en-gb",
+    "speed": [1.0, 1.2, 0.04],
+    "gap": 0.12,
+    "reverb": {"ir": "../voyager/voice/space_ir.wav", "wet": 0.2},
+    "loudness": {"I": -14, "TP": -1.5, "LRA": 9}
+  },
+  "segments": [
+    {"seg": "A", "span": [0.0, 4.0], "out": {"type": "cut", "note": "match cut on the crew mark"}},
+    {"seg": "Q", "span": [4.0, 12.0], "out": {"type": "cut", "note": "crane up out of the pit to the river"}},
+    {"seg": "B", "span": [12.0, 20.0], "out": {"type": "cut"}},
+    {"seg": "C", "span": [20.0, 26.0], "out": {"type": "cut"}},
+    {"seg": "D", "span": [26.0, 37.0], "out": {"type": "cut", "note": "the pull back continues in E"}},
+    {"seg": "E", "span": [37.0, 41.0], "out": {"type": "cut"}},
+    {"seg": "F", "span": [41.0, 51.0], "out": {"type": "cut", "note": "match on the apex"}},
+    {"seg": "G", "span": [51.0, 55.3], "out": {"type": "flash", "dur": 0.6}},
+    {"seg": "H", "span": [54.7, 64.5], "out": {"type": "wipe", "dur": 1.0}},
+    {"seg": "I", "span": [63.5, 72.0]}
+  ],
+  "shots": [
+    {
+      "id": "hook",
+      "seg": "A",
+      "dur": 4.0,
+      "voice": [0.05, "Two point three million blocks. Let's follow just one."],
+      "label": "Our block and its crew mark are illustrative"
+    },
+    {
+      "id": "quarry",
+      "seg": "Q",
+      "dur": 8.0,
+      "voice": [
+        0.3,
+        "It starts across the Nile, at Tura. Copper chisels, wooden mallets... and the crew paints its name: Friends of Khufu."
+      ],
+      "text": "TURA · THE FINEST WHITE LIMESTONE",
+      "label": "Gang names real · our block illustrative"
+    },
+    {
+      "id": "nile",
+      "seg": "B",
+      "dur": 8.0,
+      "voice": [
+        0.15,
+        "In 2013, archaeologists found the logbook of the man who shipped it: Merer. Two or three trips every ten days."
+      ],
+      "text": "THE DIARY OF MERER · OLDEST PAPYRUS EVER FOUND",
+      "label": "Tallet 2013 · papyrus and boats stylised"
+    },
+    {
+      "id": "harbour",
+      "seg": "C",
+      "dur": 6.0,
+      "voice": [0.4, "A lost branch of the Nile brought it right to the foot of the plateau."],
+      "text": "THE LOST \"KHUFU BRANCH\" OF THE NILE",
+      "label": "Sheisha et al., PNAS 2022 · path approximate"
+    },
+    {"id": "land", "seg": "D", "dur": 3.0, "voice": [0.2, "But the hardest part was on land."]},
+    {
+      "id": "wetsand",
+      "seg": "D",
+      "dur": 8.0,
+      "voice": [0.2, "Pour water in front of the sledge and you need about half the pull. Physicists proved it in 2014."],
+      "text": "WET SAND: ~½ THE FORCE",
+      "label": "Fall et al., Physical Review Letters 2014"
+    },
+    {
+      "id": "multiply",
+      "seg": "E",
+      "dur": 4.0,
+      "voice": [0.2, "Now do that two point three million times."],
+      "text": "× 2,300,000"
+    },
+    {
+      "id": "timelapse",
+      "seg": "F",
+      "dur": 10.0,
+      "voice": [0.3, "Paid crews, fed with bread and beer, course by course, for twenty years. Our block goes in near the top."],
+      "text": "PAID CREWS · 20 YEARS",
+      "label": "Timelapse stylised"
+    },
+    {
+      "id": "capstone",
+      "seg": "G",
+      "dur": 3.7,
+      "voice": [0.1, "And when it was finished, it looked nothing like today."]
+    },
+    {
+      "id": "white",
+      "seg": "H",
+      "dur": 8.8,
+      "voice": [1.0, "Smooth white limestone, polished to shine. And our block, right there."],
+      "text": "THEN",
+      "label": "Casing reconstructed"
+    },
+    {
+      "id": "today",
+      "seg": "I",
+      "dur": 8.5,
+      "voice": [0.6, "Most of the casing was stripped to build medieval Cairo. Our block? Probably in a wall there."],
+      "text": "NOW"
+    }
+  ],
+  "grade": {"step": 2, "measure": [], "render": []},
+  "edit": {"crf": 15, "preset": "slow", "clip_crf": 14},
+  "mix": {
+    "duck": {"threshold": 0.05, "ratio": 3, "attack": 120, "release": 800, "makeup": 1},
+    "limit": 0.89,
+    "crf": 17,
+    "audio_bitrate": "192k"
+  },
+  "music": {
+    "about": "D minor -> D major ending, 108 BPM; drone hook, pulse from the quarry, silence before 'the hardest part was on land', deep hit, riser into the timelapse, ticks during it, shimmer on the white pyramid",
+    "seed": 29,
+    "sr": 48000,
+    "bpm": 108,
+    "start": 0,
+    "chord_bars": 2,
+    "progression": [
+      {"name": "Dm9", "bass": 26, "pad": [50, 53, 57, 64], "arp": [62, 65, 69, 72]},
+      {"name": "Bbmaj7", "bass": 34, "pad": [50, 53, 57, 58], "arp": [62, 65, 70, 74]},
+      {"name": "Gm9", "bass": 31, "pad": [50, 53, 55, 58], "arp": [62, 65, 67, 70]},
+      {"name": "A7sus4", "bass": 33, "pad": [52, 55, 57, 62], "arp": [61, 64, 69, 73]}
+    ],
+    "ending": {"at": "today", "chord": {"name": "D add9", "bass": 26, "pad": [50, 54, 57, 64], "arp": [62, 66, 69, 74]}},
+    "silences": [["land-0.35", "land+0.02"]],
+    "curves": {
+      "pad": [
+        [0, 0.5],
+        ["quarry", 0.8],
+        ["nile", 0.75],
+        ["harbour", 0.7],
+        ["land-0.35-0.05", 0.7],
+        ["land-0.35", 0],
+        ["land+0.02", 0],
+        ["land+0.02+0.05", 0.6],
+        ["multiply", 0.8],
+        ["timelapse", 0.85],
+        ["capstone", 0.95],
+        ["white", 1.0],
+        ["today", 0.9],
+        ["end-2.5", 0.7],
+        ["end", 0]
+      ],
+      "arp": [
+        [0, 0.55],
+        ["quarry", 0.8],
+        ["nile", 0.6],
+        ["harbour", 0.65],
+        ["land-0.35-0.05", 0.7],
+        ["land-0.35", 0],
+        ["land+0.02", 0],
+        ["land+0.02+0.05", 0.5],
+        ["multiply", 0.85],
+        ["timelapse", 1.0],
+        ["capstone", 1.0],
+        ["white-0.1", 0.8],
+        ["white+1", 0.55],
+        ["today-0.3", 0.5],
+        ["today", 0],
+        ["end", 0]
+      ],
+      "bass": [
+        [0, 0.6],
+        ["quarry", 0.8],
+        ["nile", 0.5],
+        ["land-0.35-0.05", 0.6],
+        ["land-0.35", 0],
+        ["land+0.02", 0],
+        ["land+0.02+0.05", 0.9],
+        ["timelapse", 0.9],
+        ["white", 0.8],
+        ["today", 0.6],
+        ["end-2.5", 0.4],
+        ["end", 0]
+      ]
+    },
+    "layers": [
+      {"type": "pad", "curve": "pad"},
+      {"type": "drone", "curve": "pad", "curve_scale": 1.3, "notes": [[26, 1.0, 0.0], [38, 0.4, 1.0]], "level": 0.05},
+      {"type": "arp", "curve": "arp", "pattern": [0, 2, 1, 2, 3, 2, 1, 2]},
+      {"type": "bass", "curve": "bass"},
+      {
+        "type": "ticks",
+        "from": "timelapse+0.2",
+        "to": "capstone-0.1",
+        "ramp": ["timelapse", "capstone"],
+        "rate": [3, 15]
+      },
+      {"type": "hit", "at": "land+0.02"},
+      {"type": "shimmer", "from": "white", "to": "today+1", "notes": [86, 89, 93, 98]},
+      {"type": "riser", "from": "multiply+0.2", "to": "timelapse"}
+    ],
+    "master": {
+      "peak": 0.8,
+      "lowpass": 4200,
+      "highpass": 40,
+      "reverb": {"ir": "../voyager/voice/space_ir.wav", "wet": 0.45},
+      "fade_out": 2.5,
+      "loudness": {"I": -24, "TP": -5, "LRA": 9}
+    }
+  },
+  "overlay": {
+    "theme": {
+      "colors": {"ink": "#f7f2e6", "accent": "#ffcf5a", "dim": "rgba(247, 242, 230, .7)", "accent2": "#6fd3ff", "warm": "#ff8a3d"},
+      "fonts": [
+        {"family": "Inter", "weight": 400, "fontsource": "inter"},
+        {"family": "Inter", "weight": 600, "fontsource": "inter"},
+        {"family": "Inter", "weight": 800, "fontsource": "inter"}
+      ]
+    },
+    "components": [
+      {
+        "type": "hook",
+        "kicker": "THE GREAT PYRAMID · c. 2560 BC",
+        "title": "2.3 million blocks.<br>Follow one.",
+        "show": {"from": 0.12, "to": 2.9, "fade": 0.2}
+      },
+      {
+        "type": "shot_title",
+        "show": {"exclude": ["hook", "multiply", "white", "today"], "in": 0.35, "out": 0.25, "fade": 0.3},
+        "accent_chars": "·"
+      },
+      {
+        "type": "big_text",
+        "show": {"shots": ["multiply", "white", "today"], "in": 0.3, "out": {"*": 0.2, "today": 3.4}, "fade": 0.25}
+      },
+      {
+        "type": "inset",
+        "about": "stylised papyrus (not a copy of the real Merer papyrus), unrolls during the Nile shot",
+        "papyrus": {"seed": 7},
+        "show": {"shots": ["nile"], "in": 0.5, "out": 0.3, "fade": 0.3},
+        "reveal": {"dir": "rtl", "start": 0.5, "dur": 1.2}
+      },
+      {
+        "type": "counter",
+        "title": "BLOCKS PLACED",
+        "keys": [["multiply", 0], ["timelapse", 600000], ["capstone-0.3", 2300000]],
+        "format": "en-US",
+        "sub": {"template": "YEAR {v}", "from": [0, 2300000], "to": [0, 20], "round": "ceil", "clamp": [1, 20]},
+        "show": {"from": "multiply+0.3", "to": "white", "fade_in": 0.4, "fade_out": 0}
+      },
+      {
+        "type": "gauge",
+        "title": "PULL NEEDED",
+        "local": true,
+        "ease": "smooth",
+        "keys": [[1.6, 1.0], [3.2, 0.52]],
+        "scale": 100,
+        "states": [{"until": 2.4, "html": "DRY SAND · 100%"}, {"html": "<span>WET SAND</span> · ≈ {v}%"}],
+        "show": {"shots": ["wetsand"], "in": 0.4, "out": 0.3, "fade": 0.3}
+      },
+      {
+        "type": "ring",
+        "windows": {"C": [23.4, 26.0], "E": [38.2, 41.0], "F": [41.3, 51.0], "H": [60.2, 64.5], "I": [63.5, 71.0]},
+        "tracks": ["block", "spot"],
+        "labels": {"*": "OUR BLOCK", "today": "OUR BLOCK WAS HERE"},
+        "radius_scale": 1.9,
+        "radius": [34, 160],
+        "pulse": {"amp": 0.12, "rate": 6.0, "scale": 1.35},
+        "flip_x": 760,
+        "fade": 0.3
+      },
+      {
+        "type": "route",
+        "about": "Tura -> Nile -> harbour -> Giza; the dot moves at each change of place",
+        "viewBox": [300, 230],
+        "under": [
+          {
+            "tag": "path",
+            "d": "M 40 40 L 70 60",
+            "stroke": "#ffcf5a",
+            "stroke-width": "3",
+            "fill": "none",
+            "opacity": ".8"
+          }
+        ],
+        "path": "M 250 200 C 200 175, 150 160, 130 120 S 90 70, 70 60 L 40 40",
+        "path_style": {"stroke": "rgba(111,211,255,.85)", "stroke-width": "5"},
+        "over": [
+          {"tag": "polygon", "points": "28,48 40,26 52,48", "fill": "#ffcf5a"},
+          {"tag": "circle", "cx": "250", "cy": "200", "r": "6", "fill": "#f7f2e6"},
+          {"tag": "circle", "cx": "70", "cy": "60", "r": "5", "fill": "#f7f2e6"}
+        ],
+        "labels": [["TURA", 196, 226], ["NILE", 150, 150], ["HARBOUR", 78, 82], ["GIZA", 60, 22]],
+        "dot": {"r": "10", "fill": "#ff8a3d", "stroke": "#fff", "stroke-width": "2"},
+        "progress": {
+          "quarry": 0.0,
+          "nile": [0.08, 0.62],
+          "harbour": 0.7,
+          "land": 0.78,
+          "wetsand": 0.82,
+          "multiply": 0.86,
+          "timelapse": [0.88, 1.0],
+          "capstone": 1.0,
+          "white": 1.0
+        },
+        "show": {"exclude": ["white"], "in": 0.2, "out": 0.1, "fade": 0.25, "opacity": 0.95}
+      },
+      {"type": "captions", "show": {"exclude": ["hook"]}, "lead": 0.05, "tail": 0.3, "fade": 0.12},
+      {"type": "label", "show": {"in": 0.4, "out": 0.2, "fade": 0.4, "opacity": 0.9}},
+      {
+        "type": "end_card",
+        "title": "Would you have<br>made the crew? <span>↓</span>",
+        "sub": "Follow for more",
+        "show": {"shots": ["today"], "in": 4.6, "fade_in": 0.5, "fade_out": 0}
+      }
+    ]
+  }
+}

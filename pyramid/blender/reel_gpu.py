@@ -402,95 +402,103 @@ def handheld(influence):
         log(f"handheld skipped ({type(e).__name__}: {e})")
 
 
-# per segment: scatter area (x0, x1, y0, y1), haze box, dust sources, handheld influence
-EXTRAS = {
-    "A": dict(scatter=(-300, 500, -150, 650), dust=["hero_sledge"], hand=0.25),
-    "Q": dict(scatter=None, dust=["q_haul_sledge"], hand=0.15),
-    "B": dict(scatter=None),
+# ---------------------------------------------------------------- the project for worldkit.shot
+# One build order for every shot (worldkit.shot.run): setup -> shot -> after_shot -> sky -> camera -> after_camera
+# -> ground -> water -> detail -> scatter -> dust -> handheld -> GPU preset -> atmosphere. This file only says
+# what each shot has (CONFIG) and plugs the pyramid's own pieces into the hooks.
+FPS = 30
+SPANS = ST.SPANS
+SHOTS = ST.SEGS
+_SKY = {"A": "golden_hour", "Q": "morning", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
+        "H": "noon", "I": "dawn"}                       # F (timelapse) keeps its animated physical sky
+CONFIG = {
+    "A": dict(scatter=(-300, 500, -150, 650), dust=["hero_sledge"], handheld=0.25),
+    "Q": dict(dust=["q_haul_sledge"], handheld=0.15),
+    "B": dict(),
     "C": dict(scatter=(-200, 700, -200, 700)),
-    "D": dict(scatter=(-90, 50, -60, 80), dust=["wet_sledge"], hand=0.3,
-              avoid=(-16.0, 4.0, -2.5, 3.0)),
+    "D": dict(scatter=(-90, 50, -60, 80), dust=["wet_sledge"], handheld=0.3, avoid=(-16.0, 4.0, -2.5, 3.0)),
     "E": dict(scatter=(-250, 500, -200, 700), dust=["ourE_sledge"]),
     "F": dict(scatter=(-500, 500, -500, 700)),
     "G": dict(scatter=(-300, 700, -300, 800)),
     "H": dict(scatter=(-400, 400, -400, 400)),
     "I": dict(scatter=(-350, 350, -500, 350)),
 }
+for _k, _c in CONFIG.items():
+    _c.setdefault("sky", _SKY.get(_k))
+    _c["terrain"] = _k in TERRAIN_SEGS
+    _c["clip_start"] = 0.1 if _k in ("A", "D", "G", "Q") else 0.5
 
 
 def _avoid_box(x0, x1, y0, y1):
-    ob = _emitter("scatter_avoid", x0, x1, y0, y1)
-    return ob
+    return _emitter("scatter_avoid", x0, x1, y0, y1)
 
 
-# time of day per shot (the sun keeps each shot's azimuth; the elevation comes from the chosen sky photograph).
-# F (timelapse) keeps the animated physical sky.
-SKY_MOOD = {"A": "golden_hour", "Q": "morning", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
-            "H": "noon", "I": "dawn"}
-
-
-def build(quality, args):
-    seg = args[args.index("--seg") + 1] if "--seg" in args else "A"
-    ST.install(R)                                           # the new story's spans and shots replace v3's
+def setup(ctx):
+    seg = ctx.seg
+    ST.install(R)                                           # the story's spans and shots
     R.SEG = seg
-    log(f"segment {seg} ({quality}), textures {os.environ['PYRAMID_TEX_RES']}, displacement on")
+    log(f"segment {seg} ({ctx.quality}), textures {os.environ['PYRAMID_TEX_RES']}, displacement on")
     R.BODIES = P.body_variants(6, seed=11)
-    # everyone moves: the people.person poses become motion-captured agents (walk, carry, talk, row, cheer, haul...)
-    A.load_or_build()
+    A.load_or_build()                                       # everyone moves: poses become motion-captured agents
     a, b = R.SPANS[seg]
     A.install(frames=(R.F(a) - 10, R.F(b) + 10))
     W.install(R)                                            # detailed boats and workers' town
     D.install(R, W, seg)                                    # no boxes left: blocks, ramp, piles, sledges, camps, monuments
     log("agents + detailed boats/town/blocks installed")
-    keys, expo = ST.SEGS[seg]()
-    D.after_segment(seg)
-    if seg in SKY_MOOD:                                     # a photographed sky with real clouds lights the shot
-        try:
-            from worldkit import sky
-            info = sky.apply(bpy.context.scene, mood=SKY_MOOD[seg])
-            log(f"sky {info['asset']} (sun {info['sun_az']:.0f} deg az, {info['sun_el']:.0f} deg el)")
-        except Exception as e:
-            log(f"sky skipped ({type(e).__name__}: {e})")
-    R.setup_camera()
-    R.animate(keys, R.SPANS[seg], expo)
-    if seg in ("Q",):
-        sc_ = bpy.context.scene
-        sc_.camera.data.clip_start = 0.1
-    ST.after_camera(seg)                                    # focus on the mark, screen tracks for the overlay
-    sc = bpy.context.scene
-    log("shot built")
 
-    TERRAIN["on"] = seg in TERRAIN_SEGS
+
+def after_shot(ctx):
+    D.after_segment(ctx.seg)
+
+
+def after_camera(ctx):
+    ST.after_camera(ctx.seg)                                # focus on the mark, screen tracks for the overlay
+
+
+def ground(ctx):
+    TERRAIN["on"] = ctx.cfg["terrain"]
     if TERRAIN["on"]:
         dem_hq.install(valley_z, VALLEY, _dunes)
     upgrade_ground(terrain=TERRAIN["on"])
     if TERRAIN["on"]:
         lower_valley()
+
+
+def water(ctx):
     import water_hq                                         # living water: river surfaces, wakes, rowing boats
-    water_hq.install(seg)
+    water_hq.install(ctx.seg)
+
+
+def detail(ctx):
     add_bevels()
     hero_bodies()
-    ex = EXTRAS[seg]
-    if ex.get("scatter"):
-        avoid = _avoid_box(*ex["avoid"]) if ex.get("avoid") else None
-        add_scatter(ex["scatter"], avoid=avoid)
-    for name in ex.get("dust", []):
-        dust_behind(name)
-    if ex.get("hand"):
-        handheld(ex["hand"])
 
-    # Cycles on the GPU; keep each shot's own colour look and exposure
-    look, exposure = sc.view_settings.look, sc.view_settings.exposure
-    finish.render_preset(sc, quality, motion_blur=True, displacement=True)
-    sc.view_settings.look, sc.view_settings.exposure = look, exposure
+
+def scatter(ctx):
+    avoid = _avoid_box(*ctx.cfg["avoid"]) if ctx.cfg.get("avoid") else None
+    add_scatter(ctx.cfg["scatter"], avoid=avoid)
+
+
+def dust(ctx, name):
+    dust_behind(name)
+
+
+def preset(ctx):
     # bound the tessellation (an unbounded run hit 11 GB on the summit shot): ~6 cm on an 8 m terrain cell,
     # coarse outside the view, a bit coarser for previews
+    sc = ctx.scene
     c = sc.cycles
     c.max_subdivisions = 7
     c.offscreen_dicing_scale = 30.0
-    c.dicing_rate = 3.0 if quality == "gpu_preview" else 1.5
+    c.dicing_rate = 3.0 if ctx.quality == "gpu_preview" else 1.5
     sc.render.film_transparent = False
+
+
+def atmosphere(ctx):
     import atmos_hq                                         # aerial perspective, sun shafts, mist, heat shimmer
-    atmos_hq.install(seg, quality)
-    log(f"ready: frames {sc.frame_start}-{sc.frame_end}")
-    return sc
+    atmos_hq.install(ctx.seg, ctx.quality)
+
+
+def build(quality, args):
+    from worldkit import shot
+    return shot.run(sys.modules[__name__], quality, args)

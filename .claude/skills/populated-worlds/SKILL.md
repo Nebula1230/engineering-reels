@@ -5,6 +5,8 @@ description: Build rich, lived-in Blender worlds headless — crowds of distinct
 
 # Populated worlds (tools/worldkit)
 
+> **Toolkit rule:** read the `reel-toolkit` skill first. Every new feature goes into the blender-worldkit engine (or a setting kit) as generic, reusable code; the reel keeps only its content.
+
 Headless (`blender -b --python`) building blocks, all free/open assets, verified on Blender 4.5.17:
 
 | Module | What it gives | Backed by |

@@ -102,5 +102,49 @@
    ],
    "frames": "1905-2159"
   }
- ]
+ ],
+ "bundle": {
+  "root": "../..",
+  "prefix": "pyramid",
+  "out": "pyramid/out_build/pyramid_gpu_bundle.tar.gz",
+  "files": [
+   "pyramid/blender/build_reel_v2.py",
+   "pyramid/blender/build_still.py",
+   "pyramid/blender/kit.py",
+   "pyramid/blender/people.py",
+   "pyramid/blender/mixamo.py",
+   "pyramid/blender/reel_gpu.py",
+   "pyramid/blender/agents.py",
+   "pyramid/blender/world_hq.py",
+   "pyramid/blender/detail_hq.py",
+   "pyramid/blender/story_gpu.py",
+   "pyramid/blender/atmos_hq.py",
+   "pyramid/blender/dem_hq.py",
+   "pyramid/blender/water_hq.py",
+   "pyramid/geometry.py",
+   "pyramid/gpu/job.json",
+   "pyramid/gpu/README.md",
+   "pyramid/gpu/cache/agents_v5.blend"
+  ],
+  "dirs": [
+   "pyramid/assets/polyhaven",
+   "pyramid/assets/dem",
+   "pyramid/assets/gen3d_photos"
+  ],
+  "map": {
+   "assets/mocap/cmu/*.bvh": "pyramid/assets/cmu/"
+  },
+  "licensed": {
+   "pyramid/assets/sketchfab": [
+    "cc0"
+   ]
+  },
+  "private": [
+   "assets/external/mixamo/*.fbx -> pyramid/assets/mixamo/"
+  ],
+  "exclude": [
+   "*/__pycache__/*",
+   "*.blend1"
+  ]
+ }
 }

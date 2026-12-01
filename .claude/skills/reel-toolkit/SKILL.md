@@ -1,0 +1,100 @@
+---
+name: reel-toolkit
+description: The rule and the map for building reels with blender-worldkit: every new development is generic (engine module, setting kit, or thin project glue), never pyramid-only. Use for ANY reel work in engineering-reels or blender-worldkit — starting a video, adding a feature, fixing a shot, post-production — and before writing any new Blender/post code.
+---
+
+# Reel toolkit: build it once, reuse it everywhere
+
+The user's rule (2026-12-01): **every development must be generic and reusable for future videos**. A feature made for one reel goes into the engine (or a setting kit) with parameters. The reel keeps only its content: shots, layout, per-shot settings.
+
+- Engine: `~/Documents/blender-worldkit-gpu` (branch `gpu-engine`, public GPL repo → github.com/Nebula1230/blender-worldkit).
+- Reels: `~/Documents/engineering-reels/<video>/` (private: Mixamo files, CC BY models).
+- The vision (what any video should reach, the studio rubric /10, the roadmap): `~/Documents/blender-worldkit-gpu/docs/VISION.md`. Read it before planning a new video or capability, and score finished videos with its rubric.
+- Reference implementation: `engineering-reels/pyramid` (GPU edition: `blender/reel_gpu.py` + `blender/story_gpu.py`).
+
+## 1. Where new code goes (decide before writing)
+| The code is about... | It goes in | Example |
+|---|---|---|
+| a technique any video could use (camera, water, light, crowds, grading, overlay...) | engine module `worldkit/<topic>.py` or `post/` | `worldkit.water.wake()`, `worldkit.hero` |
+| a historical period / place / setting | a **kit**: `worldkit/kits/<setting>/` (e.g. `egypt_ok`) | Old Kingdom boat, kilts, cut stone, crew marks |
+| this video's content | the project: shot functions, `CONFIG`, layout, `reel.json` | the Giza site layout, the 10 pyramid shots |
+
+Tests to apply:
+- **Project name test:** if a function would need the project's name in it, it isn't generic yet. Pass it in as a parameter, a callback or data.
+- **Constants:** hard-coded constants (positions, shot ids, colours) become arguments with sensible defaults.
+- **Tables:** per-shot tables live in the project's `CONFIG` / `reel.json`, never inside an engine module.
+- **Glue files:** project glue like `atmos_hq.py`, `water_hq.py` and `dem_hq.py` stays thin. It holds a table plus calls to the engine.
+
+## 2. Engine conventions (every module)
+- **Self-documenting:** the module docstring shows a 3–6 line usage example, and the module gets a section in `docs/modules.md`. Run headless in Blender 4.5.
+- **GPU-friendly:** no per-frame CPU work at render time (no unbaked simulations, no modifiers re-tessellating big meshes). Bake once at build time, or use shaders, instances or the compositor. `render.py` runs `gpu.freeze_for_gpu` on `gpu_*` builds.
+- **Deterministic:** seeded `random.Random(seed)` only, so scene fingerprints stay stable.
+- **Degrades gracefully:** optional pieces (downloads, addons, assets) log "skipped" instead of crashing the build.
+- **Licences:** CC0 / public domain by default (`WORLDKIT_ALLOW_LICENSES`). AI-generated 3D is opt-in (`WORLDKIT_ALLOW_AI`) and labelled in `OUT/CREDITS.md`. Never ship Mixamo or keys in the engine repo.
+- **Plug-ins over forks:** a costume, a texture loader or a prop list is a callable or data passed in (`kits.egypt_ok.configure(...)`, `agents.load_or_build(costume=...)`).
+
+## 3. The map (what exists; check here before writing anything new)
+| Need | Module | Entry points |
+|---|---|---|
+| shot build order | `worldkit.shot` | `run(project, quality, args)`; project has `FPS, SPANS, SHOTS, CONFIG` and hooks `setup, after_shot, camera, after_camera, ground, water, detail, scatter, dust, preset, atmosphere` |
+| camera | `worldkit.camera` | `rig`, `key(t, cam, tgt, lens)`, `animate(keys, span)` (PCHIP), `focus_on`, `check` (clearance/speed), shared paths for in-camera wipes |
+| follow one object | `worldkit.hero`, `worldkit.decal`, `worldkit.track` | `Hero().make/swap/point/finish`; `decal.image(strokes)`, `decal.material(reveal=)`, `decal.on_face`; tracks → `OUT/tracks.json` (overlay ring) |
+| sky and light | `worldkit.sky` | `apply(scene, mood=...)`: photographed HDRI, sun matched |
+| atmosphere | `worldkit.atmosphere`, `worldkit.volumes` | `atmosphere.apply(scene, preset, regions, camera_far)`: aerial perspective, shafts, mist, shimmer |
+| ground | `worldkit.terrain` | `Terrain` landforms (quarry, outcrops, wadi, dunes, mounds), `blend_material`, `DEM` (SRTM, any place on Earth) |
+| water | `worldkit.water` | `river(...)`, `wake(boat)`, `bank_strip` |
+| vegetation | `worldkit.biome` | palms, trees, papyrus, crops, `grove`, `cover` (arid defaults; pass your own kinds) |
+| placement | `worldkit.instancing`, `worldkit.camps`, `worldkit.scatter`, `worldkit.fauna` | `instancer(_cells)`, `camps.clutter/features`, OpenScatter layers, `fauna.flock` |
+| people | `worldkit.agents`, `worldkit.mocap`, `worldkit.people` | library of bodies × roles cached in a .blend, `person(role, ...)`, costume plug-in; CMU clips, `layer/aim/trim`, baked skirt sway |
+| assets | `worldkit.polyhaven`, `worldkit.assets`, `worldkit.museum`, `worldkit.gen3d` | Poly Haven, Sketchfab (licence filter), CC0 museum photos, TRELLIS image-to-3D on the GPU |
+| render | `worldkit.finish`, `worldkit.gpu`, `worldkit.render`, `scripts/job.py`, `scripts/render_scene.sh` | presets `gpu_preview/fast/final/max`, `--jobs auto`, `--every 2`, next shot built while one renders |
+| regression | `worldkit.fingerprint` | `WORLDKIT_FINGERPRINT=1` build → `OUT/fingerprint.json`; `python3 -m worldkit.fingerprint OLD NEW` |
+| post | `post/reelpost.py`, `post/reelcut.py`, `post/overlay/`, `post/music.py`, `post/pipeline.py` | grade + shot matching + RIFE; timeline, voice (Kokoro), edit, final; overlay components from `reel.json`; synthesised score; one command after the GPU |
+| shipping | `scripts/make_bundle.py` | the `bundle` section of `job.json` (licence filter, private files) |
+| settings | `worldkit/kits/egypt_ok` | stone, sledge, boat, props, houses, costume, `marks.crew_mark()` |
+
+## 3b. AI-generated 3D models: an asset source to use
+The user wants AI 3D models used both to **improve results** (detail where procedural or scanned assets fall short) and to **generate interesting things** (unique hero objects, artefacts, creatures, machines, set pieces). They are a normal, first-class asset source.
+
+**Pipeline (engine):**
+1. `python3 -m worldkit.museum "<object>" --source cleveland|chicago --out photos/` downloads CC0 reference photos of real objects, with a sidecar `.json`. Any own image (photo, concept sketch) works too.
+2. `bash scripts/gen3d.sh photos/ models/` turns each image into a textured `model.glb` with open-source **TRELLIS (MIT)** on the GPU machine. Run `scripts/gen3d_setup.sh` once there.
+3. `worldkit.gen3d.model(name, height=..., max_polys=...)` imports a model into a scene. It is opt-in per project with `WORLDKIT_ALLOW_AI=1`, and models are read from `$WORLDKIT_GEN3D`.
+
+**When to use it:**
+- Hero props seen up close.
+- Things that are rare or impossible to find as CC0 models (a specific artefact, a historical tool, an invented machine).
+- Variety in crowds of props: several AI variants of a jar or a basket.
+
+**Rules:**
+- Prefer CC0 / own images as inputs. Never use copyrighted designs or recognisable branded or real-person likenesses.
+- Every AI model is listed under "AI-reconstructed" in `OUT/CREDITS.md`, with its source image. Mention it in the honesty label when it is central to a shot.
+- Check it as for any asset: correct era, correct scale (`height=`), polygon budget (`max_polys`), no cartoon look. Decimate and instance it like other props.
+- AI imagery or video (2D generation, AI video passes) is a separate decision: ask the user first.
+- The Tripo API key exists, but its credits are paid (0 left): use local TRELLIS. Hunyuan3D is excluded (its licence bars the EU).
+- Keep it generic: new AI-asset helpers go into `worldkit.gen3d` / `worldkit.museum` (e.g. batch prompts, variant sets, auto-scaling by category), not into a project.
+
+## 4. Starting a new video
+1. `python3 ~/Documents/blender-worldkit-gpu/scripts/new_video.py <name> --template reel --shots N --seconds S --dir ~/Documents/engineering-reels`. This creates `SCENARIO.md`, `scene.py` (a `worldkit.shot` project), `job.json` (with a bundle section), `reel.json` and `README.md`.
+2. Write `SCENARIO.md` first, with the science-documentary-scenario skill; the user approves it before any shot code.
+3. Fill `scene.py`:
+   - one function per shot, returning camera keys
+   - the `CONFIG` table per shot
+   - kits for the setting
+   - a new kit if the setting is new, built generically
+4. Follow the art-direction skills (space-art-direction, populated-worlds, real-sky, the camera-move skills).
+
+## 5. Checking work (the laptop never renders and never uses a GPU)
+- **Builds only:** headless CPU scene builds, never two Blender processes at once:
+  ```
+  flock ~/.cache/worldkit-blender.lock systemd-run --user --scope -q -p MemoryMax=9G -E WORLDKIT_ALLOW_CPU=1 <blender> -b --python-exit-code 1 --python <engine>/worldkit/render.py -- build scene.py <out> gpu_preview --seg A
+  ```
+- **Numbers first:** object counts, the camera `check()`, the hero `finish()` safe-frame counts, frame-change time.
+- **Regressions:** any engine change must leave existing projects' fingerprints identical, or the difference must be explained. The pyramid baseline is in `pyramid/gpu/baseline/<seg>.json`.
+- **Visual checks:** the GPU preview the user runs (`job.py --preview`) is the visual check.
+
+## 6. Finishing a change (checklist)
+- [ ] Generic: no project names in engine/kit code; new knobs documented.
+- [ ] `docs/modules.md` (and `docs/pipeline.md` for flow changes) updated.
+- [ ] Existing projects still build with identical fingerprints, and `new_video.py --template reel` still builds.
+- [ ] Commit to both repos, with no AI co-author trailer, and push. Rebuild the bundle for the user.

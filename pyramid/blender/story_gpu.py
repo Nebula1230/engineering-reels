@@ -19,13 +19,14 @@ import random
 
 import bmesh
 import bpy
-import numpy as np
 from mathutils import Matrix, Vector
 
 import build_still as S
 import detail_hq as D
 import geometry as G
 import people as P
+from worldkit import hero
+from worldkit.kits.egypt_ok import marks
 
 R = None                                   # build_reel_v2, set by install()
 FPS = 30
@@ -63,201 +64,9 @@ def agent(k, loc, facing, seed=0, parent=None, fallbacks=("talkA",)):
     return A.person(kind(k, *fallbacks), tuple(loc), facing, seed=seed, parent=parent)
 
 
-# ================================================================== the crew mark (procedural, packed)
-def _strokes():
-    """Brush strokes in paint order: gang name signs, Khufu's cartouche (sieve, chick, viper, chick), a levelling
-    line with ticks. Image pixels, 1024 x 512, y down."""
-    S_ = []
-
-    def line(pts, w=11.0):
-        S_.append(([(float(x), float(y)) for x, y in pts], w))
-
-    def arc(cx, cy, rx, ry, a0=0.0, a1=2 * math.pi, n=36, w=11.0):
-        line([(cx + rx * math.cos(a0 + (a1 - a0) * i / n), cy + ry * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)], w)
-
-    # the gang name, stylised hieratic (left)
-    line([(112, 112), (116, 250), (110, 402)], 13)
-    arc(186, 168, 34, 36, 0.15 * math.pi, 1.85 * math.pi, w=11)
-    for y in (252, 292, 332):
-        line([(166, y), (248, y - 4)], 10)
-    arc(300, 352, 50, 40, 0.0, math.pi, w=12)
-    line([(332, 118), (362, 196), (334, 276)], 11)
-    # the cartouche
-    x0, x1, y0, y1, r = 420.0, 990.0, 95.0, 415.0, 120.0
-    pts = []
-    for cx, cy, a0 in ((x1 - r, y0 + r, -0.5 * math.pi), (x1 - r, y1 - r, 0.0), (x0 + r, y1 - r, 0.5 * math.pi), (x0 + r, y0 + r, math.pi)):
-        pts += [(cx + r * math.cos(a0 + 0.5 * math.pi * i / 10), cy + r * math.sin(a0 + 0.5 * math.pi * i / 10)) for i in range(11)]
-    pts.append(pts[0])
-    line(pts, 13)
-    line([(1008, 108), (1006, 402)], 15)                     # the tie at the end of the cartouche
-    # Kh: the sieve
-    arc(505, 255, 56, 56, w=11)
-    for y in (228, 255, 282):
-        line([(462, y), (548, y)], 8)
-
-    def chick(cx, cy):
-        arc(cx, cy, 44, 34, 0.9 * math.pi, 2.35 * math.pi, w=10)
-        arc(cx + 38, cy - 50, 15, 15, w=9)
-        line([(cx + 52, cy - 52), (cx + 70, cy - 46)], 7)
-        line([(cx - 8, cy + 32), (cx - 14, cy + 86)], 8)
-        line([(cx + 18, cy + 32), (cx + 24, cy + 86)], 8)
-        line([(cx - 44, cy - 6), (cx - 66, cy + 22)], 8)
-    chick(636, 282)
-    line([(718 + i * 5.5, 300 - 10 * math.sin(i * 0.55)) for i in range(26)], 11)    # f: the horned viper
-    line([(732, 290), (725, 262)], 7)
-    line([(746, 288), (751, 262)], 7)
-    chick(906, 282)
-    # the masons' levelling line with ticks (bottom)
-    line([(30, 476), (1000, 468)], 9)
-    for x in range(80, 1000, 130):
-        line([(x, 452), (x + 2, 492)], 7)
-    return S_
-
-
-def mark_image(name="crew_mark", W=1024, H=512, seed=4):
-    """R = paint coverage (dry brush, streaks), G = when each pixel is painted (0..1, stroke order), packed."""
-    img = bpy.data.images.get(name)
-    if img is not None:
-        return img
-    rng = np.random.default_rng(seed)
-    cov = np.zeros((H, W), np.float32)
-    order = np.ones((H, W), np.float32)
-    low = rng.random((H // 16 + 2, W // 16 + 2)).astype(np.float32)
-    blot = np.kron(low, np.ones((16, 16), np.float32))[:H, :W]
-    streak = np.repeat(rng.random((H, W // 6 + 1)).astype(np.float32), 6, axis=1)[:, :W]
-    k = np.ones(9, np.float32) / 9
-    streak = np.apply_along_axis(lambda r: np.convolve(r, k, "same"), 1, streak)
-    strokes = _strokes()
-    n = len(strokes)
-    for si, (pts, w) in enumerate(strokes):
-        lens = [math.dist(a, b) for a, b in zip(pts[:-1], pts[1:])]
-        total = sum(lens) or 1.0
-        acc = 0.0
-        for (a, b), L in zip(zip(pts[:-1], pts[1:]), lens):
-            pad = w * 1.6 + 3
-            xa, xb = int(max(0, min(a[0], b[0]) - pad)), int(min(W, max(a[0], b[0]) + pad + 1))
-            ya, yb = int(max(0, min(a[1], b[1]) - pad)), int(min(H, max(a[1], b[1]) + pad + 1))
-            if xb <= xa or yb <= ya:
-                acc += L
-                continue
-            yy, xx = np.mgrid[ya:yb, xa:xb].astype(np.float32)
-            dx, dy = b[0] - a[0], b[1] - a[1]
-            l2 = dx * dx + dy * dy or 1e-6
-            t = np.clip(((xx - a[0]) * dx + (yy - a[1]) * dy) / l2, 0.0, 1.0)
-            d = np.hypot(xx - (a[0] + t * dx), yy - (a[1] + t * dy))
-            wj = w * (0.85 + 0.3 * blot[ya:yb, xa:xb])
-            alpha = np.clip((wj - d) / 2.0, 0.0, 1.0)
-            alpha *= 0.55 + 0.45 * np.clip(streak[ya:yb, xa:xb] * 1.3, 0, 1)          # dry brush
-            when = (si + (acc + t * L) / total) / n
-            sub = cov[ya:yb, xa:xb]
-            painted = alpha > 0.02
-            o = order[ya:yb, xa:xb]
-            o[painted] = np.minimum(o[painted], when[painted])
-            np.maximum(sub, alpha, out=sub)
-            acc += L
-    rgba = np.zeros((H, W, 4), np.float32)
-    rgba[..., 0] = cov
-    rgba[..., 1] = order
-    rgba[..., 3] = 1.0
-    img = bpy.data.images.new(name, W, H, alpha=True, float_buffer=False)
-    img.colorspace_settings.name = "Non-Color"
-    img.pixels.foreach_set(np.flipud(rgba).ravel())
-    img.pack()
-    log(f"crew mark: {n} strokes, {float((cov > 0.3).mean()) * 100:.1f}% painted")
-    return img
-
-
-def mark_material(reveal=None):
-    """Red ochre paint, dry-brushed on the stone (alpha), revealed stroke by stroke when `reveal` = (t0, t1)."""
-    name = "crew_mark_paint" + ("_anim" if reveal else "")
-    m = bpy.data.materials.get(name)
-    if m is not None:
-        return m
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    b = nt.nodes["Principled BSDF"]
-    uv = nt.nodes.new("ShaderNodeTexCoord")
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = mark_image()
-    tex.interpolation = "Linear"
-    nt.links.new(uv.outputs["UV"], tex.inputs["Vector"])
-    sep = nt.nodes.new("ShaderNodeSeparateColor")
-    nt.links.new(tex.outputs["Color"], sep.inputs["Color"])
-    rv = nt.nodes.new("ShaderNodeValue")
-    rv.name = rv.label = "reveal"
-    rv.outputs[0].default_value = 1.1
-    lt = nt.nodes.new("ShaderNodeMath")
-    lt.operation = "LESS_THAN"
-    nt.links.new(sep.outputs["Green"], lt.inputs[0])
-    nt.links.new(rv.outputs[0], lt.inputs[1])
-    mul = nt.nodes.new("ShaderNodeMath")
-    mul.operation = "MULTIPLY"
-    nt.links.new(sep.outputs["Red"], mul.inputs[0])
-    nt.links.new(lt.outputs[0], mul.inputs[1])
-    a = nt.nodes.new("ShaderNodeMath")
-    a.operation = "MULTIPLY"
-    a.inputs[1].default_value = 0.93
-    nt.links.new(mul.outputs[0], a.inputs[0])
-    nt.links.new(a.outputs[0], b.inputs["Alpha"])
-    nz = nt.nodes.new("ShaderNodeTexNoise")                     # pigment unevenness
-    nz.inputs["Scale"].default_value = 60.0
-    nz.inputs["Detail"].default_value = 4.0
-    nt.links.new(uv.outputs["UV"], nz.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.30, 0.065, 0.03, 1)
-    ramp.color_ramp.elements[1].color = (0.52, 0.12, 0.05, 1)
-    nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.88
-    if reveal:
-        t0, t1 = reveal
-        rv.outputs[0].default_value = 0.0
-        rv.outputs[0].keyframe_insert("default_value", frame=F(t0))
-        rv.outputs[0].default_value = 1.02
-        rv.outputs[0].keyframe_insert("default_value", frame=F(t1))
-        for fc in nt.animation_data.action.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation = "LINEAR"
-    return m
-
-
-def _decal(name, size, face, reveal=None):
-    """A paint layer 3 mm off one face of a block (origin bottom centre, faces +-X / +-Y), UVs reading left to
-    right for a viewer in front of that face."""
-    L, Dp, H = size
-    span = Dp if face in ("+X", "-X") else L
-    w = min(span * 0.86, H * 0.84 * 2.0)
-    h = w / 2.0
-    zc = H * 0.52
-    off = 0.003
-    corners = []
-    for u, v in ((0, 0), (1, 0), (1, 1), (0, 1)):
-        s = (u - 0.5) * w
-        z = zc + (v - 0.5) * h
-        if face == "-Y":
-            p = (s, -Dp / 2 - off, z)
-        elif face == "+Y":
-            p = (-s, Dp / 2 + off, z)
-        elif face == "-X":
-            p = (-L / 2 - off, -s, z)
-        else:
-            p = (L / 2 + off, s, z)
-        corners.append((p, (u, v)))
-    me = bpy.data.meshes.new(name)
-    me.from_pydata([c[0] for c in corners], [], [(0, 1, 2, 3)])
-    uvl = me.uv_layers.new(name="UVMap")
-    for li, loop in enumerate(me.loops):
-        uvl.data[li].uv = corners[loop.vertex_index][1]
-    me.materials.append(mark_material(reveal))
-    ob = bpy.data.objects.new(name, me)
-    ob.visible_shadow = False
-    ob["detailed"] = 1
-    return ob
-
-
-def hero_block(name="hero_block", size=BLOCK, face="-Y", reveal=None, seed=2560):
-    """Our block: fine white Tura limestone, few chips, the crew mark on `face`."""
+# ================================================================== our block (worldkit.hero + worldkit.decal)
+def _stone(size, seed=2560, name="hero_block"):
+    """Builder for our block: fine white Tura limestone, few chips (origin bottom centre)."""
     L, Dp, H = size
     bm = D._block_bm(L, Dp, H, random.Random(seed), chips=(0, 1), chip=(0.03, 0.07))
     me = bpy.data.meshes.new(name)
@@ -265,41 +74,40 @@ def hero_block(name="hero_block", size=BLOCK, face="-Y", reveal=None, seed=2560)
     bm.free()
     me.materials.append(D.M_tura())
     ob = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(ob)
     ob["detailed"] = 1
-    ob["dims"] = size
-    dec = _decal(name + "_mark", size, face, reveal)
-    bpy.context.scene.collection.objects.link(dec)
-    dec.parent = ob
-    HERO.update(block=ob, mark=dec)
+    return ob
+
+
+def _mark(reveal=None):
+    """The crew mark (worldkit.kits.egypt_ok.marks): red ochre, revealed stroke by stroke when reveal = (t0, t1)."""
+    return dict(strokes=marks.crew_mark(), image_name="crew_mark", material_name="crew_mark_paint",
+                colour=marks.OCHRE, reveal=reveal)
+
+
+def _hero():
+    if "hero" not in HERO:
+        HERO["hero"] = hero.Hero("hero_block")
+    return HERO["hero"]
+
+
+def hero_block(name="hero_block", size=BLOCK, face="-Y", reveal=None, seed=2560):
+    """Our block with the crew mark on `face`."""
+    h = _hero()
+    ob = h.make(lambda sz: _stone(sz, seed, name), size, face=face, mark=_mark(reveal), name=name)
+    HERO.update(block=ob, mark=h.mark)
     return ob
 
 
 def face_toward(parent_matrix, world_dir):
-    """The block face (in the parent's frame) that looks most along `world_dir`."""
-    v = parent_matrix.to_3x3().inverted() @ Vector(world_dir)
-    if abs(v.x) > abs(v.y):
-        return "+X" if v.x > 0 else "-X"
-    return "+Y" if v.y > 0 else "-Y"
+    return hero.face_toward(parent_matrix, world_dir)
 
 
 def swap_cargo(old, face=None, toward=None, reveal=None):
-    """Replace a cargo/sledge block object (detail_hq.block_obj: origin bottom centre) by our block, same place."""
-    if isinstance(old, str):
-        old = bpy.data.objects.get(old)
-    if old is None:
-        log("swap_cargo: nothing to replace")
-        return None
-    bpy.context.view_layer.update()
-    size = tuple(old.dimensions) if old.type == "MESH" else BLOCK      # cut stone: dims ~ the block's bounds
-    if face is None:
-        face = face_toward(old.matrix_world, toward)
-    ob = hero_block(size=size, face=face, reveal=reveal)
-    ob.parent = old.parent
-    ob.matrix_parent_inverse = old.matrix_parent_inverse.copy()
-    ob.location = old.location.copy()
-    ob.rotation_euler = old.rotation_euler.copy()
-    bpy.data.objects.remove(old, do_unlink=True)
+    """Replace a cargo/sledge block (origin bottom centre) by our block: same place, parent and size."""
+    h = _hero()
+    ob = h.swap(old, lambda sz: _stone(sz), face=face, toward=toward, mark=_mark(reveal))
+    if ob is not None:
+        HERO.update(block=ob, mark=h.mark)
     return ob
 
 
@@ -880,23 +688,8 @@ def install(r):
 
 def after_camera(seg):
     """Depth of field on the mark, and the screen tracks of our block (OUT/tracks.json, read by the overlay)."""
-    sc = bpy.context.scene
-    cam = sc.camera
-    mk = HERO.get("mark")
-    if HERO.get("focus") == "mark" and mk is not None and cam is not None:
-        cam.data.dof.use_dof = True
-        cam.data.dof.focus_object = mk
-        cam.data.dof.aperture_fstop = HERO.get("fstop", 5.6)
-        log(f"{seg}: focus on the mark at f/{cam.data.dof.aperture_fstop}")
-    try:
-        from worldkit import track
-        if HERO.get("block") is not None:
-            track.add(sc, "block", HERO["block"], radius=HERO.get("track_radius"))
-            ok, n = track.check_in_frame(sc, "block")
-            log(f"{seg}: our block inside the safe frame on {ok}/{n} frames")
-        if HERO.get("point") is not None:
-            track.add(sc, "spot", tuple(HERO["point"]), radius=1.0)
-            ok, n = track.check_in_frame(sc, "spot")
-            log(f"{seg}: our block's place inside the safe frame on {ok}/{n} frames")
-    except Exception as e:
-        log(f"tracks skipped ({type(e).__name__}: {e})")
+    h = _hero()
+    if HERO.get("point") is not None:
+        h.point(tuple(HERO["point"]), radius=1.0)
+    h.finish(bpy.context.scene, focus=HERO.get("focus") == "mark" and h.mark is not None,
+             fstop=HERO.get("fstop", 5.6), radius=HERO.get("track_radius"))
