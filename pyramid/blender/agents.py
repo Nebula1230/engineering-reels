@@ -27,7 +27,7 @@ import mixamo as MX
 import people as P
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v3"
+VERSION = "v4"
 CACHE = os.environ.get("PYRAMID_AGENT_CACHE") or os.path.join(os.path.dirname(HERE), "gpu", "cache")
 CMU_DIR = os.environ.get("PYRAMID_CMU") or next(
     (p for p in (os.path.join(os.path.dirname(HERE), "assets", "cmu"),
@@ -180,6 +180,12 @@ def dress(rig, body, i, cap=True):
         kd.insert(co, k)
     kd.balance()
     gname = {g.index: g.name for g in body.vertex_groups}
+    # measure the kilt on the hips and legs only: in the A-pose rest the hands hang at hip height and made
+    # the kilt flare out to them (a "tutu" on every cmu body, seen in the first GPU preview)
+    def _lower_body(v):
+        gs = [(g.weight, gname.get(g.group, "")) for g in v.groups]
+        return bool(gs) and _kilt_bone(max(gs)[1])
+    lower = [v.co.copy() for v in body.data.vertices if _lower_body(v)] or verts
     top, bottom = hips.z + 0.07, hips.z - 0.44
     rings, segs = 9, 36
     bm = bmesh.new()
@@ -187,7 +193,7 @@ def dress(rig, body, i, cap=True):
     for r in range(rings):
         t = r / (rings - 1)
         z = top + (bottom - top) * t
-        band = [co for co in verts if abs(co.z - z) < 0.035]
+        band = [co for co in lower if abs(co.z - z) < 0.035 and abs(co.x - hips.x) < 0.32]
         cx = sum(c.x for c in band) / len(band) if band else hips.x
         cy = sum(c.y for c in band) / len(band) if band else hips.y
         rx = max((abs(c.x - cx) for c in band), default=0.17) + 0.025 + 0.05 * t

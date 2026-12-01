@@ -56,12 +56,30 @@ def _rng(key):
 
 
 # ================================================================== materials
-def _mat(name, tex, tile, tint, mix, bright, rough_add=0.0, per_instance=False):
+def _mat(name, tex, tile, tint, mix, bright, rough_add=0.0, per_instance=False, sat=None):
     m = bpy.data.materials.get(name)
     if m is None:
         m = S.pbr(name, tex, tile, tint=tint, tint_mix=mix, bright=bright, rough_add=rough_add)
         if per_instance:
             _per_instance(m)
+        if sat is not None:
+            desaturate(m, sat)
+    return m
+
+
+def desaturate(m, sat):
+    """Giza limestone is buff/cream, not salmon: the scans + tint + the warm AgX look read pink (preview 1)."""
+    for n in m.node_tree.nodes:
+        if n.type == "HUE_SAT":
+            n.inputs["Saturation"].default_value = sat
+            return m
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Saturation"].default_value = sat
+    nt.links.new(src, hs.inputs["Color"])
+    nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
     return m
 
 
@@ -81,15 +99,15 @@ def _per_instance(m, lo=0.74, hi=1.14):
 
 
 def M_core():                     # Giza plateau limestone: tan, no joints in the scan (one block = one stone)
-    return _mat("core_inst", "sandstone_cracks", 2.2, (1.0, 0.84, 0.60), 0.5, 1.25, per_instance=True)
+    return _mat("core_inst", "sandstone_cracks", 2.2, (0.95, 0.88, 0.74), 0.65, 1.22, per_instance=True, sat=0.5)
 
 
 def M_tura():                     # fine white Tura limestone
-    return _mat("tura_inst", "rock_boulder_dry", 2.5, (1.0, 0.97, 0.90), 0.45, 1.5, rough_add=-0.1, per_instance=True)
+    return _mat("tura_inst", "rock_boulder_dry", 2.5, (1.0, 0.97, 0.90), 0.45, 1.5, rough_add=-0.1, per_instance=True, sat=0.6)
 
 
 def M_ruin():                     # weathered core blocks of today
-    return _mat("ruin_inst", "worn_rock_natural_01", 2.4, (1.0, 0.83, 0.60), 0.5, 1.3, per_instance=True)
+    return _mat("ruin_inst", "worn_rock_natural_01", 2.4, (0.96, 0.87, 0.72), 0.6, 1.3, per_instance=True, sat=0.6)
 
 
 def M_bark():
@@ -614,7 +632,7 @@ def build_ramp(height):
         for k in range(n):
             zt = (k + 1) * rise
             S.add_box(bm, *sorted((s * 7.5, s * 9.0)), yz(zt), yz(zt - rise) + 0.05, max(0.0, zt - rise - 0.5), zt)
-    st = S.mesh_obj("ramp_stairs", bm, _mat("stair_stone", "sandstone_cracks", 2.0, (1.0, 0.84, 0.6), 0.5, 1.15))
+    st = S.mesh_obj("ramp_stairs", bm, _mat("stair_stone", "sandstone_cracks", 2.0, (0.95, 0.88, 0.74), 0.65, 1.15, sat=0.5))
     st.parent = o
     # sleepers and posts (instanced)
     col, K = props()
@@ -727,8 +745,7 @@ def _obj(name, bm, mat, smooth=False):
 def _polyhaven_props():
     """Poly Haven models (CC0), each joined into one mesh at the origin, sitting on z = 0. Skipped offline."""
     wanted = {"basket": ["wicker_basket_01", "wicker_basket_02"],
-              "jar": ["ceramic_vase_01", "ceramic_vase_03", "ceramic_vase_04", "antique_ceramic_vase_01", "ceramic_pot",
-                      "planter_pot_clay"],
+              "jar": ["ceramic_vase_01", "ceramic_vase_03", "ceramic_vase_04", "antique_ceramic_vase_01"],
               "bowl": ["wooden_bowl_01", "wooden_bowl_02"],
               "tool": ["wooden_hammer_01"],
               "logpile": ["dead_tree_trunk"],
@@ -857,6 +874,32 @@ def props():
         o = _obj("shelter", bm, bark)
         o.data.materials.append(reed)
         items.append(("shelter", o))
+    rg = kit.mat_basic("reed_green", (0.20, 0.27, 0.08), 0.55, sss=0.15, sss_rgb=(0.5, 0.7, 0.2))
+    rd = kit.mat_basic("reed_dry", (0.46, 0.38, 0.20), 0.7)
+    for k in range(3):                                           # reed / papyrus clumps for the shores
+        bm = bmesh.new()
+        dry_faces = []
+        for b in range(rnd.randint(26, 40)):
+            a, r = rnd.uniform(0, 6.28), rnd.uniform(0, 0.4)
+            base = Vector((r * math.cos(a), r * math.sin(a), 0.0))
+            h = rnd.uniform(0.9, 2.3)
+            lean = Vector((math.cos(a), math.sin(a), 0.0)) * rnd.uniform(0.05, 0.45)
+            w = rnd.uniform(0.012, 0.028)
+            side = Vector((-math.sin(a), math.cos(a), 0.0)) * w
+            pts = [base + lean * (u * u) + Vector((0, 0, h * u)) for u in (0.0, 0.35, 0.7, 1.0)]
+            row = []
+            for i, p in enumerate(pts):
+                f = 1.0 - i / 3.0
+                row.append((bm.verts.new(p - side * f), bm.verts.new(p + side * f)))
+            for i in range(3):
+                fc = bm.faces.new((row[i][0], row[i][1], row[i + 1][1], row[i + 1][0]))
+                if b % 4 == 0:
+                    dry_faces.append(fc)
+        for fc in dry_faces:
+            fc.material_index = 1
+        o = _obj("reeds", bm, rg, True)
+        o.data.materials.append(rd)
+        items.append(("reed", o))
     for kind, objs in _polyhaven_props().items():
         for o in objs:
             items.append((kind, o))
@@ -881,12 +924,12 @@ def camp_points(area, n, rnd, z=0.0, mix=CAMP, avoid=None, keep=None):
     pts = []
     if not mix:
         return pts
-    centres = [(rnd.uniform(area[0], area[1]), rnd.uniform(area[2], area[3])) for _ in range(max(1, n // 6))]
+    centres = [(rnd.uniform(area[0], area[1]), rnd.uniform(area[2], area[3])) for _ in range(max(1, n // 10))]
     tries = 0
     while len(pts) < n and tries < n * 6:
         tries += 1
         cx, cy = rnd.choice(centres)
-        x, y = cx + rnd.gauss(0, 2.2), cy + rnd.gauss(0, 2.2)
+        x, y = cx + rnd.gauss(0, 1.6), cy + rnd.gauss(0, 1.6)
         if not (area[0] < x < area[1] and area[2] < y < area[3]):
             continue
         if avoid and avoid(x, y):
@@ -1083,7 +1126,7 @@ def quay(x0, x1, y0, y1, z0, z1, material):
         for k in range(6):
             zt = z1 - k * (z1 + 0.6) / 6
             S.add_box(bm, x1, x1 + 0.45 * (k + 1), yc - 1.6, yc + 1.6, -0.8, zt)
-    st = S.mesh_obj("quay_steps", bm, _mat("stair_stone", "sandstone_cracks", 2.0, (1.0, 0.84, 0.6), 0.5, 1.15))
+    st = S.mesh_obj("quay_steps", bm, _mat("stair_stone", "sandstone_cracks", 2.0, (0.95, 0.88, 0.74), 0.65, 1.15, sat=0.5))
     st.parent = core
     _, K = props()
     gear = []
@@ -1131,12 +1174,12 @@ def site(height, n_teams=6, ramp_teams=8, town_on=True, harbour_on=True, nile_on
     lane = lambda x, y: abs(x) < 34 and yb - 20 < y < yb + 60       # noqa: E731  queues + crews at the ramp foot
     pts = []
     pts += features((-75, 85, yb - 25, yb + 85), rnd, shelters=10, heaps=6, gypsum=3, jars_station=3, avoid=lane)
-    pts += camp_points((-75, 85, yb - 25, yb + 85), 140, rnd, avoid=lane)
+    pts += camp_points((-75, 85, yb - 25, yb + 85), 70, rnd, avoid=lane)
     base = G.HALF + 6                                              # along the foot of the pyramid
     pts += features((-base - 30, base + 30, -base - 30, -base - 4), rnd, shelters=5, heaps=8, gypsum=2, jars_station=2)
     pts += features((base + 4, base + 30, -base, base), rnd, shelters=4, heaps=6, jars_station=1)
-    pts += camp_points((-base - 30, base + 30, -base - 30, -base - 4), 80, rnd)
-    pts += camp_points((base + 4, base + 30, -base, base), 60, rnd)
+    pts += camp_points((-base - 30, base + 30, -base - 30, -base - 4), 40, rnd)
+    pts += camp_points((base + 4, base + 30, -base, base), 30, rnd)
     scatter_place(f"camp{seed}", VSETS["props"], pts)
     w = w_top - 1.2
     if chunks == 1 and w > 4:                                     # tools, jars and rope on the working platform
@@ -1190,8 +1233,8 @@ TOWN_PROPS = []
 def crow_wall(x0=95.0, x1=295.0, y=-172.0):
     """The Wall of the Crow (Heit el-Ghurab): ~200 m of huge limestone blocks, 10 m thick, 10 m high, with a
     roofed gateway (the real one is ~400 m south of Khufu; compressed here like the rest of the layout)."""
-    m = bpy.data.materials.get("crow_stone") or S.pbr("crow_stone", "large_sandstone_blocks", 4.5, tint=(1.0, 0.82, 0.58),
-                                                     tint_mix=0.55, bright=1.25)
+    m = bpy.data.materials.get("crow_stone") or desaturate(S.pbr("crow_stone", "large_sandstone_blocks", 4.5, tint=(0.95, 0.87, 0.72),
+                                                                  tint_mix=0.6, bright=1.25), 0.55)
     gx, gw, gh, H = (x0 + x1) / 2 + 20, 2.4, 7.0, 9.8
     bm = bmesh.new()
 
@@ -1371,8 +1414,253 @@ def khafre_cap():
 
 
 # ================================================================== per-shot extras
+def shores():
+    """Every water surface gets a dark wet mud bank and reed clumps along its edges (the canals and the
+    Nile read as flat blue rectangles in the first preview). Parented to the water, so they drop with it."""
+    waters = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.data.materials and o.data.materials[0]
+              and o.data.materials[0].name.startswith("nile")]
+    if not waters:
+        return
+    rects = []
+    for o in waters:
+        xs = [v.co.x for v in o.data.vertices]
+        ys = [v.co.y for v in o.data.vertices]
+        rects.append((o, min(xs), max(xs), min(ys), max(ys)))
+    inside = lambda x, y, pad=0.6: any(r[1] - pad < x < r[2] + pad and r[3] - pad < y < r[4] + pad for r in rects)  # noqa: E731
+    bank = desaturate(_mat("wet_bank", "sandy_gravel", 1.4, (0.36, 0.29, 0.21), 0.85, 0.75, rough_add=-0.35), 0.7)
+    col, K = props()
+    rnd = random.Random(99)
+    n_r = 0
+    for (o, x0, x1, y0, y1) in rects:
+        bm = bmesh.new()
+        pts = []
+        for (ax, ay, bx, by, nx, ny) in ((x0, y0, x1, y0, 0, -1), (x1, y0, x1, y1, 1, 0), (x1, y1, x0, y1, 0, 1), (x0, y1, x0, y0, -1, 0)):
+            L = math.hypot(bx - ax, by - ay)
+            n = max(1, int(L / 4.0))
+            for i in range(n):
+                u0, u1 = i / n, (i + 1) / n
+                cx, cy = ax + (bx - ax) * (u0 + u1) / 2 + nx * 1.5, ay + (by - ay) * (u0 + u1) / 2 + ny * 1.5
+                if inside(cx, cy, 0.0):
+                    continue
+                p0 = (ax + (bx - ax) * u0, ay + (by - ay) * u0)
+                p1 = (ax + (bx - ax) * u1, ay + (by - ay) * u1)
+                vs = [bm.verts.new((p0[0], p0[1], 0.17)), bm.verts.new((p1[0], p1[1], 0.17)),
+                      bm.verts.new((p1[0] + nx * rnd.uniform(2.5, 4.0), p1[1] + ny * rnd.uniform(2.5, 4.0), 0.17)),
+                      bm.verts.new((p0[0] + nx * rnd.uniform(2.5, 4.0), p0[1] + ny * rnd.uniform(2.5, 4.0), 0.17))]
+                bm.faces.new(vs)
+            t = 0.0
+            while t < L:                                         # reeds in patches along the edge
+                dens = 0.5 + 0.5 * noise.noise(Vector((t / 40.0, ax / 97.0, ay / 89.0)))
+                t += rnd.uniform(0.5, 1.4) / max(0.15, dens)
+                if dens < 0.32:
+                    continue
+                u = t / L
+                off = rnd.uniform(-0.6, 2.6)
+                x, y = ax + (bx - ax) * u + nx * off, ay + (by - ay) * u + ny * off
+                if off > 0.6 and inside(x, y):
+                    continue
+                s_ = rnd.uniform(0.7, 1.25)
+                pts.append((x, y, 0.1, 0, 0, rnd.uniform(0, 6.28), s_, s_, s_ * rnd.uniform(0.8, 1.2), rnd.choice(K["reed"])))
+        if bm.faces:
+            b = S.mesh_obj(o.name + "_bank", bm, bank)
+            b.parent = o
+            b["detailed"] = 1
+        else:
+            bm.free()
+        if pts:
+            instancer(o.name + "_reeds", col, pts, parent=o)
+            n_r += len(pts)
+    log(f"shores: {len(rects)} water surfaces, {n_r} reed clumps")
+
+
+def _fix_pour_stream():
+    """With agents installed the pourer's hand joint is not where the static pose put it: the stream became a
+    tall glass rod. Pin it to a jar held at chest height."""
+    st = bpy.data.objects.get("water")
+    if st is None or st.type != "CURVE":
+        return
+    st.scale = (1.0, 1.0, 0.95)
+    st.location.z = 0.0
+    _, K = props()
+    src = bpy.data.objects.get("props_%03d" % K["jar"][1]) if len(K["jar"]) > 1 else None
+    if src is not None:
+        jug = _link(bpy.data.objects.new("pour_jug", src.data))
+        jug["detailed"] = 1
+        jug.parent = st.parent
+        th = 2.2
+        mouth = Vector((0.45 * math.sin(th), 0.0, 0.45 * math.cos(th)))
+        top = st.location + Vector((0.0, 0.0, 0.95))
+        jug.location = top - mouth
+        jug.rotation_euler = (0.0, th, 0.0)
+    log("pour stream pinned to a jar")
+
+
+def _busy_background_D(rnd):
+    """Shot D looks north-north-east over empty desert: a pyramid under construction 450 m away, block piles,
+    camps and crews in between."""
+    R = _R["mod"]
+    slab = bpy.data.materials.get("core_stone") or S.pbr("core_stone", "large_sandstone_blocks", 10.0, tint=(1.0, 0.80, 0.55),
+                                                         tint_mix=0.6, bright=1.3)
+    courses_object("Pyramid_bg", _courses(70.0), slab, cx=150.0, cy=470.0, partial=True, seed=470)
+    block_piles(30, (-40, 90, 45, 170), seed=61)
+    pts = camp_points((-50, 90, 30, 170), 50, rnd)
+    pts += features((-50, 90, 30, 170), rnd, shelters=5, heaps=4, gypsum=2, jars_station=2)
+    scatter_place("d_far_camp", VSETS["props"], pts, cell=1000)
+    for i, (x, y) in enumerate(((20.0, 70.0), (-28.0, 105.0), (55.0, 125.0))):
+        R.crew(f"dbg{i}", (x, y, 0), (0.25, 1.0), n=rnd.randint(5, 7), seed=70 + i, step=False)
+    R.scatter_people((-40, 80, 30, 150), 30, ("walk", "carry_head", "stand", "walk"), seed=72)
+    log("shot D background: pyramid, piles, camps, crews")
+
+
+def sand_upgrade():
+    """Desert sand instead of a flat beige plane: wind ripples (~12 cm), mid-scale undulation, large tonal
+    patches (pale windblown sand / darker ochre), and gravel flats where the ripples stop. Shader only, so it
+    costs no geometry and works at every distance."""
+    m = bpy.data.materials.get("plateau")
+    if m is None or m.get("sand_hq"):
+        return
+    m["sand_hq"] = 1
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    bsdf = N["Principled BSDF"]
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    tc = N.new("ShaderNodeTexCoord")
+    co = tc.outputs["Object"]
+
+    def noise(scale, detail=3.0, rough=0.5):
+        n = N.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = rough
+        L.new(co, n.inputs["Vector"])
+        return n.outputs["Fac"]
+    tone = N.new("ShaderNodeValToRGB")                           # 30-80 m patches of paler and darker sand
+    tone.color_ramp.elements[0].position = 0.35
+    tone.color_ramp.elements[0].color = (0.80, 0.70, 0.56, 1)
+    tone.color_ramp.elements[1].position = 0.65
+    tone.color_ramp.elements[1].color = (1.05, 0.98, 0.86, 1)
+    L.new(noise(0.018, 4.0), tone.inputs["Fac"])
+    mul = N.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 0.85
+    L.new(src, mul.inputs[6])
+    L.new(tone.outputs["Color"], mul.inputs[7])
+    gm = N.new("ShaderNodeMapRange")                            # gravel flats (serir): greyer, no ripples
+    gm.inputs["From Min"].default_value = 0.56
+    gm.inputs["From Max"].default_value = 0.64
+    L.new(noise(0.05, 5.0, 0.6), gm.inputs["Value"])
+    grav = N.new("ShaderNodeMix")
+    grav.data_type = "RGBA"
+    L.new(_math(nt, "MULTIPLY", gm.outputs["Result"], 0.55), grav.inputs["Factor"])
+    L.new(mul.outputs[2], grav.inputs[6])
+    grav.inputs[7].default_value = (0.50, 0.45, 0.38, 1)
+    L.new(grav.outputs[2], bsdf.inputs["Base Color"])
+    wv = N.new("ShaderNodeTexWave")                             # wind ripples
+    wv.bands_direction = "X"
+    wv.inputs["Scale"].default_value = 4.5
+    wv.inputs["Distortion"].default_value = 9.0
+    wv.inputs["Detail"].default_value = 3.0
+    wv.inputs["Detail Scale"].default_value = 1.2
+    L.new(co, wv.inputs["Vector"])
+    rip = _math(nt, "MULTIPLY", wv.outputs["Fac"], _math(nt, "SUBTRACT", 1.0, gm.outputs["Result"]))
+    rip = _math(nt, "MULTIPLY", rip, _math(nt, "ADD", 0.35, noise(0.08, 2.0)))   # stronger in some patches
+    height = _math(nt, "ADD", _math(nt, "MULTIPLY", rip, 0.6), _math(nt, "MULTIPLY", noise(0.6, 4.0), 0.8))
+    bp = N.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.45
+    bp.inputs["Distance"].default_value = 0.03
+    L.new(height, bp.inputs["Height"])
+    old = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].links else None
+    if old is not None:
+        L.new(old, bp.inputs["Normal"])
+    L.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+    log("sand: ripples, tonal patches, gravel flats")
+
+
+def crew_dust(limit=14):
+    """A low dust plume behind every hauled sledge (only the hero crew had one)."""
+    from worldkit import volumes
+    n = 0
+    for o in sorted((o for o in bpy.context.scene.objects if o.type == "EMPTY" and o.name.endswith("_sledge")
+                     and not o.name.startswith(("hero", "wet"))), key=lambda o: o.name):
+        if n >= limit:
+            break
+        p = volumes.dust_plume(f"dust_{o.name}", (0.0, 0.0, 0.0), radius=1.8, height=1.0, density=0.12)
+        p.parent = o
+        p.location = (0.0, -1.8, 0.0)
+        n += 1
+    log(f"dust behind {n} more sledges")
+
+
+def birds(name, center, n, radius, h, seed, dark=True, span=1.3):
+    """Birds circling overhead (black kites over the site, egrets over the river): a body and two flapping
+    wings each, on looping keyframes. Motion blur turns the flaps into a blur, like a real camera."""
+    rnd = random.Random(seed)
+    m = kit.mat_basic("kite" if dark else "egret", (0.05, 0.04, 0.035) if dark else (0.85, 0.84, 0.8), 0.6)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.09)
+    bmesh.ops.scale(bm, vec=(1.0, 2.6, 0.8), verts=list(bm.verts))
+    body_me = bpy.data.meshes.new(name + "_body")
+    bm.to_mesh(body_me)
+    bm.free()
+    body_me.materials.append(m)
+    wing_me = {}
+    for s in (-1, 1):
+        bm = bmesh.new()
+        vs = [bm.verts.new(p) for p in ((0, 0.12, 0), (s * span / 2, 0.02, 0.02), (s * span / 2 * 0.8, -0.14, 0.0), (0, -0.12, 0))]
+        bm.faces.new(vs if s > 0 else vs[::-1])
+        me = bpy.data.meshes.new(f"{name}_wing{s}")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(m)
+        wing_me[s] = me
+    fps = bpy.context.scene.render.fps
+    for i in range(n):
+        piv = _link(bpy.data.objects.new(f"{name}_pivot{i}", None))
+        piv.location = (center[0] + rnd.uniform(-radius, radius) * 0.4, center[1] + rnd.uniform(-radius, radius) * 0.4, 0.0)
+        period = rnd.uniform(14, 28) * fps * (radius / 60.0) ** 0.5
+        a0, d = rnd.uniform(0, 6.28), rnd.choice((-1, 1))
+        piv.rotation_euler = (0, 0, a0)
+        piv.keyframe_insert("rotation_euler", index=2, frame=0)
+        piv.rotation_euler = (0, 0, a0 + d * 2 * math.pi)
+        piv.keyframe_insert("rotation_euler", index=2, frame=period)
+        for fc in piv.animation_data.action.fcurves:
+            fc.extrapolation = "LINEAR"
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+        body = _link(bpy.data.objects.new(f"{name}_b{i}", body_me))
+        body.parent = piv
+        r = rnd.uniform(radius * 0.4, radius)
+        body.location = (r, 0.0, h + rnd.uniform(-h * 0.35, h * 0.35))
+        body.rotation_euler = (rnd.uniform(-0.15, 0.15), -d * 0.35, 0.0 if d > 0 else math.pi)
+        flap = rnd.uniform(5.0, 8.0)
+        for s in (-1, 1):
+            w = _link(bpy.data.objects.new(f"{name}_w{i}{s}", wing_me[s]))
+            w.parent = body
+            gl = rnd.random() < 0.6                              # kites glide most of the time, then flap
+            for k, ang in enumerate((0.55, -0.45, 0.55) if not gl else (0.12, 0.05, 0.12)):
+                w.rotation_euler = (0.0, -s * ang, 0.0)
+                w.keyframe_insert("rotation_euler", index=1, frame=k * flap)
+            fc = w.animation_data.action.fcurves[0]
+            fc.modifiers.new("CYCLES")
+    log(f"birds: {n} {'kites' if dark else 'egrets'} over {center}")
+
+
+_R = {}
+
+
 def after_segment(seg):
     rnd = random.Random(ord(seg) * 11)
+    shores()
+    sand_upgrade()
+    if seg in ("A", "C", "E", "F", "G"):
+        crew_dust()
+    flocks = {"A": [((150, 220), 22, 90, 55), ((270, 60), 8, 40, 30)], "B": [((0, 10), 16, 70, 18, False)],
+              "C": [((420, 230), 18, 120, 45), ((900, 230), 14, 80, 20, False)], "D": [((30, 90), 14, 60, 35)],
+              "E": [((120, 300), 20, 110, 60)], "F": [((0, 150), 16, 160, 90)], "G": [((60, 40), 18, 70, 150)],
+              "H": [((300, 0), 14, 120, 60)], "I": [((150, 60), 6, 90, 50)]}
+    for k, f in enumerate(flocks.get(seg, [])):
+        birds(f"birds{k}", f[0], f[1], f[2], f[3], seed=k + ord(seg), dark=(f[4] if len(f) > 4 else True))
     if seg == "A":                                               # the opening close-up: a busy foreground
         c0 = Vector((260.0, 30.0))
         d = Vector((1.0, 0.45)).normalized()
@@ -1381,7 +1669,7 @@ def after_segment(seg):
         def corridor(x, y):
             v = Vector((x, y)) - c0
             return abs(v.dot(side)) < 3.8 and -30 < v.dot(d) < 16
-        pts = camp_points((c0.x - 40, c0.x + 30, c0.y - 30, c0.y + 35), 120, rnd, avoid=corridor)
+        pts = camp_points((c0.x - 40, c0.x + 30, c0.y - 30, c0.y + 35), 70, rnd, avoid=corridor)
         pts += features((c0.x - 40, c0.x + 30, c0.y - 30, c0.y + 35), rnd, shelters=3, heaps=3, jars_station=1, avoid=corridor)
         scatter_place("a_camp", VSETS["props"], pts)
     elif seg == "D":                                             # wet sand: water station, tools, shelter, spoil
@@ -1390,6 +1678,8 @@ def after_segment(seg):
         pts = camp_points((-30, 14, -12, 26), 110, rnd, avoid=path)
         pts += features((-30, 10, 4, 24), rnd, shelters=2, heaps=3, gypsum=1, jars_station=2, avoid=path)
         scatter_place("d_camp", VSETS["props"], pts, cell=1000)
+        _fix_pour_stream()
+        _busy_background_D(rnd)
     elif seg == "I":
         khafre_cap()
     if seg == "H":                                               # palms out of the monuments
@@ -1406,6 +1696,7 @@ def after_segment(seg):
 def install(R, W, seg):
     """Route build_reel_v2 / build_still / kit / world_hq builders to the detailed versions."""
     MODE["seg"], MODE["ruin"] = seg, seg == "I"
+    _R["mod"] = R
     if not _ORIG:
         _ORIG.update(box=R.box, block_piles=R.block_piles, pyramid_core=R.pyramid_core, white_pyramid=R.white_pyramid,
                      site=R.site, town=R.town, sledge=kit.sledge, stepped=S.stepped_pyramid, house=W._house)
