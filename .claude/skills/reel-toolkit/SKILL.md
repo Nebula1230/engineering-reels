@@ -25,6 +25,14 @@ Tests to apply:
 - **Tables:** per-shot tables live in the project's `CONFIG` / `reel.json`, never inside an engine module.
 - **Glue files:** project glue like `atmos_hq.py`, `water_hq.py` and `dem_hq.py` stays thin. It holds a table plus calls to the engine.
 
+## 1b. Results as the smallest reusable units (user rule, 2026-12-01)
+Everything a video generates, captures or polishes is saved in the asset library (`worldkit.library`, `<engine>/data/library`), **decomposed into the most unitary elements**, then composed by recipes:
+- **People:** body, head, hair, each garment, each prop, each motion (one action = one unit), each face performance, rig. `character/<name>` and `crowd_role/<name>` are recipes listing those units.
+- **Worlds:** each material, texture, prop, terrain piece, vegetation type, volume preset, sky, light rig and camera move is its own unit. `set/`, `world/` and `shot_template/` are recipes.
+- **Post:** sound effects, music layers, overlay components, grades and realism presets are units.
+
+Every unit records its source (prompt, image, capture, procedural code and params), its licence and licence class, its tags and its versions. `lib.add`, `lib.get`, `lib.search` and `lib.resolve`; `python3 -m worldkit.library search ...`. A later video reuses any single unit, or swaps one without regenerating the rest. Never store a result only inside a project folder or a monolithic .blend. Your own videos go through `scripts/capture.py` (`docs/capture.md`).
+
 ## 2. Engine conventions (every module)
 - **Self-documenting:** the module docstring shows a 3–6 line usage example, and the module gets a section in `docs/modules.md`. Run headless in Blender 4.5.
 - **GPU-friendly:** no per-frame CPU work at render time (no unbaked simulations, no modifiers re-tessellating big meshes). Bake once at build time, or use shaders, instances or the compositor. `render.py` runs `gpu.freeze_for_gpu` on `gpu_*` builds.
