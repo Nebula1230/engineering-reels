@@ -31,8 +31,8 @@ from worldkit.kits.egypt_ok import marks
 R = None                                   # build_reel_v2, set by install()
 FPS = 30
 SPANS = dict(A=(0.0, 4.0), Q=(4.0, 12.0), B=(12.0, 20.0), C=(20.0, 26.0), D=(26.0, 37.0), E=(37.0, 41.0),
-             F=(41.0, 51.0), G=(51.0, 55.3), H=(54.7, 64.5), I=(63.5, 72.0))
-ORDER = "AQBCDEFGHI"
+             F=(41.0, 51.0), G=(51.0, 55.3), H=(54.7, 64.5), I=(63.5, 69.0), J=(69.0, 72.0))
+ORDER = "AQBCDEFGHIJ"
 HERO = {}                                  # this shot: "block", "mark", "point", "fstop", "cut"
 BLOCK = (1.3, 1.0, 0.85)                   # the sledge load size (detail_hq.sledge): ropes fit it
 
@@ -167,6 +167,11 @@ def seg_A():
     keys = [R.k8(t0, back(t0) - aim * 3.4 + Vector((0, 0, 0.45)), back(t0) + aim * 20 + Vector((0, 0, 2.2)), 26),
             R.k8(2.0, back(2.0) - aim * 2.6 + Vector((0, 0, 0.35)), back(2.0) + aim * 14 + Vector((0, 0, 1.4)), 30),
             R.k8(t1, back(t1) - aim2 * 1.45 + Vector((0, 0, 0.12)), back(t1) + Vector((0, 0, 0.02)), 40)]
+    # an operated push-in: it eases onto the moving block (the sledge's speed, not a halt), passes the mark by 3 %
+    # and settles back in the last 0.5 s; the lens breathes as the focus racks in to the mark
+    from worldkit import camera as CAM
+    vel = (d.x * spd, d.y * spd, 0.0) * 2 + (0.0,)
+    keys = CAM.path(keys, ease={t1: vel}, settle=[(t1, 0.03, 0.5)], breathing=0.015)
     HERO.update(fstop=4.0, focus="mark")
     log(f"A: our block on the harbour road at {tuple(round(v, 1) for v in c0)}, heading {tuple(round(v, 2) for v in d)}")
     return keys, [(t0, 0.15)]
@@ -243,12 +248,28 @@ def _q_ramp():
     return ob
 
 
+def _q_galleries():
+    """Tura's fine limestone was mined in tunnels: gallery mouths cut into the pit's north face, pillars left
+    between them (dark recesses; the inside is never seen)."""
+    dark = bpy.data.materials.get("gallery_dark") or bpy.data.materials.new("gallery_dark")
+    dark.use_nodes = True
+    dark.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.012, 0.010, 0.008, 1)
+    dark.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
+    bm = bmesh.new()
+    for x0 in (-15.0, -9.0, -3.0, 3.0, 9.0):                 # 4 m openings, 2 m pillars
+        S.add_box(bm, x0, x0 + 4.0, 9.6, 22.0, Q_FLOOR - 0.05, Q_FLOOR + 2.7)
+    ob = S.mesh_obj("tura_galleries", bm, dark)
+    ob["detailed"] = 1
+    return ob
+
+
 def seg_Q():
     t0, t1 = SPANS["Q"]
     R.look(exposure=0.2)
     T, _ = _q_terrain()
     HERO["terrain"] = T
     _q_ramp()
+    _q_galleries()
     rnd = random.Random(1404)
     top = Q_FLOOR + BLOCK[2]
     # the floor: a grid of blocks cut free on four sides, channels between them (masons work in the channels)
@@ -334,6 +355,11 @@ def seg_Q():
             R.k8(7.5, (bx + 6.0, fy - 9.0, -5.0), (bx - 1.0, by + 2.0, Q_FLOOR + 0.8), 26),
             R.k8(9.6, (bx + 14.0, fy - 20.0, 5.0), (bx - 6.0, by + 2.0, -6.0), 24),
             R.k8(t1, (bx + 24.0, fy - 36.0, 26.0), (-300.0, 20.0, Q_PLAIN + 3.0), 26)]
+    # operated: starts from rest on the mark (A ends settled on it) and eases out of the close-up; the crane keeps
+    # moving into the cut to the river (a settle there would squeeze its last leg: 2x the speed); the lens
+    # breathes as the focus leaves the mark
+    from worldkit import camera as CAM
+    keys = CAM.path(keys, ease=["start"], breathing=0.015)
     log(f"Q: {n} cut blocks, {ms} masons, valley objects lowered: {moved}")
     return keys, [(t0, 0.2)]
 
@@ -488,13 +514,19 @@ def seg_E():
             continue
         R.crew(f"etm{k}", tuple(p), (dd.x, dd.y), n=rnd.randint(5, 8), seed=rnd.randrange(999), step=False)
     R.sky(140, 40, strength=0.18, key=7.0, colour=(1.0, 0.85, 0.65))
-    # one continuous pull back and up from our sledge: the camera accelerates away (speed ramp feel)
+    # one continuous pull back and up from our sledge, accelerating away (speed ramp feel), on the line pyramid ->
+    # block, swung 25 deg north: our block stays on the lower-left third with the teams around it, the ramp and
+    # the pyramid rise behind it on the diagonal (the overlay ring stays inside the safe frame)
+    from worldkit import camera as CAM
     tg = c0 + Vector((0, 0, 0.9))
-    off = side * 1.0
-    keys = [R.k8(t0, tuple(tg + off * 6.0 + d * 2.0 + Vector((0, 0, 1.6))), tuple(tg), 26),
-            R.k8(t0 + 1.2, tuple(tg + off * 24.0 - d * 10.0 + Vector((0, 0, 12.0))), tuple(tg + d * 6.0), 24),
-            R.k8(t0 + 2.4, tuple(tg + off * 70.0 - d * 60.0 + Vector((0, 0, 42.0))), tuple(tg.lerp(Vector((20, 260, 0)), 0.5)), 24),
-            R.k8(t1, tuple(tg + off * 150.0 - d * 170.0 + Vector((0, 0, 100.0))), (0.0, 230.0, 10.0), 24)]
+    away = Matrix.Rotation(math.radians(25), 3, "Z") @ Vector((c0.x, c0.y, 0.0)).normalized()
+    mid = Vector((0.0, 0.0, 40.0))                           # the pyramid's body: the aim drifts toward it
+    keys = [R.k8(t, tuple(tg + away * r + Vector((0, 0, z - tg.z))), tuple(tg.lerp(mid, w)), lens)
+            for t, r, z, w, lens in ((t0, 5.0, 1.8, 0.0, 26), (t0 + 1.2, 22.0, 11.0, 0.06, 24),
+                                     (t0 + 2.4, 80.0, 40.0, 0.22, 24), (t1, 210.0, 100.0, 0.4, 24))]
+    # the operator keeps our block in the safe zone (the designed move already does: no correction then)
+    keys = CAM.follow(HERO.get("block") or tuple(tg), (t0, t1), fps=FPS, eye=keys, screen=(0.5, 0.47),
+                      deadzone=(0.3, 0.25), stiffness=3.0)
     return keys, [(t0, 0.1)]
 
 
@@ -581,12 +613,21 @@ def seg_F():
     blk.keyframe_insert("location", frame=F(t1))
     blk.location = pts[0][1]
     blk.keyframe_insert("location", frame=F(t0))
-    # orbit from the east to the north-east: the ramp, its traffic and the south-east edge stay in view
+    # a spiral over the ramp traffic: from the north-north-east (the ramp, its sledges and the pyramid in one line)
+    # round the east to the south-east, where our block's place on the south face near the top is in view; the
+    # orbit's centre slides from the ramp to the pyramid, the aim leans toward our block, and the operator keeps
+    # it inside the safe frame (the overlay ring)
+    from worldkit import camera as CAM
+    mid = Vector((0.0, 0.0, 40.0))
     keys = []
-    for i in range(7):
-        t = t0 + (t1 - t0) * i / 6
-        a = math.radians(-35 + 60 * i / 6)
-        keys.append(R.k8(t, (330 * math.cos(a), 330 * math.sin(a), 128), (0, 20, 58), 26))
+    for i in range(9):
+        u = i / 8
+        t = t0 + (t1 - t0) * u
+        a = math.radians(60 - 100 * u)
+        r = 440 - 90 * u
+        eye = Vector((r * math.cos(a), 170.0 * (1 - u) + r * math.sin(a), 170 - 35 * u))
+        keys.append(R.k8(t, tuple(eye), tuple(mid.lerp(Vector(CAM.subject_at(blk, t, FPS)), 0.5 - 0.05 * u)), 26))
+    keys = CAM.follow(blk, (t0, t1), fps=FPS, eye=keys, screen=(0.5, 0.47), deadzone=(0.3, 0.25), stiffness=2.5)
     HERO["track_radius"] = 1.2
     return keys, [(t0, 0.1)]
 
@@ -615,15 +656,19 @@ def seg_G():
 # ================================================================== H + I: then and now (54.7-72 s, one camera)
 def hi_keys():
     """The white pyramid whole, then a push-in to our block's place (H), held through the wipe, then a pull back
-    over today's ruin (I). Both shots render slices of this one path."""
+    over today's ruin (I). Both shots render slices of this one path.
+    Operated: the push-in lands with a 1.2 % overshoot and settles in 0.3 s, and the hold eases into the pull
+    back (which keeps moving into the cut to J)."""
+    from worldkit import camera as CAM
     p = spot()
-    return [R.k8(54.7, (470, -150, 26), (0, 0, 62), 28),
+    keys = [R.k8(54.7, (470, -150, 26), (0, 0, 62), 28),
             R.k8(58.0, (300, -330, 40), (0, 0, 64), 28),
             R.k8(61.0, (42, -160, 108), (p.x, p.y, p.z - 2.5), 40),
             R.k8(64.0, (14, -68, 121), (p.x, p.y, p.z - 0.2), 60),
             R.k8(64.6, (13.8, -67.0, 121.1), (p.x, p.y, p.z - 0.2), 60),
             R.k8(68.0, (60, -170, 105), (0, -10, 110), 40),
             R.k8(72.0, (300, -420, 60), (0, 0, 60), 28)]
+    return CAM.path(keys, ease=[64.6], settle=[(64.0, 0.012, 0.3)])
 
 
 def seg_H():
@@ -672,7 +717,37 @@ def seg_I():
     return hi_keys(), [(t0, 0.15)]
 
 
-SEGS = dict(A=seg_A, Q=seg_Q, B=seg_B, C=seg_C, D=seg_D, E=seg_E, F=seg_F, G=seg_G, H=seg_H, I=seg_I)
+# ================================================================== J: where it is now (69-72 s)
+def seg_J():
+    """A medieval Cairo wall built partly of reused casing blocks (worldkit.kits.medieval_cairo); our block is one
+    of them, the crew mark worn to a faint trace. Illustrative: no single casing stone has been traced."""
+    from worldkit import decal, fauna
+    from worldkit.kits import medieval_cairo as MC
+    t0, t1 = SPANS["J"]
+    R.look(exposure=0.1)
+    R.ground()
+    MC.configure(pbr=lambda name, asset, tile, **kw: S.pbr(name, asset, tile, tint=kw.get("tint", (1, 1, 1)),
+                                                           tint_mix=kw.get("tint_mix", 0.0), bright=kw.get("bright", 1.0)))
+    root, blk = MC.wall("cairo_wall", length=14.0, height=7.0, origin=(-7.0, 0.0, 0.0), facing=0.0, seed=1356,
+                        hero_at=(0.56, 0.36), arch=dict(at=0.2, width=2.4, height=3.8))
+    MC.wall("cairo_wall_side", length=10.0, height=6.0, origin=(7.0, 0.0, 0.0), facing=math.radians(-70), seed=7)
+    img = decal.image("crew_mark", marks.crew_mark())
+    m = decal.material("crew_mark_paint", img, colour=marks.OCHRE, opacity=0.6, wear=0.62)
+    L, _, Hh = blk["dims"]
+    dec = decal.on_face(blk, "-Y", (L, 0.12, Hh), m, name="cairo_mark", fill=0.8)
+    h = _hero()
+    h.obj, h.mark = blk, dec
+    HERO.update(block=blk, mark=dec, focus="mark", fstop=5.6)
+    fauna.flock("pigeons", (0.0, -6.0), n=7, radius=9, h=9, seed=3, dark=False, span=0.7)
+    R.sky(120, 30, strength=0.18, key=6.5, colour=(1.0, 0.86, 0.70), mist=(40, 900, 0.25, (0.92, 0.86, 0.78)))
+    bpy.context.view_layer.update()
+    c = blk.matrix_world @ Vector((0.0, -0.06, Hh / 2))
+    keys = [R.k8(t0, (c.x + 1.3, c.y - 5.8, c.z + 0.9), (c.x, c.y, c.z), 35),
+            R.k8(t1, (c.x + 0.45, c.y - 2.6, c.z + 0.35), (c.x, c.y, c.z), 45)]
+    return keys, [(t0, 0.1)]
+
+
+SEGS = dict(A=seg_A, Q=seg_Q, B=seg_B, C=seg_C, D=seg_D, E=seg_E, F=seg_F, G=seg_G, H=seg_H, I=seg_I, J=seg_J)
 
 
 # ================================================================== wiring

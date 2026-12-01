@@ -85,9 +85,9 @@ The user wants AI 3D models used both to **improve results** (detail where proce
 4. Follow the art-direction skills (space-art-direction, populated-worlds, real-sky, the camera-move skills).
 
 ## 5. Checking work (the laptop never renders and never uses a GPU)
-- **Builds only:** headless CPU scene builds, never two Blender processes at once:
+- **Builds only:** headless CPU scene builds through the two-slot runner (at most two Blender processes at once, 7 GB cap each; user-approved 2026-12-01):
   ```
-  flock ~/.cache/worldkit-blender.lock systemd-run --user --scope -q -p MemoryMax=9G -E WORLDKIT_ALLOW_CPU=1 <blender> -b --python-exit-code 1 --python <engine>/worldkit/render.py -- build scene.py <out> gpu_preview --seg A
+  <engine>/scripts/blender_slot.sh env WORLDKIT_ALLOW_CPU=1 <blender> -b --python-exit-code 1 --python <engine>/worldkit/render.py -- build scene.py <out> gpu_preview --seg A
   ```
 - **Numbers first:** object counts, the camera `check()`, the hero `finish()` safe-frame counts, frame-change time.
 - **Regressions:** any engine change must leave existing projects' fingerprints identical, or the difference must be explained. The pyramid baseline is in `pyramid/gpu/baseline/<seg>.json`.

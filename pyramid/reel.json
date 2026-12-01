@@ -12,7 +12,9 @@
     "speed": [1.0, 1.2, 0.04],
     "gap": 0.12,
     "reverb": {"ir": "../voyager/voice/space_ir.wav", "wet": 0.2},
-    "loudness": {"I": -14, "TP": -1.5, "LRA": 9}
+    "loudness": {"I": -14, "TP": -1.5, "LRA": 9},
+    "ellipsis_pause": 0.35,
+    "breaths": {"gain_db": -32, "min_gap": 0.7, "lead": 0.08, "dur": 0.38}
   },
   "segments": [
     {"seg": "A", "span": [0.0, 4.0], "out": {"type": "cut", "note": "match cut on the crew mark"}},
@@ -24,14 +26,19 @@
     {"seg": "F", "span": [41.0, 51.0], "out": {"type": "cut", "note": "match on the apex"}},
     {"seg": "G", "span": [51.0, 55.3], "out": {"type": "flash", "dur": 0.6}},
     {"seg": "H", "span": [54.7, 64.5], "out": {"type": "wipe", "dur": 1.0}},
-    {"seg": "I", "span": [63.5, 72.0]}
+    {"seg": "I", "span": [63.5, 69.0], "out": {"type": "cut", "note": "cut to the medieval Cairo wall"}},
+    {
+      "seg": "J",
+      "span": [69.0, 72.0],
+      "note": "medieval Cairo wall of reused casing blocks; our block with its crew mark worn to a faint trace"
+    }
   ],
   "shots": [
     {
       "id": "hook",
       "seg": "A",
       "dur": 4.0,
-      "voice": [0.05, "Two point three million blocks. Let's follow just one."],
+      "voice": [0.05, "Two point three million blocks. Let's follow just one.", {"emphasis": ["one"]}],
       "label": "Our block and its crew mark are illustrative"
     },
     {
@@ -43,7 +50,7 @@
         "It starts across the Nile, at Tura. Copper chisels, wooden mallets... and the crew paints its name: Friends of Khufu."
       ],
       "text": "TURA · THE FINEST WHITE LIMESTONE",
-      "label": "Gang names real · our block illustrative"
+      "label": "Gang names real · our block and quarry layout illustrative"
     },
     {
       "id": "nile",
@@ -77,14 +84,17 @@
       "id": "multiply",
       "seg": "E",
       "dur": 4.0,
-      "voice": [0.2, "Now do that two point three million times."],
+      "voice": [0.2, "Now do that two point three million times.", {"emphasis": ["million"]}],
       "text": "× 2,300,000"
     },
     {
       "id": "timelapse",
       "seg": "F",
       "dur": 10.0,
-      "voice": [0.3, "Paid crews, fed with bread and beer, course by course, for twenty years. Our block goes in near the top."],
+      "voice": [
+        0.3,
+        "Paid crews, fed with bread and beer, course by course, for about twenty years. Our block goes in near the top."
+      ],
       "text": "PAID CREWS · 20 YEARS",
       "label": "Timelapse stylised"
     },
@@ -92,31 +102,48 @@
       "id": "capstone",
       "seg": "G",
       "dur": 3.7,
-      "voice": [0.1, "And when it was finished, it looked nothing like today."]
+      "voice": [0.1, "And when it was finished, it looked nothing like today.", {"emphasis": ["nothing"]}]
     },
     {
       "id": "white",
       "seg": "H",
       "dur": 8.8,
-      "voice": [1.0, "Smooth white limestone, polished to shine. And our block, right there."],
+      "voice": [1.0, "Smooth white limestone, polished to shine. And our block, right there.", {"emphasis": ["shine"]}],
       "text": "THEN",
       "label": "Casing reconstructed"
     },
     {
       "id": "today",
       "seg": "I",
-      "dur": 8.5,
-      "voice": [0.6, "Most of the casing was stripped to build medieval Cairo. Our block? Probably in a wall there."],
+      "dur": 5.5,
+      "voice": [
+        0.6,
+        "Most of the casing was stripped to build medieval Cairo... Our block? Probably in a wall there.",
+        {"ellipsis_pause": 1.15, "about": "the pause carries 'Our block?' across the cut onto J (69.0 s)"}
+      ],
       "text": "NOW"
-    }
+    },
+    {"id": "wall", "seg": "J", "dur": 3.0, "label": "Illustrative: a reused casing block"}
   ],
-  "grade": {"step": 2, "measure": [], "render": []},
+  "grade": {
+    "step": 2,
+    "measure": [],
+    "render": [],
+    "about": "the GPU renders 11 shots (A, Q, B-J); tracks from <gpu_out>/<seg>/tracks.json (J/tracks.json for the ring)"
+  },
   "edit": {"crf": 15, "preset": "slow", "clip_crf": 14},
   "mix": {
     "duck": {"threshold": 0.05, "ratio": 3, "attack": 120, "release": 800, "makeup": 1},
-    "limit": 0.89,
+    "limit": 0.79,
     "crf": 17,
-    "audio_bitrate": "192k"
+    "audio_bitrate": "192k",
+    "music_db": -1.0,
+    "voice_db": 0.0,
+    "sfx_db": 0.0,
+    "limit_level": false,
+    "sfx_duck": {"threshold": 0.05, "ratio": 3, "attack": 25, "release": 450, "makeup": 1},
+    "voice_lufs": -14,
+    "true_peak": -1.5
   },
   "music": {
     "about": "D minor -> D major ending, 108 BPM; drone hook, pulse from the quarry, silence before 'the hardest part was on land', deep hit, riser into the timelapse, ticks during it, shimmer on the white pyramid",
@@ -182,6 +209,47 @@
         ["today", 0.6],
         ["end-2.5", 0.4],
         ["end", 0]
+      ],
+      "drum": [
+        [0, 0.9],
+        ["hook.end-0.2", 0.9],
+        ["quarry", 0.35],
+        ["quarry.end", 0.3],
+        ["nile", 0.0],
+        ["timelapse-0.5", 0.0],
+        ["timelapse", 0.85],
+        ["capstone", 1.0],
+        ["white-0.2", 1.0],
+        ["white", 0.0],
+        ["end", 0.0]
+      ],
+      "harp": [
+        [0, 0.0],
+        ["quarry", 0.0],
+        ["quarry+1", 0.5],
+        ["nile", 0.7],
+        ["harbour", 0.5],
+        ["land-0.4", 0.5],
+        ["land-0.35", 0.0],
+        ["wetsand", 0.0],
+        ["wetsand+1", 0.4],
+        ["multiply", 0.3],
+        ["timelapse", 0.0],
+        ["white", 0.0],
+        ["white+1", 0.6],
+        ["today", 0.7],
+        ["end-2", 0.4],
+        ["end", 0.0]
+      ],
+      "shaker": [[0, 0.0], ["timelapse", 0.0], ["timelapse+1", 0.7], ["capstone", 0.9], ["white", 0.0], ["end", 0.0]],
+      "darbuka": [
+        [0, 0.0],
+        ["multiply", 0.0],
+        ["multiply+0.5", 0.5],
+        ["timelapse", 0.8],
+        ["capstone", 1.0],
+        ["white", 0.0],
+        ["end", 0.0]
       ]
     },
     "layers": [
@@ -198,7 +266,54 @@
       },
       {"type": "hit", "at": "land+0.02"},
       {"type": "shimmer", "from": "white", "to": "today+1", "notes": [86, 89, 93, 98]},
-      {"type": "riser", "from": "multiply+0.2", "to": "timelapse"}
+      {"type": "riser", "from": "multiply+0.2", "to": "timelapse"},
+      {
+        "type": "sample",
+        "about": "drum pulse (A) and timelapse pulse (F): VCSL frame drum, CC0",
+        "sound": "frame_drum",
+        "mode": "hits",
+        "hits": [[0, 1.0], [1.5, 0.45], [2, 0.8], [3, 0.45]],
+        "curve": "drum",
+        "level": 0.35,
+        "pitch_jitter": 0.3,
+        "gain_jitter": 0.15
+      },
+      {
+        "type": "sample",
+        "about": "darbuka accents building into the timelapse",
+        "sound": "darbuka",
+        "mode": "hits",
+        "hits": [[0.5, 0.6], [1.5, 0.5], [2.5, 0.6], [3.5, 0.5]],
+        "curve": "darbuka",
+        "level": 0.22,
+        "gain_jitter": 0.2,
+        "spread": 0.2
+      },
+      {
+        "type": "sample",
+        "about": "sistrum-like shaker",
+        "sound": "tambourine",
+        "mode": "hits",
+        "hits": [[1, 0.6], [3, 0.6]],
+        "curve": "shaker",
+        "level": 0.12,
+        "gain_jitter": 0.2,
+        "pan": 0.6
+      },
+      {
+        "type": "sample",
+        "about": "plucked harp on the chord notes (VCSL folk harp, re-pitched to the key)",
+        "sound": "harp",
+        "mode": "notes",
+        "notes": "arp",
+        "pattern": [0, 2, 1, 3],
+        "step": 1.0,
+        "octave": -1,
+        "curve": "harp",
+        "level": 0.2,
+        "gain_jitter": 0.1,
+        "pan": 0.45
+      }
     ],
     "master": {
       "peak": 0.8,
@@ -232,7 +347,7 @@
       },
       {
         "type": "big_text",
-        "show": {"shots": ["multiply", "white", "today"], "in": 0.3, "out": {"*": 0.2, "today": 3.4}, "fade": 0.25}
+        "show": {"shots": ["multiply", "white", "today"], "in": 0.3, "out": {"*": 0.2, "today": 0.6}, "fade": 0.25}
       },
       {
         "type": "inset",
@@ -261,9 +376,16 @@
       },
       {
         "type": "ring",
-        "windows": {"C": [23.4, 26.0], "E": [38.2, 41.0], "F": [41.3, 51.0], "H": [60.2, 64.5], "I": [63.5, 71.0]},
+        "windows": {
+          "C": [23.4, 26.0],
+          "E": [38.2, 41.0],
+          "F": [41.3, 51.0],
+          "H": [60.2, 64.5],
+          "I": [63.5, 69.0],
+          "J": [69.3, 71.6]
+        },
         "tracks": ["block", "spot"],
-        "labels": {"*": "OUR BLOCK", "today": "OUR BLOCK WAS HERE"},
+        "labels": {"*": "OUR BLOCK", "today": "OUR BLOCK WAS HERE", "wall": "OUR BLOCK?"},
         "radius_scale": 1.9,
         "radius": [34, 160],
         "pulse": {"amp": 0.12, "rate": 6.0, "scale": 1.35},
@@ -312,8 +434,286 @@
         "type": "end_card",
         "title": "Would you have<br>made the crew? <span>↓</span>",
         "sub": "Follow for more",
-        "show": {"shots": ["today"], "in": 4.6, "fade_in": 0.5, "fade_out": 0}
+        "show": {"shots": ["wall"], "in": 1.3, "fade_in": 0.5, "fade_out": 0},
+        "about": "from 70.3 s (wall + 1.3)"
       }
     ]
+  },
+  "sound": {
+    "about": "Sound column of SCENARIO_gpu.md. Recorded CC0/PD files when fetched (sfx.py fetch), procedural otherwise.",
+    "seed": 11,
+    "sources": {
+      "thud": {"commons": ["File:Dull thud.ogg"], "procedural": "thud"},
+      "thud_body": {"procedural": "thud"},
+      "creak": {"commons": ["File:Creaky wooden casket.ogg", "File:Creaky wooden swivel chair.ogg"], "procedural": "creak"},
+      "rope_creak": {"procedural": "rope_creak", "freesound": {"query": "rope creak ship", "max": 3}},
+      "chisel": {"procedural": "chisel", "freesound": {"query": "chisel stone hit", "max": 4}},
+      "crowd": {"procedural": "crowd", "freesound": {"query": "crowd murmur distant outdoor", "max": 2}},
+      "river": {
+        "commons": ["File:Shallow small river with stony riverbed.ogg", "File:Hemlock stream.ogg"],
+        "procedural": "river"
+      },
+      "water_pour": {"commons": ["File:Pouring water bottles.ogg"], "procedural": "splash"},
+      "splash": {"commons": ["File:Bathtub water splashes.ogg"], "procedural": "splash"},
+      "birds": {"commons": ["File:Bird singing.ogg", "File:Birds singing in garden.ogg"], "procedural": "birds"},
+      "bustle": {"procedural": "bustle", "freesound": {"query": "harbour crowd work ambience", "max": 2}},
+      "sail": {"procedural": "sail_flap", "freesound": {"query": "sail flapping wind", "max": 3}},
+      "oars": {"procedural": "oars", "freesound": {"query": "rowing oars water", "max": 3}},
+      "wind": {"procedural": "wind"},
+      "cheer": {"procedural": "cheer", "freesound": {"query": "crowd cheer outdoor", "max": 2}},
+      "applause": {"commons": ["File:Slow starting applause.ogg"], "procedural": "cheer"},
+      "riser": {"procedural": "riser"},
+      "hit": {"procedural": "hit"},
+      "swell": {"procedural": "swell"},
+      "resolve": {"procedural": "resolve"},
+      "frame_drum": {
+        "github": {
+          "repo": "sgossner/VCSL",
+          "license": "CC0",
+          "author": "Versilian Studios (VCSL)",
+          "paths": [
+            "Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v2_rr1_Sum.wav",
+            "Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v2_rr2_Sum.wav",
+            "Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav",
+            "Membranophones/Struck Membranophones/Frame Drum/HDrumS_Hit_v2_rr1_Sum.wav",
+            "Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v2_rr1_Sum.wav"
+          ]
+        },
+        "procedural": "drum"
+      },
+      "darbuka": {
+        "github": {
+          "repo": "sgossner/VCSL",
+          "license": "CC0",
+          "author": "Versilian Studios (VCSL)",
+          "paths": [
+            "Membranophones/Struck Membranophones/Darbuka/Darbuka_1_hit_vl2_rr1.wav",
+            "Membranophones/Struck Membranophones/Darbuka/Darbuka_2_hit_vl2_rr1.wav",
+            "Membranophones/Struck Membranophones/Darbuka/Darbuka_3_hit_vl2_rr1.wav"
+          ]
+        },
+        "procedural": "drum"
+      },
+      "tambourine": {
+        "github": {
+          "repo": "sgossner/VCSL",
+          "license": "CC0",
+          "author": "Versilian Studios (VCSL)",
+          "paths": [
+            "Idiophones/Struck Idiophones/Tambourine 1/Tamb1_Shake_rr1_Mid.wav",
+            "Idiophones/Struck Idiophones/Tambourine 1/Tamb1_Shake_rr2_Mid.wav"
+          ]
+        }
+      },
+      "harp": {
+        "github": {
+          "repo": "sgossner/VCSL",
+          "license": "CC0",
+          "author": "Versilian Studios (VCSL)",
+          "paths": [
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C2_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D2_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E2_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#2_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#2_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#2_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C3_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D3_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E3_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#3_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#3_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#3_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C4_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D4_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E4_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#4_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#4_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#4_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C5_v2_RR1.wav",
+            "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D5_v2_RR1.wav"
+          ]
+        }
+      },
+      "street": {"procedural": "bustle", "freesound": {"query": "old city street ambience distant voices", "max": 2}},
+      "pigeons": {"procedural": "pigeons", "freesound": {"query": "pigeons cooing", "max": 3}}
+    },
+    "silences": [["land-0.35", "land+0.45"]],
+    "cues": [
+      {
+        "about": "A: rope creak",
+        "sound": "rope_creak",
+        "every": 1.3,
+        "from": 0.2,
+        "to": "hook.end-0.3",
+        "jitter": 0.15,
+        "pitch": [-2, 2],
+        "gain_db": -14,
+        "gain_jitter_db": 3,
+        "pan": [0.35, 0.65]
+      },
+      {
+        "about": "Q: chisel taps",
+        "sound": "chisel",
+        "every": 0.6,
+        "from": "quarry+0.3",
+        "to": "quarry.end-0.2",
+        "jitter": 0.05,
+        "pitch": [-1.5, 1.5],
+        "gain_db": -17,
+        "gain_jitter_db": 4,
+        "pan": [0.25, 0.75]
+      },
+      {
+        "about": "Q: a quiet crowd",
+        "sound": "crowd",
+        "bed": true,
+        "from": "quarry",
+        "to": "quarry.end",
+        "gain_db": -32,
+        "fade_in": 0.8,
+        "fade_out": 0.6
+      },
+      {
+        "about": "B: water",
+        "sound": "river",
+        "bed": true,
+        "from": "nile",
+        "to": "nile.end",
+        "gain_db": -24,
+        "fade_in": 0.5,
+        "fade_out": 0.8
+      },
+      {
+        "about": "B: sail flap",
+        "sound": "sail",
+        "times": ["nile+1.2", "nile+4.6"],
+        "gain_db": -20,
+        "pan": [0.3, 0.7],
+        "pitch": [-1, 1]
+      },
+      {
+        "about": "B: oars",
+        "sound": "oars",
+        "every": 2.4,
+        "from": "nile+0.6",
+        "to": "nile.end-1",
+        "jitter": 0.1,
+        "gain_db": -24,
+        "pan": [0.4, 0.6]
+      },
+      {
+        "about": "C: harbour bustle",
+        "sound": "bustle",
+        "bed": true,
+        "from": "harbour",
+        "to": "harbour.end",
+        "gain_db": -28,
+        "fade_in": 0.4,
+        "fade_out": 0.4
+      },
+      {
+        "about": "C: birds",
+        "sound": "birds",
+        "bed": true,
+        "from": "harbour",
+        "to": "harbour.end",
+        "gain_db": -30,
+        "fade_in": 0.5,
+        "fade_out": 0.5
+      },
+      {
+        "about": "D: the thud (recorded + body), then 0.4 s of silence",
+        "sound": "thud",
+        "at": "land+0.02",
+        "gain_db": -7
+      },
+      {"sound": "thud_body", "at": "land+0.02", "gain_db": -6},
+      {"about": "D: sledge creak", "sound": "creak", "at": "land+0.9", "gain_db": -16, "pitch": [-1, 1]},
+      {
+        "about": "D: water poured in front of the sledge",
+        "sound": "water_pour",
+        "at": "wetsand+1.4",
+        "gain_db": -14,
+        "dur": 2.0,
+        "fade_out": 0.4
+      },
+      {"sound": "splash", "at": "wetsand+1.7", "gain_db": -16},
+      {
+        "about": "D: creak eases as the sledge slides",
+        "sound": "creak",
+        "every": 1.5,
+        "from": "wetsand+0.3",
+        "to": "wetsand.end-0.5",
+        "jitter": 0.1,
+        "pitch": [-1, 1],
+        "gain_db": -13,
+        "gain_end_db": -26
+      },
+      {
+        "sound": "crowd",
+        "bed": true,
+        "from": "wetsand",
+        "to": "wetsand.end",
+        "gain_db": -34,
+        "fade_in": 0.5,
+        "fade_out": 0.5
+      },
+      {"about": "E: riser", "sound": "riser", "at": "multiply+0.2", "gain_db": -18},
+      {
+        "about": "F: timelapse air (the pulse is in the music)",
+        "sound": "wind",
+        "bed": true,
+        "from": "timelapse",
+        "to": "timelapse.end",
+        "gain_db": -34
+      },
+      {"about": "G: cheer, then a hit", "sound": "cheer", "at": "capstone+0.8", "gain_db": -8},
+      {"sound": "applause", "at": "capstone+1.0", "gain_db": -20, "dur": 2.6, "fade_out": 0.6},
+      {"sound": "hit", "at": "white+0.05", "gain_db": -7},
+      {"about": "H: a big swell", "sound": "swell", "at": "white+0.5", "gain_db": -12},
+      {"sound": "wind", "bed": true, "from": "white", "to": "white.end", "gain_db": -36},
+      {"sound": "wind", "bed": true, "from": "today", "to": "today.end", "gain_db": -34, "fade_out": 0.3},
+      {"sound": "birds", "bed": true, "from": "today+1", "to": "today.end", "gain_db": -36, "fade_out": 0.3},
+      {
+        "about": "J: medieval Cairo street",
+        "sound": "street",
+        "bed": true,
+        "from": "wall",
+        "to": "end",
+        "gain_db": -30,
+        "fade_in": 0.05,
+        "fade_out": 1.5
+      },
+      {
+        "about": "J: pigeons",
+        "sound": "pigeons",
+        "bed": true,
+        "from": "wall",
+        "to": "end",
+        "gain_db": -30,
+        "fade_in": 0.3,
+        "fade_out": 1.2
+      },
+      {"about": "J: a soft resolve", "sound": "resolve", "at": "wall+0.3", "gain_db": -18}
+    ],
+    "foley": {
+      "enabled": false,
+      "label": "AI-generated sound (MMAudio)",
+      "negative": "music, speech",
+      "beds": [
+        {
+          "from": "nile",
+          "to": "nile.end",
+          "prompt": "river water lapping against a wooden boat, light wind",
+          "gain_db": -22
+        },
+        {
+          "from": "harbour",
+          "to": "harbour.end",
+          "prompt": "busy riverside harbour, workers, distant voices",
+          "gain_db": -24
+        }
+      ]
+    }
   }
 }

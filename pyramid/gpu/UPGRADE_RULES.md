@@ -14,9 +14,10 @@
 ## Verification
 - **Never render locally** (no Cycles, no Eevee, no `render.render`, no viewport captures). The user denies local renders; the GPU preview is the visual check.
 - Verify with headless scene builds and numbers: object and vertex counts, bounds, node-tree validity, depsgraph evaluation, frame-change timing, memory.
-- Every Blender run is serialised and capped. Never run Blender any other way, and never two at once:
+- Every Blender run goes through the slot script (at most two at once, each capped). Never run Blender any other way:
   ```
-  flock ~/.cache/worldkit-blender.lock systemd-run --user --scope -q -p MemoryMax=8G ~/Documents/engineering-reels/tools/blender-4.5.17-linux-x64/blender -b --python-exit-code 1 --python <script> -- <args> > <log> 2>&1
+  ~/Documents/blender-worldkit-gpu/scripts/blender_slot.sh ~/Documents/engineering-reels/tools/blender-4.5.17-linux-x64/blender -b --python-exit-code 1 --python <script> -- <args> > <log> 2>&1
+  # two machine-wide slots (user-approved 2026-12-01), 7 GB cap each; pass env with `env VAR=1 <blender ...>` inside, e.g. blender_slot.sh env WORLDKIT_ALLOW_CPU=1 <blender> ...
   ```
 - A full shot build, from `~/Documents/engineering-reels/pyramid/gpu`, takes minutes and ~8 GB, so prefer small test scripts:
   ```

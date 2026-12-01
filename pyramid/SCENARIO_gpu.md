@@ -31,10 +31,10 @@
 | 5 | 26–29 s | **Re-hook 1 (~36 %).** Ground level: our block thuds onto a sledge, dust burst | **Cut** | "But the hardest part was on land." | | Thud, then 0.4 s of silence | | | |
 | 6 | 29–37 s | **Wet sand**, harsh noon: the crew pulls; the pourer wets the sand ahead; it darkens and the sledge eases; force gauge drops | **Pull back** fast | "Pour water in front of the sledge and you need about half the pull. Physicists proved it in 2014." | **WET SAND: ~½ THE FORCE** · gauge | Splash, creak eases | Fall et al., PRL 112, 175502 (2014); Djehutihotep tomb painting | gauge = measured ratio | ✂ IG: shorten to 7 s |
 | 7 | 37–41 s | **Re-hook 2 (~53 %).** The camera pulls back from our sledge to hundreds of sledges on the ramps (instanced crowds) | **Speed ramp** into the timelapse | "Now do that two point three million times." | **× 2,300,000** | Riser | | | |
-| 8 | 41–51 s | **Timelapse:** courses rise, sun and shadows race; a ring follows our block as it goes up the ramp and is set into the casing near the top | **Match** on the apex | "Paid crews, fed with bread and beer, course by course, for twenty years. Our block goes in near the top." | Counter → **2,300,000 · YEAR 20** · ring "OUR BLOCK" | Timelapse pulse | Workers' cemetery and bakeries (Lehner, Hawass) ★ | timelapse stylised | |
+| 8 | 41–51 s | **Timelapse:** courses rise, sun and shadows race; a ring follows our block as it goes up the ramp and is set into the casing near the top | **Match** on the apex | "Paid crews, fed with bread and beer, course by course, for about twenty years. Our block goes in near the top." | Counter → **2,300,000 · YEAR 20** · ring "OUR BLOCK" | Timelapse pulse | Workers' cemetery and bakeries (Lehner, Hawass) ★ | timelapse stylised | |
 | 9 | 51–55 s | **Re-hook 3 (~74 %).** Capstone set, the crew cheers (mocap); the camera looks east over the green valley | **Flash-through** (sun glint) | "And when it was finished, it looked nothing like today." | | Cheer, then a hit | | | |
 | 10 | 55–64 s | **Payoff:** the white pyramid blazing, polished casing; a slow push-in to our block, its ring glowing | **Wipe** (then → now) | "Smooth white limestone, polished to shine. And our block, right there." | **THEN** · ring | Big swell | Tura limestone casing | casing reconstructed (labelled) | |
-| 11 | 64–72 s | **Today**, same framing at sunrise: the stepped ruin; the ring marks an empty place; tourists' specks; Cairo haze on the horizon | **Loop** to frame 1 | "Most of the casing was stripped to build medieval Cairo. Our block? Probably in a wall there." | **NOW** · end card **WOULD YOU HAVE MADE THE CREW? ↓** | Resolve | Casing loosened by the 1303 quake, carted to Cairo (Sultan al-Hasan, 1356) ★ | "probably": no single stone is traced | |
+| 11 | 64–72 s | **Today**, same framing at sunrise: the stepped ruin; the ring marks an empty place; tourists' specks; Cairo haze on the horizon | **Loop** to frame 1 | "Most of the casing was stripped to build medieval Cairo. Our block? Probably in a wall there." | **NOW** · end card **WOULD YOU HAVE MADE THE CREW? ↓** | Resolve | Casing loosened by the 1303 quake, reused in medieval Cairo | "probably": no single stone is traced | |
 
 **Voiceover:** 158 words (2.2 words/s); every row is between 2.0 and 2.8 words/s, except the payoff (1.2, on purpose: the image talks).
 
@@ -71,26 +71,17 @@
 - **Comment question:** "Would you have made the crew?"
 - **Cuts:** TikTok 72 s (≥ 61 s). IG: trim row 6 to 7 s → ~70 s.
 
-## Fact sheet (checked 2026-11-30; ★ = re-verify before posting)
-- ~2.3 million blocks, ~20 years, Khufu, c. 2560 BCE (Britannica) ★
-- Crews painted gang names in red ochre, found in the relieving chambers above the King's Chamber (opened by Vyse, 1837). Translations include "Friends of Khufu" / "Companions of Khufu". A forgery claim exists, but Hawass and most Egyptologists consider the marks ancient. ★ Wording: say "Friends of Khufu", and label "gang names real, our block illustrative".
-- Diary of Merer: Wadi al-Jarf, found 2013 (Pierre Tallet). Merer's crew shipped limestone from Tura to Giza, with two or three round trips per ten days, perhaps ~30 blocks per load (sources differ: say only "two or three trips every ten days").
-- Tura: fine white limestone quarries on the east bank, ~15–20 km from Giza (sources vary).
+## Fact sheet (re-checked 2026-12-01)
+- ~2.3 million blocks (an estimate), averaging ~2.5 t (Britannica). "About twenty years": Herodotus's figure, which matches the length of Khufu's reign (some sources say up to 27). Say "about".
+- Crews painted gang names in red ochre in the relieving chambers above the King's Chamber (opened by Vyse, 1837). "Friends of Khufu" is the usual loose English rendering of one gang name (Hawass). A forgery claim exists; mainstream Egyptology considers the marks ancient. On screen: "gang names real, our block illustrative".
+- Diary of Merer: Wadi al-Jarf, found 2013 (Pierre Tallet). It records Tura limestone shipped to Khufu's pyramid, two or three round trips per ten days. Tura is ~15 km upstream (south) of Giza, so the loaded boats went downstream (north).
+- Tura's fine white limestone lay deep and was mined in tunnels (galleries with pillars left to hold the roof), not open pits. Our quarry shows gallery mouths cut into the quarry face; the layout is illustrative.
 - Khufu branch of the Nile: Sheisha et al., PNAS 119, e2202530119 (2022).
 - Wet sand: Fall et al., PRL 112, 175502 (2014): the right amount of water roughly halves the pulling force. Djehutihotep tomb painting, c. 1900 BCE.
-- Casing: stripped over many centuries. The 1303 earthquake loosened stones; Sultan an-Nasir al-Hasan had stones carted to Cairo in 1356 for mosques and fortresses ★ (some sources date the quake 1300/1308). Some casing stones remain at the base.
-- **Stylised and labelled:** our block and its mark, people, the site layout, the branch path, the papyrus script, the timelapse, the reconstructed casing.
+- Workers: paid, fed crews (bread, beer, meat; the workers' town and cemetery at Giza: Lehner, Hawass). Modern estimates are ~20,000–30,000 workers (Herodotus's 100,000 is not supported).
+- Casing: the 1303 earthquake dislodged much of the casing, and medieval Cairo's builders reused the stone. **Dropped:** "Sultan Hasan ordered it in 1356" (found only on popular sites with no scholarly source). Some casing stones remain at the base.
 
-## Production notes (GPU edition: see the plan, phases 2–4)
-- **New places:** the Tura quarry (terraced pit, channels, half-cut blocks, levers, sunbeam volume) and the real terrain (Copernicus DEM: plateau, cliff, valley).
-- **Hero object:** one block mesh with a painted-mark decal, carried through every shot. The overlay ring ("OUR BLOCK") is drawn from its projected screen position, exported per frame from Blender.
-- **People:**
-  - Mocap everywhere: haulers (Pulling A Rope), levers (Pulling Lever), pushing, walkers, masons (needs a hammering clip), cheering (needs a clip).
-  - Period kilts skinned to the body.
-  - Instanced crowds for the × 2,300,000 shot.
-- **New overlay elements:** route map (Tura → summit) and the block ring.
-- **Estimated frames:** 72 s × 30 = 2,160. Render time depends on the yard benchmark from the GPU, which isn't measured yet.
-- **Stills to approve first (11):** one per row, at preview quality, from the GPU preview run.
+Sources (re-check): [Britannica, Great Pyramid of Giza](https://britannica.com/place/Great-Pyramid-of-Giza) · [Britannica Kids, Pyramids of Giza](https://kids.britannica.com/students/article/Pyramids-of-Giza/630625) · [IEEE Spectrum, workforce estimate](https://spectrum.ieee.org/how-many-people-did-it-take-to-build-the-great-pyramid) · [Hawass, secret chambers](https://guardians.net/hawass/articles/secretchambers.htm) · [World Archaeology, records of the pyramid builders](https://www.world-archaeology.com/features/records-of-the-pyramid-builders/) · [1303 Crete earthquake (Wikipedia)](https://en.wikipedia.com/wiki/1303_Crete_earthquake) · [Tura, Egypt (Wikipedia)](https://en.wikipedia.org/wiki/Tura,_Egypt) · [Stone quarries of ancient Egypt (Wikipedia)](https://en.wikipedia.org/wiki/Stone_quarries_of_ancient_Egypt) · [National Museums Scotland, pyramid casing stone](https://www.nms.ac.uk/explore-our-collections/stories/world-cultures/ancient-egyptian-collection/ancient-egyptian-collection/pyramid-casing-stone/)
 
 ## Scorecard
 | # | Criterion | Score | Note |
@@ -120,4 +111,4 @@
 - [Ancient logbook unveiled (Live Science)](https://www.livescience.com/55439-ancient-logbook-on-great-pyramid-unveiled.html)
 - [The Red Sea Scrolls (London Review of Books)](https://www.lrb.co.uk/the-paper/v47/n08/robert-cioffi/in-gold-and-lapis-lazuli)
 - [How the pyramids originally looked (Live Science)](https://www.livescience.com/how-egyptian-pyramids-originally-looked)
-- [Great Pyramid of Giza, archived Wikipedia (1356 reuse)](https://webarchive.library.unt.edu/web/20150516081455/http://en.wikipedia.org/wiki/Great_Pyramid_of_Giza)
+- [Great Pyramid of Giza, archived Wikipedia (casing reuse; its 1356 attribution is not used)](https://webarchive.library.unt.edu/web/20150516081455/http://en.wikipedia.org/wiki/Great_Pyramid_of_Giza)

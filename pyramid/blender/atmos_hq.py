@@ -85,6 +85,9 @@ def shots(bounds=None):
         "I": dict(preset="dawn", regions=[
             dict(kind="mist", bounds=(330, 2400, -1500, 1500, VALLEY), height=6.0, density=0.006),
             dict(kind="mist", bounds=(-1500, 280, -1500, 1500, 0.0), height=5.0, density=0.0018, patches=8)]),
+        # J a Cairo street, morning: light aerial perspective, a little street dust in the low sun
+        "J": dict(preset="morning", camera_far=300, regions=[
+            dict(kind="dust", bounds=(-12, 12, -10, 2, 0, 3), density=0.002)]),
     }
 
 

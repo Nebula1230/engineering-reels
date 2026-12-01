@@ -410,7 +410,7 @@ FPS = 30
 SPANS = ST.SPANS
 SHOTS = ST.SEGS
 _SKY = {"A": "golden_hour", "Q": "morning", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
-        "H": "noon", "I": "dawn"}                       # F (timelapse) keeps its animated physical sky
+        "H": "noon", "I": "dawn", "J": "morning"}       # F (timelapse) keeps its animated physical sky
 CONFIG = {
     "A": dict(scatter=(-300, 500, -150, 650), dust=["hero_sledge"], handheld=0.25),
     "Q": dict(dust=["q_haul_sledge"], handheld=0.15),
@@ -422,11 +422,15 @@ CONFIG = {
     "G": dict(scatter=(-300, 700, -300, 800)),
     "H": dict(scatter=(-400, 400, -400, 400)),
     "I": dict(scatter=(-350, 350, -500, 350)),
+    "J": dict(handheld=0.12),
 }
+# light cards (worldkit.lighting): what each shot lights beyond the sun and sky, (subject, kind, strength)
+CARDS = {"A": [("mark", "kicker", 0.6), ("block", "rim", 0.8)], "Q": [("mark", "kicker", 0.5)],
+         "D": [("block", "rim", 0.8), ("block", "fill", 0.4), ("mark", "kicker", 0.5)], "J": [("mark", "kicker", 0.4)]}
 for _k, _c in CONFIG.items():
     _c.setdefault("sky", _SKY.get(_k))
     _c["terrain"] = _k in TERRAIN_SEGS
-    _c["clip_start"] = 0.1 if _k in ("A", "D", "G", "Q") else 0.5
+    _c["clip_start"] = 0.1 if _k in ("A", "D", "G", "Q", "J") else 0.5
 
 
 def _avoid_box(x0, x1, y0, y1):
@@ -453,6 +457,14 @@ def after_shot(ctx):
 
 def after_camera(ctx):
     ST.after_camera(ctx.seg)                                # focus on the mark, screen tracks for the overlay
+    if CARDS.get(ctx.seg):                                  # rim / fill / kicker cards, placed for mid-shot
+        from worldkit import lighting
+        mid = (ctx.scene.frame_start + ctx.scene.frame_end) // 2
+        for subject, kind, strength in CARDS[ctx.seg]:
+            ob = ST.HERO.get(subject)
+            if ob is not None:
+                lighting.card(ob, kind=kind, strength=strength, follow=True, frame=mid,
+                              name=f"card_{ctx.seg}_{subject}_{kind}")
 
 
 def ground(ctx):
