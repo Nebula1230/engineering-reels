@@ -6,7 +6,7 @@
   "preview": "gpu_preview",
   "final": "gpu_final"
  },
- "preview_every": 30,
+ "preview_every": 2,
  "env": {
   "PYRAMID_TEX_RES": "4k",
   "PYRAMID_DISPLACE": "1",
