@@ -31,7 +31,7 @@ import random
 
 import bmesh
 import bpy
-from mathutils import Vector, noise
+from mathutils import Vector
 
 import build_still as S
 import geometry as G
