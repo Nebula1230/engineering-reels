@@ -14,8 +14,8 @@
   "python": "../tools/piper-venv/bin/python"
  },
  "voice": {
-  "voice": "bm_george",
-  "lang": "en-gb",
+  "voice": "af_heart",
+  "lang": "en-us",
   "speed": [
    1.0,
    1.2,
