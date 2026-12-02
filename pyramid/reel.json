@@ -14,8 +14,8 @@
   "python": "../tools/piper-venv/bin/python"
  },
  "voice": {
-  "voice": "af_heart",
-  "lang": "en-us",
+  "voice": "bm_fable",
+  "lang": "en-gb",
   "speed": [
    1.0,
    1.2,
@@ -27,13 +27,18 @@
    "TP": -1.5,
    "LRA": 9
   },
-  "ellipsis_pause": 0.35,
+  "ellipsis_pause": 0.2,
   "breaths": {
    "gain_db": -32,
    "min_gap": 0.7,
    "lead": 0.08,
    "dur": 0.38
-  }
+  },
+  "narrator": "documentary",
+  "fill": 0.9,
+  "min_speed": 0.88,
+  "max_gap": 0.45,
+  "prelap": 1.0
  },
  "segments": [
   {
@@ -192,7 +197,7 @@
    "dur": 8.0,
    "voice": [
     0.15,
-    "Their inspector, Merer, logged every trip: Tura to Giza, two or three runs every ten days.",
+    "Their inspector, Merer, logged every trip in his diary: Tura to Giza, two or three runs every ten days.",
     {
      "emphasis": [
       "Merer",
@@ -209,7 +214,7 @@
    "dur": 6.0,
    "voice": [
     0.4,
-    "A branch of the Nile, now vanished, ran right to the foot of the plateau.",
+    "A branch of the Nile, now vanished, ran right to the foot of the plateau, harbour and all.",
     {
      "emphasis": [
       "vanished"
@@ -271,7 +276,7 @@
    "dur": 10.0,
    "voice": [
     0.3,
-    "One block every two minutes, sunrise to sunset, for twenty years. Paid crews, fed on bread and beer. Ours went in near the top.",
+    "One block every two minutes, sunrise to sunset, for twenty years. Paid crews, fed on bread and beer, course after course. Ours went in near the top.",
     {
      "emphasis": [
       "two",
@@ -303,7 +308,7 @@
    "dur": 8.8,
    "voice": [
     0.8,
-    "It was white. Polished limestone, shining for miles... and our block, right there, near the top.",
+    "It was white. Polished limestone, shining for miles across the desert... and our block, right there, near the top.",
     {
      "emphasis": [
       "white",
@@ -325,7 +330,7 @@
      "emphasis": [
       "stripped"
      ],
-     "ellipsis_pause": 0.6
+     "ellipsis_pause": 0.35
     }
    ],
    "text": "NOW"
