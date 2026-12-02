@@ -1853,5 +1853,38 @@
     "strength": 0.3
    }
   }
+ },
+ "continuity": {
+  "reference": "B",
+  "classes": {
+   "ground": 1.0,
+   "monument": 0.7
+  },
+  "max_gain_stops": 0.5,
+  "sequences": [
+   [
+    "A",
+    "Q",
+    "B",
+    "C",
+    "D",
+    "E"
+   ],
+   [
+    "F"
+   ],
+   [
+    "G"
+   ],
+   [
+    "H"
+   ],
+   [
+    "I"
+   ],
+   [
+    "J"
+   ]
+  ]
  }
 }

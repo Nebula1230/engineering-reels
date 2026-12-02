@@ -535,5 +535,12 @@ def build(quality, args):
     # control passes (depth, normals, line art, people mask) for the AI realism pass, on previews and finals
     if os.environ.get("WORLDKIT_PASSES") == "1" or quality.startswith("gpu_preview"):
         from worldkit import passes
-        passes.enable(sc)
+        passes.enable(sc, classes=True, class_rules=CLASS_RULES)   # + the class mask for colour continuity
     return sc
+
+
+# colour continuity (worldkit.passes classes -> worldkit.continuity): this video's monuments and ground by name
+CLASS_RULES = [("hero", ["hero_block*", "ourE*"]),
+               ("monument", ["Pyramid*", "*pyramid*", "core_*", "casing*", "ramp", "ramp_*", "crow_wall*", "Sphinx*",
+                             "causeway*", "qgrid_*"]),
+               ("ground", ["valley*", "quarry_ground*", "q_ramp*", "wet_strip*"])]
