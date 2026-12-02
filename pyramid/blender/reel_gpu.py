@@ -344,6 +344,13 @@ def _emitter(name, x0, x1, y0, y1):
         v.co.x = x0 + (v.co.x + 0.5) * (x1 - x0)
         v.co.y = y0 + (v.co.y + 0.5) * (y1 - y0)
         v.co.z = terrain_z(v.co.x, v.co.y, TERRAIN["on"])
+    # no stones on the water (preview C: boulders stuck out of the canal and the harbour basin): the emitter has
+    # holes where the water surfaces already built lie (worldkit.biome.water_rects; sceneqa on_water checks it)
+    from worldkit import biome
+    wet = biome.water_rects(bpy.context.scene, pad=1.5)
+    if wet:
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if any(a < v.co.x < b and c < v.co.y < d for a, b, c, d in wet)],
+                         context="VERTS")
     bm.to_mesh(me)
     bm.free()
     ob = bpy.data.objects.new(name, me)
@@ -365,7 +372,9 @@ def add_scatter(area, density=1.0, avoid=None, cull=350.0):
                       cull_distance=cull * 0.4, **kw)
         scatter.layer("rubble", em, stones, density=0.006 * density, min_distance=1.5, seed=5, scale=(1.6, 3.2),
                       cull_distance=cull, **kw)
-        scatter.layer("boulders", em, rocks, density=0.0006 * density, min_distance=12, seed=7, scale=(0.4, 1.3),
+        # boulders in loose groups of sizes, not a Poisson sprinkle of look-alikes (preview H: evenly spaced dark
+        # dots on the sand): a short spacing and a wider size range
+        scatter.layer("boulders", em, rocks, density=0.0004 * density, min_distance=3.5, seed=7, scale=(0.25, 1.4),
                       cull_distance=cull * 2, **kw)
         log(f"scatter: stones, rubble, boulders over {area}")
     except Exception as e:                                  # OpenScatter or the download missing: carry on

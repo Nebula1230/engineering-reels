@@ -41,6 +41,7 @@ from worldkit.kits.egypt_ok import _base as EKB
 from worldkit.kits.egypt_ok import hauling as EKH
 from worldkit.kits.egypt_ok import materials as EKM
 from worldkit.kits.egypt_ok import proplib as EKP
+from worldkit.kits.egypt_ok import pyramid as PY
 from worldkit.kits.egypt_ok import settlement as EKT
 from worldkit.kits.egypt_ok import stone as EKS
 
@@ -98,110 +99,59 @@ sledge = EKH.sledge
 birds = fauna.flock                      # birds circling overhead (kites over the site, egrets over the river)
 
 
-# ---------------------------------------------------------------- course blocks (pyramids)
+# ---------------------------------------------------------------- the pyramids (worldkit.kits.egypt_ok.pyramid)
+# One builder for every shot: Khufu's spec (course table, our block's course) lives in build_still.khufu_spec();
+# each shot only picks a stage. Stages of the story (heights reached):
+STAGES = dict(journey=95.0, summit=136.0)     # A C D E: the day our block arrives; F ends and G stands at the summit
+KHUFU = S.khufu_spec()
+HERO_SLOT = PY.Slot("-Y", 3.0, S.HERO_COURSE[0] + 0.4, size=(1.3, 1.0, 0.85))   # our place: south face, the summit's top course
+# where courses are real blocks (cameras / subjects close to the monument); elsewhere the far shader mesh
+NEAR = {"G": ([(-10.0, -5.0, 141.0), (0.0, 0.0, 136.0)], 70.0),
+        "I": ([(14.0, -58.5, 133.0), (42.0, -150.5, 120.0), (70.0, -215.0, 90.0)], 120.0)}   # the I camera path
+
+
+def _near():
+    return NEAR.get(MODE["seg"], (None, 220.0))
+
+
+def khufu(height, at=(0.0, 0.0, 0.0), ramp=True, chunks=1, name="Pyramid"):
+    """Khufu under construction at `height` (the hero's place left empty once its course is laid)."""
+    near, dist = _near()
+    slots = [HERO_SLOT] if height >= sum(S.HERO_COURSE) - 1e-3 else []       # its course is laid: its place waits
+    r = PY.build(name, KHUFU, PY.Stage(reached=height, ramp=ramp), at=at, near=near, near_dist=dist, chunks=chunks,
+                 slots=slots)
+    return r
+
+
 def courses_object(name, courses, mat, cx=0.0, cy=0.0, half=G.HALF, full_h=G.HEIGHT, inset=1.2, notch=None,
                    fill_top=True, partial=False, ruin=False, seed=0):
-    """Backing core (hidden, set back) + a ring of real blocks on every course + the top course laid in blocks."""
+    """Legacy (kept for old callers): the kit's course rings."""
     return EKS.courses_object(name, courses, mat, half, full_h, cx=cx, cy=cy, inset=inset, notch=notch, fill_top=fill_top,
                               partial=partial, ruin=ruin, seed=seed)
 
 
-def _courses(height):
-    hs = S.course_heights(height)
-    out, z = [], 0.0
-    for h in hs:
-        out.append((z, h))
-        z += h
-    return out
-
-
 def stepped_pyramid(mat, height=G.HEIGHT_TODAY, cx=0.0, cy=0.0, half=G.HALF, full_h=G.HEIGHT, inset=1.2, notch=None):
-    ruin = MODE["ruin"]
-    return courses_object("Pyramid", _courses(height), mat, cx, cy, half, full_h, inset, notch=notch,
-                          partial=not ruin, ruin=ruin, seed=int(cx * 7 + cy * 3 + height))
+    """build_still's call, through the one builder: today's ruin in shot I (Khufu, or another pyramid by its
+    size), else Khufu under construction at `height`. `mat` is ignored: the kit's stone is the same everywhere."""
+    near, dist = _near()
+    if MODE["ruin"]:
+        spec = KHUFU if abs(half - G.HALF) < 0.5 else S.pyramid_spec(half, full_h, height, inset)
+        r = PY.build("Pyramid", spec, PY.Stage.today_of(spec), at=(cx, cy, 0.0), near=near, near_dist=dist, notch=notch)
+    else:
+        r = khufu(height, at=(cx, cy, 0.0), ramp=False)
+    return r["objects"][0]
 
 
-# ---------------------------------------------------------------- the ramp
 def build_ramp(height):
-    """Rubble fill surfaced with tafla between battered mud-brick walls; timber sleepers across the sledge
-    lane; stairs and post rows along both sides (Hatnub). Children of 'ramp' (shot F scales it in z)."""
-    w_top = G.HALF * (1 - height / G.HEIGHT)
-    y0, y1 = w_top + 2.2 * height + 40, w_top
-    rz = lambda y: height * (y0 - y) / (y0 - y1)                  # noqa: E731
-    from worldkit.kits.egypt_ok import detail as DT
-    o = _ORIG["box"]("ramp", -9, 9, y1, y0, 0, 1, DT.ramp_surface(half_width=7.5, lane=7.2, tracks=(-3.2, 0.0, 3.2)))
-    for v in o.data.vertices:
-        if v.co.z > 0.5:
-            v.co.z = height * (y0 - v.co.y) / (y0 - y1)
-    o["detailed"] = 1
-    # retaining walls
-    bm = bmesh.new()
-    for s in (-1, 1):
-        rings = []
-        for y in (y1, y0):
-            zt = rz(y) + 0.9
-            b = 0.12 * zt
-            rings.append([bm.verts.new(p) for p in ((s * 9.0, y, 0.0), (s * (10.6 + b), y, 0.0), (s * 10.6, y, zt), (s * 9.0, y, zt))])
-        for k in range(4):
-            a, b_ = rings[0], rings[1]
-            f = (a[k], a[(k + 1) % 4], b_[(k + 1) % 4], b_[k])
-            bm.faces.new(f if s > 0 else f[::-1])
-        bm.faces.new(rings[0][::-1] if s > 0 else rings[0])
-        bm.faces.new(rings[1] if s > 0 else rings[1][::-1])
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    walls = S.mesh_obj("ramp_walls", bm, M_mudbrick())
-    walls.parent = o
-    # stairs on both sides
-    bm = bmesh.new()
-    rise = 0.32
-    n = max(1, int(height / rise))
-    yz = lambda z: y0 - z * (y0 - y1) / height                     # noqa: E731
-    for s in (-1, 1):
-        for k in range(n):
-            zt = (k + 1) * rise
-            S.add_box(bm, *sorted((s * 7.5, s * 9.0)), yz(zt), yz(zt - rise) + 0.05, max(0.0, zt - rise - 0.5), zt)
-    st = S.mesh_obj("ramp_stairs", bm, _mat("stair_stone", "sandstone_cracks", 2.0, (0.95, 0.88, 0.74), 0.65, 1.15, sat=0.5))
-    st.parent = o
-    # sleepers and posts (instanced)
-    col, K = props()
-    pts = []
-    y = y1 + 3.0
-    rnd = random.Random(int(height))
-    while y < y0 - 2.0:
-        pts.append((rnd.uniform(-0.2, 0.2), y, rz(y) - 0.09, 0.0, 0.0, rnd.gauss(0, 0.02), 1.0, rnd.uniform(0.9, 1.1), rnd.uniform(0.9, 1.1),
-                    rnd.choice(K["sleeper"])))
-        y += rnd.uniform(1.5, 1.9)
-    y = y1 + 2.0
-    while y < y0 - 1.0:
-        for s in (-1, 1):
-            pts.append((s * 7.35, y, rz(y) - 0.35, rnd.gauss(0, 0.03), rnd.gauss(0, 0.03), rnd.uniform(0, 6.28), 1.0, 1.0,
-                        rnd.uniform(0.85, 1.15), rnd.choice(K["post"])))
-        y += 2.6
-    instancer("ramp_timber", col, pts, parent=o)
-    DT.debris("ramp_rubble", (-7.5, 7.5, y1, y0), n=int(10 * (y0 - y1)), seed=int(height), z_at=lambda x, y: rz(y),
-              where=lambda x, y: abs(x) > 6.0, clumps=0.3, parent=o)
-    log(f"ramp {height:.0f} m: walls, {2 * n} steps, {len(pts)} sleepers/posts")
-    return o
+    """The construction ramp (kit): tafla lane, tiered stone retaining walls, stairs, sleepers, posts, rubble."""
+    return PY.ramp("ramp", KHUFU, height)
 
 
 def pyramid_core(height, chunks=1, ramp=True):
-    slab = S.pbr("core_stone", "large_sandstone_blocks", 10.0, tint=(1.0, 0.80, 0.55), tint_mix=0.6, bright=1.3) \
-        if not bpy.data.materials.get("core_stone") else bpy.data.materials["core_stone"]
-    cs = _courses(height)
-    objs = []
-    if chunks == 1:
-        objs.append(courses_object("Pyramid", cs, slab, partial=True, seed=int(height)))
-    else:
-        per = math.ceil(len(cs) / chunks)
-        for k in range(chunks):
-            grp = cs[k * per:(k + 1) * per]
-            if not grp:
-                continue
-            o = courses_object(f"core{k}", grp, slab, seed=k + 1)
-            o["z_top"] = grp[-1][0] + grp[-1][1]
-            objs.append(o)
-    if ramp:
-        objs.append(build_ramp(height))
+    r = khufu(height, ramp=ramp, chunks=chunks, name="Pyramid" if chunks == 1 else "core")
+    objs = list(r["chunks"])
+    if r.get("ramp") is not None:
+        objs.append(r["ramp"])
     return objs
 
 
@@ -424,12 +374,11 @@ def _frustum(bm, x0, x1, y0, y1, z0, z1, inset):
 
 
 def white_pyramid():
-    casing = casing_material()
-    W, Hh = G.HALF, G.HEIGHT
-    bm = bmesh.new()
-    _pyramid_mesh(bm, 0.0, 0.0, W, Hh)
-    wp = S.mesh_obj("white_pyramid", bm, casing)
-    wp["detailed"] = 1
+    """The finished monument (one builder): polished casing from the apex down, our block's place on the south face."""
+    r = PY.build("white_pyramid", KHUFU, PY.Stage.complete())
+    wp = next(o for o in r["objects"] if o.get("wk_part") == "casing")
+    wp.name = "white_pyramid"
+    W = G.HALF
     pave = bpy.data.materials.get("pave") or S.pbr("pave", "white_sandstone_blocks_02", 3.5, tint=(1.0, 0.95, 0.86), tint_mix=0.3, bright=1.25)
     bm = bmesh.new()                                             # pavement ring and enclosure wall
     P0, P1 = W, W + 10.5
@@ -490,13 +439,14 @@ QUEENS = ((185.0, -55.0), (185.0, -105.0), (185.0, -152.0))       # G1-a, b, c (
 
 
 def queens():
-    casing = casing_material()
+    """The three queens' pyramids (G1-a, b, c), same builder and casing as Khufu, each its own tone."""
     lime = bpy.data.materials.get("pave")
     for i, (x, y) in enumerate(QUEENS):
-        bm = bmesh.new()
-        _pyramid_mesh(bm, x, y, 23.0, 29.5)
-        o = S.mesh_obj(f"queen{i}", bm, casing)
-        o["detailed"] = 1
+        spec = PY.Spec(base=46.0, apex=29.5, seed=600 + i, name=f"queen{i}")
+        r = PY.build(f"queen{i}", spec, PY.Stage.complete(), at=(x, y, 0.0))
+        for o in r["objects"]:
+            if o.get("wk_part") == "casing":
+                o.name = f"queen{i}"
         bm = bmesh.new()
         S.add_box(bm, x + 24.5, x + 31.5, y - 4.5, y + 4.5, 0, 3.6)      # its chapel on the east side
         S.mesh_obj(f"queen{i}_chapel", bm, lime)
@@ -630,12 +580,9 @@ def _fix_pour_stream():
 
 
 def _busy_background_D(rnd):
-    """Shot D looks north-north-east over empty desert: a pyramid under construction 450 m away, block piles,
-    camps and crews in between."""
+    """Shot D looks north-north-east over empty desert: block piles, camps and crews (the one pyramid of the
+    shot is the story's, built by khufu())."""
     R = _R["mod"]
-    slab = bpy.data.materials.get("core_stone") or S.pbr("core_stone", "large_sandstone_blocks", 10.0, tint=(1.0, 0.80, 0.55),
-                                                         tint_mix=0.6, bright=1.3)
-    courses_object("Pyramid_bg", _courses(70.0), slab, cx=150.0, cy=470.0, partial=True, seed=470)
     block_piles(30, (-40, 90, 45, 170), seed=61)
     pts = camp_points((-50, 90, 30, 170), 50, rnd)
     pts += features((-50, 90, 30, 170), rnd, shelters=5, heaps=4, gypsum=2, jars_station=2)
@@ -643,7 +590,7 @@ def _busy_background_D(rnd):
     for i, (x, y) in enumerate(((20.0, 70.0), (-28.0, 105.0), (55.0, 125.0))):
         R.crew(f"dbg{i}", (x, y, 0), (0.25, 1.0), n=rnd.randint(5, 7), seed=70 + i, step=False)
     R.scatter_people((-40, 80, 30, 150), 30, ("walk", "carry_head", "stand", "walk"), seed=72)
-    log("shot D background: pyramid, piles, camps, crews")
+    log("shot D background: piles, camps, crews")
 
 
 def sand_upgrade():

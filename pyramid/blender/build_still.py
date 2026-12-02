@@ -223,20 +223,62 @@ def add_box(bm, x0, x1, y0, y1, z0, z1):
         bm.faces.new([vs[i] for i in f])
 
 
+# ------------------------------------------------------------------ the pyramids: one builder (worldkit kit)
+HERO_COURSE = (135.15, 0.85)      # our block's course (z0, h): the summit stage's top course (G), pinned in the table
+_SPECS = {}
+
+
+def _kit():
+    """worldkit.kits.egypt_ok.pyramid when the engine is on the path (GPU builds), else None (legacy stills)."""
+    try:
+        from worldkit.kits.egypt_ok import pyramid
+        return pyramid
+    except ImportError:
+        return None
+
+
+def khufu_spec():
+    """Khufu as one monument for every shot: base 230.33 m, 146.6 m high (51.84 deg), 138.5 m today, one seeded
+    course table (~203 courses to today's top) with our block's course pinned."""
+    if "khufu" not in _SPECS:
+        _SPECS["khufu"] = _kit().Spec(base=G.BASE, apex=G.HEIGHT, today=G.HEIGHT_TODAY, seed=2560, pins=[HERO_COURSE],
+                                      name="khufu")
+    return _SPECS["khufu"]
+
+
+def pyramid_spec(half, full_h, today, inset=1.2):
+    """Another pyramid by its size (Khafre: half 107.7, 143.5 m, 136.4 m today), seeded by its size."""
+    key = (round(half, 2), round(full_h, 2))
+    if key not in _SPECS:
+        _SPECS[key] = _kit().Spec(base=2 * half, apex=full_h, today=today, seed=int(half * 10 + full_h), today_inset=inset,
+                                  name=f"pyramid_{int(2 * half)}")
+    return _SPECS[key]
+
+
 def course_heights(total):
-    """~203 courses, thick at the bottom (~1.4 m) and thin near the top (~0.55 m), with irregularity."""
-    hs, z = [], 0.0
-    while z < total:
-        h = (1.42 - 0.85 * z / total) * random.uniform(0.85, 1.15)
-        h = min(h, total - z)
-        hs.append(h)
-        z += h
-    return hs
+    """Khufu's course heights up to `total` m (the kit's table: thick low, thin high, irregular, deterministic)."""
+    PY = _kit()
+    if PY is None:
+        hs, z = [], 0.0
+        while z < total:
+            h = (1.42 - 0.85 * z / total) * random.uniform(0.85, 1.15)
+            h = min(h, total - z)
+            hs.append(h)
+            z += h
+        return hs
+    return [min(h, total - z) for z, h in khufu_spec().courses() if z < total - 1e-6]
 
 
 def stepped_pyramid(mat, height=G.HEIGHT_TODAY, cx=0.0, cy=0.0, half=G.HALF, full_h=G.HEIGHT, inset=1.2, notch=None):
-    """Today's core: stepped courses (casing gone), top courses missing.
-    notch=(x0, x1, depth, z0, z1): a recess cut into the north face, built into the courses (no boolean)."""
+    """Today's core: stepped courses of weathered blocks (casing gone), top courses missing, through the kit's one
+    builder (worldkit.kits.egypt_ok.pyramid). notch=(x0, x1, depth, z0, z1): a recess cut into the north face.
+    `mat` is used only by the legacy fallback (no engine on the path)."""
+    PY = _kit()
+    if PY is not None:
+        spec = khufu_spec() if abs(half - G.HALF) < 0.5 else pyramid_spec(half, full_h, height, inset)
+        r = PY.build("Pyramid", spec, PY.Stage(reached=height, ring="core", today=True, partial=False), at=(cx, cy, 0.0),
+                     notch=notch)
+        return r["objects"][0]
     bm = bmesh.new()
     shade = bm.faces.layers.float.new("shade")
     z = 0.0

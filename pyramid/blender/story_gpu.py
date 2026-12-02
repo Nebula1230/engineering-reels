@@ -29,6 +29,7 @@ from worldkit import hero
 from worldkit.kits.egypt_ok import marks
 from worldkit.kits.egypt_ok import detail as DT
 from worldkit.kits.egypt_ok import stone as EKS
+from worldkit.kits.egypt_ok import pyramid as PY
 from worldkit.kits.egypt_ok import materials as EKM
 from worldkit.kits.egypt_ok import hauling as EKH
 
@@ -72,7 +73,7 @@ def agent(k, loc, facing, seed=0, parent=None, fallbacks=("talkA",)):
 # ================================================================== our block (worldkit.hero + worldkit.decal)
 def _stone(size, seed=2560, name="hero_block"):
     """Builder for our block: fine white Tura limestone, few chips (origin bottom centre)."""
-    return EKS.hero_block(name, size, seed=seed, mat=D.M_tura())     # chiselled faces that hold at 4K
+    return EKS.hero_block(name, size, seed=seed)     # hero_material(): the same fine Tura in every shot, chiselled
 
 
 def _mark(reveal=None):
@@ -83,7 +84,7 @@ def _mark(reveal=None):
 
 def _hero():
     if "hero" not in HERO:
-        HERO["hero"] = hero.Hero("hero_block")
+        HERO["hero"] = hero.Hero("hero_block", size=BLOCK)     # one size in every shot (swap keeps it)
     return HERO["hero"]
 
 
@@ -168,8 +169,8 @@ def _hauler_road(height):
 def seg_A():
     t0, t1 = SPANS["A"]
     R.look()
-    R.site(62, n_teams=6, ramp_teams=7, porters=70)
-    a, b = _hauler_road(62)
+    R.site(D.STAGES["journey"], n_teams=6, ramp_teams=7, porters=70)
+    a, b = _hauler_road(D.STAGES["journey"])
     d = (b - a).normalized()
     side = Vector((-d.y, d.x, 0.0))
     c0 = a.lerp(b, 0.42) + side * 5.0                    # beside the road crews, still on the road's line
@@ -253,7 +254,9 @@ def _q_terrain():
     cuts = [(Q_PIT[0] - 4, Q_PIT[1] + 4, Q_PIT[2] - 4, Q_PIT[3] + 4), (56, 114, -74, -26), (-24, 44, 46, 99)]
     classify = (lambda x, y, z, n: 1 if any(a < x < b and c < y < d for a, b, c, d in cuts) else 0) if len(mats) > 1 \
         else (lambda x, y, z, n: 0)
-    objs = T.build("quarry_ground", (-2600.0, 1500.0, -2000.0, 2000.0), cell=10.0, fine=(-75.0, 50.0, -40.0, 40.0),
+    # the fine grid also covers the spoil mounds on both rims (preview: on the 10 m coarse grid they were smooth
+    # untextured domes on the skyline of the crane-up)
+    objs = T.build("quarry_ground", (-2600.0, 1500.0, -2000.0, 2000.0), cell=10.0, fine=(-100.0, 105.0, -65.0, 65.0),
                    fine_cell=0.5, materials=mats, classify=classify)
     return T, objs
 
@@ -274,6 +277,8 @@ def _q_ramp():
     for ra, rb in zip(rows[:-1], rows[1:]):
         for k in range(3):
             bm.faces.new((ra[k], rb[k], rb[k + 1], ra[k + 1]))
+    bm.faces.new(rows[0])                                    # closed ends (preview: the open foot read as a black hole)
+    bm.faces.new(rows[-1][::-1])
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     ob = S.mesh_obj("q_ramp", bm, EKM.M_rubble())           # packed limestone chips (preview: a mud patch)
     ob["detailed"] = 1
@@ -307,10 +312,15 @@ def seg_Q():
                                           ("q_ramp", "quarry_ground", "quarry_ground_fine")) if o is not None])
     DT.cut_face("q_wall_s", (-20.0, -10.4), (20.0, -10.4), Q_FLOOR, Q_FLOOR + 3.0, spacing=0.03, steps=2, seed=4)
     DT.cut_face("q_wall_e", (20.4, -10.0), (20.4, 10.0), Q_FLOOR, Q_FLOOR + 3.0, spacing=0.03, steps=2, seed=5)
-    DT.debris("q_chips", (-20, 20, -10, 10), n=1500, seed=5, z=Q_FLOOR)
+    # chips: small (2-8 cm) and textured like the packed rubble (preview: 15 cm flat-white facets read as paper)
+    DT.debris("q_chips", (-20, 20, -10, 10), n=1800, seed=5, z=Q_FLOOR, sizes=(0.2, 0.8), key="chips_rubble",
+              material=EKM.M_rubble())
     rnd = random.Random(1404)
     top = Q_FLOOR + BLOCK[2]
-    # the floor: a grid of blocks cut free on four sides, channels between them (masons work in the channels)
+    # the floor: a grid of blocks cut free on four sides, channels between them (masons work in the channels).
+    # Hand-cut, not arrayed (preview: identical blocks, equal gaps, one heading read as copy-paste; worldqa clone_grid):
+    # each block its own size, offset and heading, a few not yet cut to full depth. Own seed: rnd's stream stays.
+    jr = random.Random(1405)
     gx = [-13.6 + i * 1.66 for i in range(16)]
     gy = [-6.1 + j * 1.36 for j in range(10)]
     n = 0
@@ -318,7 +328,11 @@ def seg_Q():
         for j, y in enumerate(gy):
             if rnd.random() < 0.06:
                 continue                                     # a few already gone
-            D.block_obj(f"qgrid_{i}_{j}", x - 0.65, x + 0.65, y - 0.5, y + 0.5, Q_FLOOR, top + rnd.uniform(-0.04, 0.03), D.M_tura())
+            hl, hd = 0.65 + jr.uniform(-0.05, 0.03), 0.5 + jr.uniform(-0.04, 0.03)
+            cx, cy = x + jr.uniform(-0.09, 0.09), y + jr.uniform(-0.07, 0.07)
+            z1 = top + rnd.uniform(-0.04, 0.03) - (jr.uniform(0.12, 0.3) if jr.random() < 0.12 else 0.0)
+            b = D.block_obj(f"qgrid_{i}_{j}", cx - hl, cx + hl, cy - hd, cy + hd, Q_FLOOR, z1, D.M_tura())
+            b.rotation_euler.z = math.radians(jr.uniform(-1.6, 1.6)) + (math.pi if jr.random() < 0.5 else 0.0)
             n += 1
     # our block: freed, west of the grid, being levered up; the scribe has just painted the crew's name
     bx, by = -16.2, 0.4
@@ -395,9 +409,12 @@ def seg_Q():
     # of the pit, ending on the river and the waiting boats
     zm = Q_FLOOR + BLOCK[2] * 0.52
     fy = by - BLOCK[1] / 2
+    # the pull back leans right, over the cutters (preview: the gang leader, 1 m left of the mark, slid into the left
+    # edge at 4 m for 1.2 s, a half body and a white headcloth: crowd.frame_edge_people's rule). He now stays out of
+    # frame until he is small (< 20 % of the frame) and enters whole; the mark rides the left third.
     keys = [R.k8(t0, (bx + 0.22, fy - 1.42, zm + 0.10), (bx, fy, zm), 40),
-            R.k8(5.5, (bx + 0.9, fy - 2.9, zm + 0.45), (bx, fy, zm + 0.05), 34),
-            R.k8(7.5, (bx + 6.0, fy - 9.0, -5.0), (bx - 1.0, by + 2.0, Q_FLOOR + 0.8), 26),
+            R.k8(5.5, (bx + 0.9, fy - 2.9, zm + 0.45), (bx + 0.4, fy, zm + 0.05), 34),
+            R.k8(7.5, (bx + 6.0, fy - 9.0, -5.0), (bx + 2.0, by + 2.0, Q_FLOOR + 0.8), 26),
             R.k8(9.6, (bx + 14.0, fy - 20.0, 5.0), (bx - 6.0, by + 2.0, -6.0), 24),
             R.k8(t1, (bx + 24.0, fy - 36.0, 26.0), (-300.0, 20.0, Q_PLAIN + 3.0), 26)]
     # operated: starts from rest on the mark (A ends settled on it) and eases out of the close-up; the crane keeps
@@ -453,7 +470,7 @@ def seg_B():
 def seg_C():
     t0, t1 = SPANS["C"]
     R.look(exposure=0.1)
-    R.site(70, n_teams=4, ramp_teams=5, porters=40, town_on=True)
+    R.site(D.STAGES["journey"], n_teams=4, ramp_teams=5, porters=40, town_on=True)
     hx, hy = R.HARBOUR
     rnd = random.Random(40)
     for i in range(8):                                       # boats queueing up the canal
@@ -519,7 +536,9 @@ def seg_C():
     quay = [(hx - 4.0, hy - 18.0, -28.0), (hx - 4.0, hy + 40.0, -28.0)]
     keys = []
     for (t, e), lens_max in zip(eyes, (30.0, 30.0, 32.0)):
-        tgt, lens, ok = CAM.fit(e, pyr + quay, margin=0.06, lens_range=(18.0, lens_max))
+        # the horizon on the upper third (sceneqa: it split the frame in half): the canal and its boats fill the
+        # lower two thirds, the plateau and the pyramid rise above the line
+        tgt, lens, ok = CAM.fit(e, pyr + quay, margin=0.06, lens_range=(18.0, lens_max), horizon=2 / 3)
         keys.append(R.k8(t, e, tgt, lens))
         log(f"C: key {t:.1f} s lens {lens:.1f} mm, pyramid + quay {'fit' if ok else 'do NOT fit'}")
     HERO["moored"] = moor
@@ -531,8 +550,7 @@ def seg_D():
     t0, t1 = SPANS["D"]
     R.look(exposure=0.05)
     R.ground()
-    S.stepped_pyramid(S.pbr("core_stone", "large_sandstone_blocks", 10.0, tint=(1.0, 0.80, 0.55), tint_mix=0.6, bright=1.3),
-                      height=75, cx=-240, cy=60)
+    D.khufu(D.STAGES["journey"], at=(-240.0, 60.0, 0.0))              # the one pyramid, journey stage, with its ramp
     c0 = Vector((0, 0, 0))
     g, front, d, side, facing = R.crew("wet", tuple(c0), (-1, 0.12), n=6, seed=8, step=False, t0=t0 + 2.0, t1=t1, speed=0.45, mocap=True)
     blk = swap_cargo(sledge_cargo(bpy.data.objects["wet_sledge"]), toward=(0, -1, 0))
@@ -581,6 +599,9 @@ def seg_D():
             R.k8(t1, (-10.2, -9.0, 5.0), (-6.8, 0.6, 0.9), 24)]       # the start of the pull back (continues in E)
     # the operator keeps the moving block in frame (preview: it slid out of the right edge by the end)
     from worldkit import camera as CAM
+    # the horizon on the upper third (sceneqa: at eye height it split the frame in half): the camera rises to
+    # 2.2-2.9 m on the same aim, looking down on the crew, the wet strip and the runners; the pyramid on the line
+    keys = CAM.on_horizon(keys, 2 / 3, move="eye", times=[k[0] for k in keys[:-1]])
     if HERO.get("block") is not None:
         keys = CAM.follow(HERO["block"], (t0, t1), fps=FPS, eye=keys, screen=(0.5, 0.5), deadzone=(0.22, 0.18),
                           stiffness=3.0)
@@ -591,13 +612,14 @@ def seg_D():
 def seg_E():
     t0, t1 = SPANS["E"]
     R.look(exposure=0.1)
-    R.site(95, n_teams=24, ramp_teams=16, porters=110, seed=4)
-    a, b = _hauler_road(95)
+    R.site(D.STAGES["journey"], n_teams=24, ramp_teams=16, porters=110, seed=4)
+    a, b = _hauler_road(D.STAGES["journey"])
     d = (b - a).normalized()
     side = Vector((-d.y, d.x, 0.0))
     c0 = a.lerp(b, 0.42) + side * 5.0
     R.crew("ourE", tuple(c0), (d.x, d.y), n=7, seed=3, step=False, t0=t0, t1=t1, speed=0.35, mocap=True)
-    swap_cargo(sledge_cargo(bpy.data.objects["ourE_sledge"]), toward=(side.x, side.y, 0))
+    swap_cargo(sledge_cargo(bpy.data.objects["ourE_sledge"]),          # the mark toward the pull-back camera
+               toward=tuple(Matrix.Rotation(math.radians(25), 3, "Z") @ Vector((c0.x, c0.y, 0.0)).normalized()))
     rnd = random.Random(95)
     for k in range(18):                                      # more teams on the plateau: hundreds of people hauling
         p = Vector((rnd.uniform(-160, 260), rnd.uniform(200, 460), 0.0))
@@ -653,13 +675,16 @@ F_SET = None                                               # where our block goe
 # HOOK for the hero-block placement in the casing (H singles out our block): set HERO_SPOT = (x, y, z), the centre of
 # our block's outer face in the casing, and every shot that tracks the place (F's goal, H's push-in and ring, I)
 # uses it; None keeps the default place on the south face near the top
-HERO_SPOT = None
+HERO_SPOT = None                                           # set from the pyramid builder's slot below
 
 
 def spot():
     """Our block's place in the casing (world point on the south face) and its height (HERO_SPOT when set)."""
     if HERO_SPOT is not None:
         return Vector(HERO_SPOT)
+    (x, _, z0), _ = PY.slot_place(D.KHUFU, D.HERO_SLOT)     # the centre of our block's outer face, on the casing plane
+    zc = z0 + BLOCK[2] / 2
+    return Vector((x, -G.HALF * (1 - zc / G.HEIGHT), zc))
     z = 123.5
     y = -G.HALF * (1 - z / G.HEIGHT)
     return Vector((3.0, y, z))
@@ -680,20 +705,21 @@ def seg_F():
     t0, t1 = SPANS["F"]
     tau = lambda t: t0 + (t - 36.0) * (t1 - t0) / 9.0       # noqa: E731   the v3 timings, stretched to 10 s
     R.look(exposure=0.1)
-    H = 138.0
+    H = D.STAGES["summit"]
     cores = R.site(H, n_teams=10, ramp_teams=0, porters=60, chunks=24, seed=6)
     chunks = [o for o in cores if o.name.startswith("core")]
     ramp = bpy.data.objects.get("ramp")
-    for k, o in enumerate(chunks):
-        t_on = tau(36.3 + 7.5 * max(0, k - 7) / (len(chunks) - 8))
-        R.vis_key(o, 0, k < 8)
-        if k >= 8:
-            R.vis_key(o, t_on, True)
+    late = [o for o in chunks if o["z_top"] > D.STAGES["journey"] + 0.01]   # F starts where E left it
+    for o in chunks:
+        R.vis_key(o, 0, o not in late)
+    for k, o in enumerate(late):
+        R.vis_key(o, tau(36.3 + 7.5 * k / max(1, len(late) - 1)), True)
+    s0 = D.STAGES["journey"] / H                            # the ramp's height factor at the start
     ra, rb = tau(36.0), tau(44.0)
     if ramp:
-        R.obj_key(ramp, "scale", Vector((1, 1, 0.35)), ra)
+        R.obj_key(ramp, "scale", Vector((1, 1, s0)), ra)
         R.obj_key(ramp, "scale", Vector((1, 1, 1.0)), rb)
-    s = lambda t: 0.35 + 0.65 * min(1.0, max(0.0, (t - ra) / (rb - ra)))    # noqa: E731   ramp height factor
+    s = lambda t: s0 + (1 - s0) * min(1.0, max(0.0, (t - ra) / (rb - ra)))    # noqa: E731   ramp height factor
     so = R.sun_key(170, 52, 7.0, (1.0, 0.82, 0.6))
     S.nishita_world(170, 52, strength=0.18)
     skyn = R.sc.world.node_tree.nodes["Sky Texture"]
@@ -733,7 +759,7 @@ def seg_F():
            for i, area in enumerate(((-140.0, 140.0, G.HALF + 6, G.HALF + 40), (-G.HALF - 40, -G.HALF - 6, -140.0, 140.0)))]
     log(f"F: {nsF} sledge teams converging on the ramp, belt {fsF}")
     blk = hero_block(face="-Y")
-    goal = spot() + Vector((0.0, 0.7, -BLOCK[2] / 2))
+    goal = Vector(PY.slot_place(D.KHUFU, D.HERO_SLOT)[0])     # its place in the casing (left empty by the builder)
     t_up, t_across, t_set = t0 + 0.5, t0 + 5.8, t0 + 7.2
     pts = []
     for i in range(41):                                       # up the ramp until it meets the growing pyramid
@@ -784,22 +810,28 @@ def seg_F():
 def seg_G():
     t0, t1 = SPANS["G"]
     R.look(exposure=0.2)
-    H = 136.0
+    H = D.STAGES["summit"]
     R.site(H, n_teams=10, ramp_teams=10, porters=70, seed=8)
     w = G.HALF * (1 - H / G.HEIGHT) - 1.2
     R.box("last_block", -1.0, 1.0, -0.8, 0.8, H, H + 1.1, R.M_block())
+    blk = hero_block(face="-Y")                              # our block, set in the top course: its mark faces south
+    loc, rz = PY.slot_place(D.KHUFU, D.HERO_SLOT)
+    blk.location, blk.rotation_euler = loc, (0.0, 0.0, rz)
+    blk["wk_set_in"] = "-Y"                                  # laid in its course (sceneqa: not a standing prop)
     rnd = random.Random(9)
     for i in range(14):
         a = i / 14 * 2 * math.pi + rnd.uniform(-0.1, 0.1)
         r = rnd.uniform(2.0, w - 0.6)
         P.person(rnd.choice(R.BODIES), rnd.choice(("cheer", "cheer", "point", "stand")), (r * math.cos(a), r * math.sin(a), H),
                  a + math.pi / 2 + rnd.uniform(-0.6, 0.6), seed=rnd.randrange(10 ** 6))
-    _a().person("cheer", (2.4, -1.4, H), math.atan2(13.4, -4.6) + 0.7, seed=79, cast="gang_leader",
-                look_at=(-10.0, -5.0, H + 5.0))  # the gang leader cheers, head turned to the camera
+    _a().person("cheer", (2.4, -1.4, H), math.atan2(8.4, -14.1) + 0.7, seed=79, cast="gang_leader",
+                look_at=(-6.0, -15.5, H + 3.0))  # the gang leader cheers, head turned to the camera
     R.sky(230, 18, strength=0.18, key=7.0, colour=(1.0, 0.72, 0.45), mist=(200, 9000, 0.22, (0.86, 0.80, 0.74)))
-    keys = [R.k8(t0, (-11, -6, H + 2.5), (0, 0, H + 1.0), 20),
-            R.k8(t0 + 2.2, (-10, -5, H + 5.5), (2, 0.5, H + 0.6), 20),
-            R.k8(t1, (-9, -4.5, H + 10.5), (4, 1.0, H - 0.6), 20)]
+    # from the south-south-west, above the south face: our block (its mark) in the lower third, the cheering
+    # crew on the summit behind it, the valley to the north-east
+    keys = [R.k8(t0, (-6.0, -15.5, H + 2.6), (2.5, -5.0, H + 0.4), 22),
+            R.k8(t0 + 2.2, (-5.0, -14.5, H + 5.0), (3.0, -3.5, H + 0.6), 22),
+            R.k8(t1, (-4.0, -13.5, H + 9.5), (4.0, -1.5, H - 0.4), 22)]
     return keys, [(t0, 0.2)]
 
 
@@ -813,11 +845,14 @@ def hi_keys():
     p = spot()
     keys = [R.k8(54.7, (470, -150, 26), (0, 0, 62), 28),
             R.k8(58.0, (300, -330, 40), (0, 0, 64), 28),
-            R.k8(61.0, (42, -160, 108), (p.x, p.y, p.z - 2.5), 40),
-            R.k8(64.0, (14, -68, 121), (p.x, p.y, p.z - 0.2), 60),
-            R.k8(64.6, (13.8, -67.0, 121.1), (p.x, p.y, p.z - 0.2), 60),
-            R.k8(68.0, (60, -300, 40), (0, -60, 45), 34),          # after the wipe: back and down to the visitors
+            R.k8(61.0, (p.x + 39.0, p.y - 141.85, p.z - 15.5), (p.x, p.y, p.z - 2.5), 40),     # relative to our place
+            R.k8(64.0, (p.x + 11.0, p.y - 49.85, p.z - 2.5), (p.x, p.y, p.z - 0.2), 60),
+            R.k8(64.6, (p.x + 10.8, p.y - 48.85, p.z - 2.4), (p.x, p.y, p.z - 0.2), 60),
+            R.k8(68.0, (60, -300, 40), (0, -40, 60), 32),          # after the wipe: back over the ruin to the visitors
             R.k8(72.0, (300, -420, 60), (0, 0, 60), 28)]
+    # I: the pull back keeps the horizon on the upper third (sceneqa: it sat mid-frame): the camera stays high over
+    # the plateau (~100 m) on the same aim, the truncated top in frame, today's visitors at the foot below
+    keys = CAM.on_horizon(keys, 2 / 3, move="eye", times=(68.0, 72.0))
     return CAM.path(keys, ease=[64.6], settle=[(64.0, 0.012, 0.3)])
 
 
@@ -826,6 +861,11 @@ def seg_H():
     R.look(exposure=-0.1)
     R.ground()
     R.white_pyramid()
+    blk = hero_block(face="+Y")                              # the mark faces the core (hidden until J)
+    EKS.dress_to_slope(blk, D.KHUFU.slope_deg, face="-Y")    # its outer face dressed with the casing, 3 mm proud
+    loc, rz = PY.slot_place(D.KHUFU, D.HERO_SLOT)
+    blk.location, blk.rotation_euler = loc, (0.0, 0.0, rz)
+    blk["wk_set_in"] = "-Y"                                  # set into the casing (not standing on the ground)
     wp = bpy.data.objects.get("white_pyramid")                # joints and wear that hold up near our block's place
     if wp:
         p_ = spot()
@@ -835,7 +875,8 @@ def seg_H():
     R.fields(340, 2000, -2000, 2000)
     R.block_piles(40, (125, 240, -60, 60), seed=23, white=True)
     R.water("canal_h", 350, 900, -14, 14)
-    R.palms_along([(x, y) for x in range(270, 440, 16) for y in range(-420, 440, 30) if abs(y) > 40], seed=21, spacing_jitter=9)
+    # palms only on the floodplain, below the escarpment (its foot ~330-350 m): none on the dry plateau by the mastabas
+    R.palms_along([(x, y) for x in range(350, 446, 16) for y in range(-420, 440, 30) if abs(y) > 40], seed=21, spacing_jitter=9)
     rnd = random.Random(60)
     for i in range(5):
         b = R.boat(f"wboat{i}", (520 + i * 70, rnd.uniform(-6, 6), 0), math.pi, L=14, crew=2, seed=60 + i)
@@ -879,7 +920,7 @@ def seg_I():
     rnd = random.Random(2026)
     t0, t1 = SPANS["I"]
     for k in range(60):
-        x, y = rnd.uniform(-40, 120), rnd.uniform(-190, -125)
+        x, y = rnd.uniform(-40, 90), rnd.uniform(-150, -118)     # at the foot of the south face (in the last frames)
         _a().person(kind(rnd.choice(("walk", "walk2", "stroll", "talkA", "point")), "walk"), (x, y, 0.0),
                     rnd.uniform(0, 6.28), seed=900 + k, frames=(F(t0), F(t1)))
     HERO["point"] = spot()
@@ -899,17 +940,14 @@ def seg_J():
                                                            tint_mix=kw.get("tint_mix", 0.0), bright=kw.get("bright", 1.0)),
                  rough=("worn_rock_natural_01", 1.2, dict(tint=(0.93, 0.84, 0.68), tint_mix=0.5, bright=1.15)),
                  white=("sandstone_cracks", 1.4, dict(tint=(1.0, 0.97, 0.90), tint_mix=0.6, bright=1.35)),
-                 mortar=("white_rough_plaster", 1.0, dict(tint=(0.90, 0.85, 0.75), tint_mix=0.4, bright=1.0)))
+                 mortar=("white_rough_plaster", 1.0, dict(tint=(0.86, 0.74, 0.56), tint_mix=0.7, bright=1.0)))
     root, blk = MC.wall("cairo_wall", length=14.0, height=7.0, origin=(-7.0, 0.0, 0.0), facing=0.0, seed=1356,
                         hero_at=(0.56, 0.36), arch=dict(at=0.2, width=2.4, height=3.8))
     MC.wall("cairo_wall_side", length=10.0, height=6.0, origin=(7.0, 0.0, 0.0), facing=math.radians(-70), seed=7)
-    img = decal.image("crew_mark", marks.crew_mark())
-    m = decal.material("crew_mark_paint", img, colour=marks.OCHRE, opacity=0.6, wear=0.62)
-    L, _, Hh = blk["dims"]
-    dec = decal.on_face(blk, "-Y", (L, 0.12, Hh), m, name="cairo_mark", fill=0.8)
-    h = _hero()
-    h.obj, h.mark = blk, dec
-    HERO.update(block=blk, mark=dec, focus="mark", fstop=5.6)
+    h = _hero()                                              # the wall's slab -> our block, face flush with the wall
+    blk = h.swap(blk, lambda sz: _stone(sz), face="-Y", align="front", mark=dict(_mark(), opacity=0.9, wear=0.25))
+    Hh = BLOCK[2]
+    HERO.update(block=blk, mark=h.mark, focus="mark", fstop=5.6)
     fauna.flock("pigeons", (-3.0, 6.0), n=7, radius=7, h=10.5, seed=3, dark=False, span=0.7)   # behind the wall, above it
     # where and when (preview: a wall close-up with no cue): a Mamluk minaret over the roofs behind the wall and
     # people passing in the street, seen in the wide opening before the push-in
@@ -917,6 +955,8 @@ def seg_J():
         from worldkit.kits.medieval_cairo import street as MCS
         MCS.minaret("cairo_minaret", (9.0, 62.0, 0.0), height=42.0, seed=5)
         MCS.minaret("cairo_minaret2", (-26.0, 120.0, 0.0), height=48.0, seed=9)
+        # the street in front of the wall: packed earth (preview: the desert's rippled sand, with moire)
+        MCS.ground("cairo_street", (-30.0, 30.0, -40.0, 1.0), seed=3)
     except Exception as e:                                     # the kit piece is optional
         log(f"J: minaret skipped ({type(e).__name__}: {e})")
     # walking along the wall, away from the mark's line of sight (never between the lens and the mark at the end)
@@ -925,7 +965,7 @@ def seg_J():
         _a().person(kind(k, "walk"), (x, y, 0.0), f, seed=700 + i, frames=(F(t0), F(t1)))
     R.sky(120, 30, strength=0.18, key=6.5, colour=(1.0, 0.86, 0.70), mist=(40, 900, 0.25, (0.92, 0.86, 0.78)))
     bpy.context.view_layer.update()
-    c = blk.matrix_world @ Vector((0.0, -0.06, Hh / 2))
+    c = blk.matrix_world @ Vector((0.0, -BLOCK[1] / 2, Hh / 2))
     keys = [R.k8(t0, (c.x + 2.4, c.y - 11.5, c.z + 1.5), (c.x - 0.4, c.y + 6.0, c.z + 4.6), 22),
             R.k8(t0 + 1.4, (c.x + 1.2, c.y - 6.0, c.z + 0.4), (c.x, c.y, c.z + 0.6), 32),
             R.k8(t1, (c.x + 0.45, c.y - 2.6, c.z + 0.35), (c.x, c.y, c.z), 45)]
