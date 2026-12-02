@@ -163,7 +163,7 @@
    "dur": 4.0,
    "voice": [
     0.05,
-    "The world's oldest diary? It's about stones like this one.",
+    "World's oldest diary? Blocks like this one.",
     {
      "emphasis": [
       "oldest",
@@ -179,7 +179,7 @@
    "dur": 8.0,
    "voice": [
     0.3,
-    "Tura, twenty-five sixty BC. A crew called the Friends of Khufu cuts it free... and paints their name on it.",
+    "At Tura, a crew called the Friends of Khufu cuts it free... and paints their name on it.",
     {
      "emphasis": [
       "Friends",
@@ -341,7 +341,7 @@
    "label": "Illustrative: a reused casing block",
    "voice": [
     0.3,
-    "Still there. Signed: Friends of Khufu.",
+    "Still there. Friends of Khufu.",
     {
      "emphasis": [
       "Still",
