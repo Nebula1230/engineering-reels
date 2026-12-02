@@ -394,9 +394,11 @@ def seg_B():
         return -20 + v * (t - t0)
     # look pass: from 36 m the boat was a sliver over a sea of grey water. Ride alongside at ~12 m, low, on our
     # block (cargo1, ~3.6 m aft of the boat's centre, mark facing south), then drift ahead to the bow and the river
-    keys = [R.k8(t0, (bx(t0) - 9, -1.5, 3.0), (bx(t0) - 3.6, 10, 2.4), 28),
-            R.k8(16.0, (bx(16.0) - 5, -0.5, 2.6), (bx(16.0) - 3.6, 10, 2.3), 32),
-            R.k8(t1, (bx(t1) + 2, -3.0, 4.2), (bx(t1) + 10, 12, 3.0), 26)]
+    # preview: at 2.6-4.2 m the camera sat below the deck and the hull side filled a third of the frame. Above the
+    # gunwale (7-8 m), looking down onto the deck: the block, its mark and the crew read; the hull stays low
+    keys = [R.k8(t0, (bx(t0) - 9, -2.5, 7.8), (bx(t0) - 3.6, 10, 2.6), 28),
+            R.k8(16.0, (bx(16.0) - 5, -1.5, 7.0), (bx(16.0) - 3.6, 10, 2.5), 30),
+            R.k8(t1, (bx(t1) + 2, -3.5, 8.0), (bx(t1) + 10, 12, 2.8), 26)]
     return keys, [(t0, 0.25)]
 
 

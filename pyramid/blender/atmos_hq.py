@@ -67,7 +67,7 @@ def shots(bounds=None):
         # E pull back over hundreds of sledges, noon: dust over the teams and the ramp foot
         "E": dict(preset="noon", regions=[
             dict(kind="dust", bounds=(-170, 270, 190, 470, 0, 6), density=0.0015),
-            dict(kind="dust", bounds=(*zE, 0, 10), density=0.006)]),
+            dict(kind="dust", bounds=(*zE, 0, 10), density=0.0025)]),     # preview: 0.006 read as white blobs
         # F timelapse (animated Nishita sky): haze colour follows the sky in frame; a light dust layer, no shimmer
         "F": dict(preset="morning", shimmer=0.0, regions=[
             dict(kind="dust", bounds=(-60, 250, yF - 30, yF + 130, 0, 6), density=0.003)]),
