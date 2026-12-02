@@ -106,6 +106,10 @@ The user wants AI 3D models used both to **improve results** (detail where proce
 
 ## 6. Finishing a change (checklist)
 - [ ] Generic: no project names in engine/kit code; new knobs documented.
+- [ ] **A bug fix closes the bug class, not the instance** (user rule, 2026-12-02):
+  - Fix it in the engine or kit, with defaults right for any video. Never patch it per shot.
+  - Add a guard that would have caught it: a `worldkit/sceneqa.py` check (it runs after every build and writes `OUT/sceneqa.json`) or a pytest.
+  - Trace bugs seen in frames with `scripts/whois.py`, and review whole runs with `scripts/contact_sheet.py`.
 - [ ] `docs/modules.md` (and `docs/pipeline.md` for flow changes) updated.
 - [ ] Existing projects still build with identical fingerprints, and `new_video.py --template reel` still builds.
 - [ ] Commit to both repos, with no AI co-author trailer, and push. Rebuild the bundle for the user.
