@@ -15,6 +15,7 @@ Overlaps (G/H flash, H/I wipe) share the camera, so the transitions are in-camer
 The mark (gang graffiti in the style of "Friends of Khufu", Khufu's cartouche, a levelling line) is illustrative.
 """
 import math
+import os
 import random
 
 import bmesh
@@ -567,27 +568,24 @@ def seg_D():
             for t, v in ((t0 + 0.40, 0.0), (t0 + 0.55, full), (t0 + 2.2, 0.0)):
                 inp.default_value = v
                 inp.keyframe_insert("default_value", frame=F(t))
-    pr = P.person(R.BODIES[2], "pour", tuple(front + d * 0.9 + side * 1.1), math.atan2(side.x, -side.y), seed=21, parent=g)
     # the gang leader directs the pourer from the far side of the crew (preview: on the camera side he hid the mark)
     _a().person("overseer", tuple(c0 + front + d * 3.2 - side * 2.6), math.atan2(-side.x, side.y), seed=78, cast="gang_leader",
-                look_at=tuple(c0 + front + d * 1.8 + side * 1.1 + Vector((0, 0, 1.4))))
-    wet = EKM.wet_sand(bpy.data.materials.get("plateau"))
-    strip = R.box("wet_strip", -0.9, 0.9, 0, 1, 0.02, 0.03, wet)
-    strip.rotation_euler = (0, 0, facing)
-    strip.location = c0 + front + d * 0.6
-    strip.location.z = 0.0                                   # on the sand (preview: it floated 0.4 m)
-    R.obj_key(strip, "scale", Vector((1, 0.2, 1)), t0 + 2.0)
-    R.obj_key(strip, "scale", Vector((1, 0.45 * 9.0 + 2.5, 1)), t1)
-    import kit
-    stream = kit.rope("water", [(0, 0, 1.0), (0.1, 0, 0.6), (0.14, 0, 0.0)], radius=0.03)
-    stream.data.materials.clear()
-    stream.data.materials.append(R.mat("water_stream", (0.75, 0.85, 0.9), 0.05, trans=0.9, ior=1.33))
-    hand = (P.joint(pr, "wristL") + P.joint(pr, "wristR")) / 2
-    stream.parent = g
-    stream.location = hand - side * 0.3 - Vector((0, 0, 0.1)) - c0
-    stream.scale = (1, 1, (hand.z - 0.1))
-    R.vis_key(stream, 0, False)
-    R.vis_key(stream, t0 + 2.3, True)
+                look_at=tuple(c0 + front + d * 0.5 - side * 0.75 + Vector((0, 0, 1.4))))
+    # the water pourer (preview audit DEFG-03: the old still-era "pour" template rendered as a lump on the nose, and
+    # nobody was seen pouring): a library agent walking with the sledge just ahead of its nose, on the far side (the
+    # camera looks down past him at the block's marked face), his inner (left) hand tipping a clay jar forward; the
+    # water lands in front of the far runner from the moment the "wetsand" line starts (worldkit.actions.pour), and
+    # the wet strip grows from there as the sledge follows. sceneqa actor_unseen checks he is seen while he pours
+    from worldkit import actions
+    from worldkit.kits.egypt_ok import costume as EKC
+    t_pour = actions.cue(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "reel.json"), "wetsand")
+    sl = bpy.data.objects["wet_sledge"]
+    gauge = dict(sl.get("wk_sledge", {})).get("gauge", 0.42)
+    nose = Vector((front.x, front.y, 0.0))
+    pr = _a().person("stroll", tuple(nose + d * 0.5 - side * 0.75), facing, seed=21, parent=g, speed=0.45, travel=False)
+    actions.pour(pr, tuple(nose + d * 0.85 - side * gauge), t_pour, t1, fps=FPS, hand="Left", vessel=EKC.prop_mesh("jar"),
+                 scale=1.25, wet=EKM.wet_sand(bpy.data.materials.get("plateau")), wet_width=1.8,
+                 wet_offset=tuple(side * gauge), wet_back=0.4, wet_name="wet_strip", name="pourer")
     R.scatter_people((-60, 40, 15, 80), 20, ("walk", "carry_head", "stand"), seed=12)
     R.crew("bg1", (-40, 30, 0), (-1, 0.2), n=5, seed=13, step=False)
     R.sky(150, 58, strength=0.2, key=7.5, colour=(1.0, 0.93, 0.84), mist=(30, 900, 0.35, (0.95, 0.88, 0.78)))

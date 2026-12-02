@@ -39,6 +39,7 @@ import kit
 from worldkit import fauna
 from worldkit.kits.egypt_ok import _base as EKB
 from worldkit.kits.egypt_ok import hauling as EKH
+from worldkit.kits.egypt_ok import masonry as EKMS
 from worldkit.kits.egypt_ok import materials as EKM
 from worldkit.kits.egypt_ok import proplib as EKP
 from worldkit.kits.egypt_ok import pyramid as PY
@@ -164,47 +165,11 @@ SKETCHFAB_VEG = [
 
 # ================================================================== harbour quay, causeway
 def quay(x0, x1, y0, y1, z0, z1, material):
-    """Stone quay: core, ashlar face toward the water (+X), paving, stairs down, mooring posts, cargo."""
-    core = _ORIG["box"]("quay", x0, x1 - 0.9, y0, y1, z0, z1 - 0.2, material)
-    core["detailed"] = 1
-    rnd = random.Random(31)
-    col = small_set(False)
-    nv = len(col.objects)
-    pts = []
-    for c, zc in enumerate((z0, z0 + 0.72)):                      # two courses of facing blocks
-        y = y0 + (0.7 if c else 0.0)
-        while y < y1 - 0.5:
-            vi = rnd.randrange(nv)
-            Lb = col.objects[vi]["dims"][0]
-            pts.append((x1 - 0.5, y + Lb / 2, zc, 0, 0, math.pi / 2 + rnd.gauss(0, 0.01), 1, 1, 0.72 / 0.85, vi))
-            y += Lb + rnd.uniform(0.015, 0.03)
-    x = x0 + 0.1                                                 # paving slabs on top
-    while x < x1 - 0.2:
-        y = y0
-        while y < y1 - 0.3:
-            vi = rnd.randrange(nv)
-            dl, dd, _h = col.objects[vi]["dims"]
-            pts.append((x + 0.5, y + 0.55, z1 - 0.2, 0, 0, rnd.choice((0, math.pi)) + rnd.gauss(0, 0.01), 0.98 / dl, 1.08 / dd, 0.2 / _h, vi))
-            y += 1.1 + rnd.uniform(0.01, 0.03)
-        x += 1.0 + rnd.uniform(0.01, 0.03)
-    face = instancer("quay_stone", col, pts, parent=core)
-    bm = bmesh.new()                                            # stairs down into the harbour
-    for yc in (y0 + 18, (y0 + y1) / 2 - 6, y1 - 22):
-        for k in range(6):
-            zt = z1 - k * (z1 + 0.6) / 6
-            S.add_box(bm, x1, x1 + 0.45 * (k + 1), yc - 1.6, yc + 1.6, -0.8, zt)
-    st = S.mesh_obj("quay_steps", bm, _mat("stair_stone", "sandstone_cracks", 2.0, (0.95, 0.88, 0.74), 0.65, 1.15, sat=0.5))
-    st.parent = core
-    _, K = props()
-    gear = []
-    y = y0 + 3
-    while y < y1 - 2:                                            # mooring posts
-        gear.append((x1 - 0.45, y, z1 - 0.5, 0, 0, rnd.uniform(0, 6.28), 1.1, 1.1, 0.8, rnd.choice(K["post"])))
-        y += rnd.uniform(6.5, 9.0)
-    gear += camp_points((x0 + 0.5, x1 - 1.3, y0 + 2, y1 - 2), 70, rnd, z=z1)
-    instancer("quay_gear", VSETS["props"], gear, parent=core)
-    log(f"quay: {len(pts)} stones, {len(gear)} posts and props")
-    _ = face
+    """The harbour quay (kit masonry.quay): facing courses with a dark waterline course, an uneven coping flush
+    with the face, paving behind it, stairs into the water, mooring posts, cargo. `material` (the old box's) is
+    not used: the quay has its own harbour masonry (preview audit AQBC-63: a white bevelled rim)."""
+    core = EKMS.quay("quay", x0, x1, y0, y1, z0, z1, water="+x", seed=31)
+    log("quay: courses, coping, paving, stairs, posts and cargo")
     return core
 
 
@@ -232,28 +197,32 @@ def box(name, x0, x1, y0, y1, z0, z1, material):
 
 
 # ================================================================== the site: camps around the work
+TRACKS = []                              # haul roads laid by site(): painted into the ground by ground_tracks()
+
+
 def track(name, pts, width=7.0, z=0.03):
-    """A compacted haul road (tafla, darkened by water and traffic) along a polyline on level ground."""
-    m = bpy.data.materials.get("haul_track") or desaturate(_mat("haul_track", "mud_cracked_dry_03", 2.0, (0.62, 0.52, 0.40), 0.7, 0.85,
-                                                                rough_add=-0.1), 0.6)
-    bm = bmesh.new()
-    P = [Vector((x, y, 0.0)) for x, y in pts]
-    dense = []
-    for a, b in zip(P[:-1], P[1:]):
-        n = max(1, int((b - a).length / 4.0))
-        dense += [a.lerp(b, i / n) for i in range(n)]
-    dense.append(P[-1])
-    rows = []
-    for i, p in enumerate(dense):
-        t = (dense[min(i + 1, len(dense) - 1)] - dense[max(i - 1, 0)]).normalized()
-        sd = Vector((-t.y, t.x, 0.0))
-        w = width * (0.9 + 0.2 * noise.noise(Vector((p.x / 30.0, p.y / 30.0, 1.0))))
-        rows.append((bm.verts.new(p - sd * w / 2 + Vector((0, 0, z))), bm.verts.new(p + sd * w / 2 + Vector((0, 0, z)))))
-    for (a0, a1), (b0, b1) in zip(rows[:-1], rows[1:]):
-        bm.faces.new((a0, a1, b1, b0))
-    o = S.mesh_obj(name, bm, m)
-    o["detailed"] = 1
-    return o
+    """A compacted haul road along a polyline, queued for the ground material (worldkit.terrain.add_tracks, run by
+    ground_tracks() once the terrain exists): darker trodden ground with runner grooves, blended into the sand.
+    Never a mesh decal laid on the ground (preview audit DEFG-21/43: tile-like cracked-mud plates with hard
+    edges, grey tarmac roads; guard: worldqa ground_decal). `z` is kept for the old signature."""
+    t = {"name": name, "pts": [[float(x), float(y)] for x, y in pts], "width": float(width)}
+    TRACKS.append(t)
+    return t
+
+
+def ground_tracks(mat=None):
+    """Paint the queued haul roads into the ground material (default: the blended terrain material); a ground
+    without it (offline fallback, flat close-up shots) gets none, logged."""
+    if not TRACKS:
+        return None
+    from worldkit import terrain
+    m = mat or bpy.data.materials.get("terrain_blend")
+    if m is None:
+        log(f"haul tracks skipped ({len(TRACKS)}): no blended terrain material")
+        return None
+    img = terrain.add_tracks(m, [{"pts": t["pts"], "width": t["width"]} for t in TRACKS])
+    log(f"haul tracks: {len(TRACKS)} roads painted into {m.name}")
+    return img
 
 
 def site(height, n_teams=6, ramp_teams=8, town_on=True, harbour_on=True, nile_on=True, chunks=1, porters=60, seed=0):
@@ -324,23 +293,11 @@ def house(name, x, y, w, d, h, rnd, door_side=-1):
 
 def crow_wall(x0=95.0, x1=295.0, y=-172.0):
     """The Wall of the Crow (Heit el-Ghurab): ~200 m of huge limestone blocks, 10 m thick, 10 m high, with a
-    roofed gateway (the real one is ~400 m south of Khufu; compressed here like the rest of the layout)."""
-    m = bpy.data.materials.get("crow_stone") or desaturate(S.pbr("crow_stone", "large_sandstone_blocks", 4.5, tint=(0.95, 0.87, 0.72),
-                                                                  tint_mix=0.6, bright=1.25), 0.55)
-    gx, gw, gh, H = (x0 + x1) / 2 + 20, 2.4, 7.0, 9.8
-    bm = bmesh.new()
-
-    def seg(a, b):
-        prof = ((-5.0, 0.0), (5.0, 0.0), (3.2, H), (-3.2, H))     # battered: 10 m at the base, 6.4 m on top
-        vs = [bm.verts.new((xx, y + dy, zz)) for xx in (a, b) for (dy, zz) in prof]
-        for f in ((0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
-            bm.faces.new([vs[i] for i in f])
-    seg(x0, gx - gw / 2)
-    seg(gx + gw / 2, x1)
-    S.add_box(bm, gx - gw / 2 - 0.1, gx + gw / 2 + 0.1, y - 4.0, y + 4.0, gh, H)       # roof over the gateway
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    o = S.mesh_obj("crow_wall", bm, m)
-    FOOTPRINTS.append((x0, x1, y - 6, y + 6))
+    roofed gateway (the real one is ~400 m south of Khufu; compressed here like the rest of the layout). Kit
+    masonry.battered_wall: courses, stretches of weathered uneven height, rubble at its foot (preview audit
+    DEFG-29: a flat grey slab with a ruler-straight top)."""
+    gx = (x0 + x1) / 2 + 20
+    o = EKMS.battered_wall("crow_wall", (x0, y), (x1, y), height=9.8, base=10.0, top=6.4, gate=(gx - x0, 2.4, 7.0), seed=172)
     log("Wall of the Crow")
     return o
 
@@ -362,14 +319,6 @@ def _pyramid_mesh(bm, cx, cy, half, h):
     vs = [bm.verts.new(p) for p in ((cx - half, cy - half, 0), (cx + half, cy - half, 0), (cx + half, cy + half, 0),
                                     (cx - half, cy + half, 0), (cx, cy, h))]
     for f in ((0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)):
-        bm.faces.new([vs[i] for i in f])
-
-
-def _frustum(bm, x0, x1, y0, y1, z0, z1, inset):
-    vs = [bm.verts.new(p) for p in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
-                                    (x0 + inset, y0 + inset, z1), (x1 - inset, y0 + inset, z1), (x1 - inset, y1 - inset, z1),
-                                    (x0 + inset, y1 - inset, z1))]
-    for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
         bm.faces.new([vs[i] for i in f])
 
 
@@ -454,18 +403,16 @@ def queens():
 
 
 def mastabas():
-    """The Eastern Cemetery: rows of mastaba tombs (battered walls, flat tops, a chapel niche facing east)."""
-    lime = bpy.data.materials.get("pave")
+    """The Eastern Cemetery: rows of mastaba tombs (kit masonry.mastabas: battered bodies laid in courses, a
+    chamfered top, false-door niches and an offering chapel facing east, their own masonry; preview audit HIJ-08:
+    sugar cubes in the paving material)."""
     rnd = random.Random(77)
-    bm = bmesh.new()
+    sites = []
     for cxm in (222.0, 241.0, 260.0):
         for cym in (-45.0, -80.0, -115.0, -150.0, -185.0):
             w, d, h = rnd.uniform(11, 14), rnd.uniform(22, 27), rnd.uniform(4.5, 6.5)
-            _frustum(bm, cxm - w / 2, cxm + w / 2, cym - d / 2, cym + d / 2, 0, h, 0.9)
-            S.add_box(bm, cxm + w / 2 - 0.1, cxm + w / 2 + 2.6, cym + d * 0.2, cym + d * 0.2 + 3.2, 0, 2.8)
-            FOOTPRINTS.append((cxm - w / 2 - 1, cxm + w / 2 + 3, cym - d / 2 - 1, cym + d / 2 + 1))
-    o = S.mesh_obj("mastabas", bm, lime)
-    return o
+            sites.append((cxm, cym, w, d, h))
+    return EKMS.mastabas("mastabas", sites, facing="+x")
 
 
 def khafre_cap():
@@ -499,8 +446,11 @@ def khafre_cap():
 
 # ================================================================== per-shot extras
 def shores():
-    """Every water surface gets a dark wet mud bank and reed clumps along its edges (the canals and the
-    Nile read as flat blue rectangles in the first preview). Parented to the water, so they drop with it."""
+    """Every water surface gets a dark wet mud bank and reed clumps along its banks (the canals and the Nile read
+    as flat blue rectangles in the first preview). Only real banks (worldkit.shores): where another surface
+    continues the water (the canal's mouth on the harbour) there is neither mud nor reeds (preview audit AQBC-59:
+    reeds floating mid-basin; guard: worldqa on_water). Parented to the water, so they drop with it."""
+    from worldkit import shores as SH
     waters = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.data.materials and o.data.materials[0]
               and o.data.materials[0].name.startswith("nile")]
     if not waters:
@@ -509,52 +459,39 @@ def shores():
     for o in waters:
         xs = [v.co.x for v in o.data.vertices]
         ys = [v.co.y for v in o.data.vertices]
-        rects.append((o, min(xs), max(xs), min(ys), max(ys)))
-    inside = lambda x, y, pad=0.6: any(r[1] - pad < x < r[2] + pad and r[3] - pad < y < r[4] + pad for r in rects)  # noqa: E731
+        rects.append((min(xs), max(xs), min(ys), max(ys)))
     bank = desaturate(_mat("wet_bank", "sandy_gravel", 1.4, (0.36, 0.29, 0.21), 0.85, 0.75, rough_add=-0.35), 0.7)
     col, K = props()
     rnd = random.Random(99)
+    runs = SH.bank_runs(rects, probe=1.5)
+    reeds = SH.reeds_by_rect(rects, K["reed"], seed=99, probe=1.5)
     n_r = 0
-    for (o, x0, x1, y0, y1) in rects:
+    for i, o in enumerate(waters):
         bm = bmesh.new()
-        pts = []
-        for (ax, ay, bx, by, nx, ny) in ((x0, y0, x1, y0, 0, -1), (x1, y0, x1, y1, 1, 0), (x1, y1, x0, y1, 0, 1), (x0, y1, x0, y0, -1, 0)):
+        for (j, ax, ay, bx, by, nx, ny) in runs:
+            if j != i:
+                continue
             L = math.hypot(bx - ax, by - ay)
             n = max(1, int(L / 4.0))
-            for i in range(n):
-                u0, u1 = i / n, (i + 1) / n
-                cx, cy = ax + (bx - ax) * (u0 + u1) / 2 + nx * 1.5, ay + (by - ay) * (u0 + u1) / 2 + ny * 1.5
-                if inside(cx, cy, 0.0):
-                    continue
+            for k in range(n):
+                u0, u1 = k / n, (k + 1) / n
                 p0 = (ax + (bx - ax) * u0, ay + (by - ay) * u0)
                 p1 = (ax + (bx - ax) * u1, ay + (by - ay) * u1)
                 vs = [bm.verts.new((p0[0], p0[1], 0.17)), bm.verts.new((p1[0], p1[1], 0.17)),
                       bm.verts.new((p1[0] + nx * rnd.uniform(2.5, 4.0), p1[1] + ny * rnd.uniform(2.5, 4.0), 0.17)),
                       bm.verts.new((p0[0] + nx * rnd.uniform(2.5, 4.0), p0[1] + ny * rnd.uniform(2.5, 4.0), 0.17))]
                 bm.faces.new(vs)
-            t = 0.0
-            while t < L:                                         # reeds in patches along the edge
-                dens = 0.5 + 0.5 * noise.noise(Vector((t / 40.0, ax / 97.0, ay / 89.0)))
-                t += rnd.uniform(0.5, 1.4) / max(0.15, dens)
-                if dens < 0.32:
-                    continue
-                u = t / L
-                off = rnd.uniform(-0.6, 2.6)
-                x, y = ax + (bx - ax) * u + nx * off, ay + (by - ay) * u + ny * off
-                if off > 0.6 and inside(x, y):
-                    continue
-                s_ = rnd.uniform(0.7, 1.25)
-                pts.append((x, y, 0.1, 0, 0, rnd.uniform(0, 6.28), s_, s_, s_ * rnd.uniform(0.8, 1.2), rnd.choice(K["reed"])))
         if bm.faces:
             b = S.mesh_obj(o.name + "_bank", bm, bank)
             b.parent = o
             b["detailed"] = 1
         else:
             bm.free()
+        pts = reeds.get(i, [])
         if pts:
             instancer(o.name + "_reeds", col, pts, parent=o)
             n_r += len(pts)
-    log(f"shores: {len(rects)} water surfaces, {n_r} reed clumps")
+    log(f"shores: {len(rects)} water surfaces, {len(runs)} bank stretches, {n_r} reed clumps")
 
 
 def _fix_pour_stream():
@@ -785,6 +722,7 @@ def install(R, W, seg):
     """Route build_reel_v2 / build_still / kit / world_hq builders to the detailed versions."""
     MODE["seg"], MODE["ruin"] = seg, seg == "I"
     _R["mod"] = R
+    del TRACKS[:]
     if not _ORIG:
         _ORIG.update(box=R.box, block_piles=R.block_piles, pyramid_core=R.pyramid_core, white_pyramid=R.white_pyramid,
                      site=R.site, town=R.town, sledge=kit.sledge, stepped=S.stepped_pyramid, house=W._house)

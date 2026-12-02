@@ -168,7 +168,7 @@
    "pyramid/geometry.py",
    "pyramid/gpu/job.json",
    "pyramid/gpu/README.md",
-   "pyramid/gpu/cache/agents_v9.blend",
+   "pyramid/gpu/cache/agents_v10.blend",
    "pyramid/reel.json"
   ],
   "dirs": [

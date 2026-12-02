@@ -525,6 +525,7 @@ def ground(ctx):
         from worldkit import terrain                         # haul tracks along the hero road
         c0, d = D.A_HERO
         terrain.add_tracks(bpy.data.materials["terrain_blend"], [[tuple(c0 - d * 80), tuple(c0 + d * 40)]], width=7.0)
+    D.ground_tracks()                                       # the site's haul roads, painted into the same ground (calls accumulate)
 
 
 def water(ctx):
