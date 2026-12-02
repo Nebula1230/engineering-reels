@@ -41,13 +41,13 @@ def shots(bounds=None):
     return {
         # A hook, golden hour, sun ESE behind the camera: dust round the crew, shafts through the ramp-foot crowds
         # and over the ramp, the half-built pyramid hazed 300 m away
-        "A": dict(preset="golden_hour", regions=[
+        "A": dict(preset="morning", regions=[
             dict(kind="dust", bounds=(40, 85, 300, 330, 0, 4), density=0.002),        # off the hero road (camera)
             dict(kind="shafts", bounds=(*zA, 0, 14), density=0.003),
             dict(kind="shafts", bounds=(-22, 22, wA + 15, yA, 0, 45), density=0.006)]),
         # Q Tura quarry, dawn: sun over the east rim into the dusty pit (ray-marched dust: the pit is small),
         # dust on the floor, low mist on the river and the fields below the hills (the crane-up ends there)
-        "Q": dict(preset="dawn", camera_far=2600, regions=[
+        "Q": dict(preset="morning", camera_far=2600, regions=[
             dict(kind="shafts", bounds=q, density=0.0025),
             dict(kind="dust", bounds=(q[0] + 4, q[1] - 4, q[2] + 4, q[3] - 4, q[4], q[4] + 2.5), density=0.0015),
             dict(kind="mist", bounds=(Q_RIVER[0] - 10, Q_RIVER[1] + 10, -900, 900, Q_PLAIN - 0.8), height=4.0),
@@ -59,13 +59,13 @@ def shots(bounds=None):
             dict(kind="mist", bounds=(-700, 900, 128, 220, 0.0), height=2.5, density=0.004),
             dict(kind="shafts", bounds=(-200, 300, 95, 135, 0, 22), density=0.006, anisotropy=0.6)]),
         # C harbour drone, noon: dust over the quay crowd, shimmer over the floodplain and the plateau
-        "C": dict(preset="noon", regions=[
+        "C": dict(preset="morning", regions=[
             dict(kind="dust", bounds=(285, 340, 155, 305, VALLEY, VALLEY + 4))]),
         # D wet sand, noon close-up: a thin dust layer at the crew, shimmer at the stepped pyramid's base (240 m)
-        "D": dict(preset="noon", regions=[
+        "D": dict(preset="morning", regions=[
             dict(kind="dust", bounds=(-22, 8, -9, 10, 0, 2.5), density=0.002)]),   # 0.006: a white bank over the sledge
         # E pull back over hundreds of sledges, noon: dust over the teams and the ramp foot
-        "E": dict(preset="noon", regions=[
+        "E": dict(preset="morning", regions=[
             dict(kind="dust", bounds=(-170, 270, 190, 470, 0, 6), density=0.0015),
             dict(kind="dust", bounds=(*zE, 0, 10), density=0.0025)]),     # preview: 0.006 read as white blobs
         # F timelapse (animated Nishita sky): haze colour follows the sky in frame; a light dust layer, no shimmer

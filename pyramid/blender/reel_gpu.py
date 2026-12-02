@@ -427,7 +427,22 @@ CONFIG = {
 # light cards (worldkit.lighting): what each shot lights beyond the sun and sky, (subject, kind, strength)
 CARDS = {"A": [("mark", "kicker", 0.6), ("block", "rim", 0.8)], "Q": [("mark", "kicker", 0.5)],
          "D": [("block", "rim", 0.8), ("block", "fill", 0.4), ("mark", "kicker", 0.5)], "J": [("mark", "kicker", 0.4)]}
+# light continuity (worldkit.shot cfg["light"]): the shots of one sequence share one light; only time jumps change it
+LIGHTS = {
+    "journey": dict(name="journey", mood="morning", el=32.0, irradiance=6.8, exposure=0.12),   # quarry -> river -> Giza
+    "summit": dict(name="summit", mood="golden_hour", el=18.0, irradiance=7.0, exposure=0.2),
+    "complete": dict(name="complete", mood="noon", el=40.0, irradiance=8.0, exposure=-0.1),
+    "today": dict(name="today", mood="dawn", el=14.0, irradiance=6.5, exposure=0.1),
+    "cairo": dict(name="cairo", mood="morning", el=30.0, irradiance=6.5, exposure=0.1),
+}
+SEQUENCES = {"journey": "AQBCDE", "summit": "G", "complete": "H", "today": "I", "cairo": "J"}   # F: animated timelapse sky
 _RING = {"C": (23.4, 26.0), "E": (38.2, 41.0), "F": (41.3, 51.0), "H": (60.2, 64.5), "I": (63.5, 69.0), "J": (69.3, 71.6)}
+from worldkit.kits.egypt_ok import palette as _palette   # sand and stone: one albedo per class in every shot
+for _c in CONFIG.values():
+    _c["palette"] = (_palette.PALETTE, _palette.RULES)
+for _seq, _shots in SEQUENCES.items():
+    for _k in _shots:
+        CONFIG[_k]["light"] = LIGHTS[_seq]
 for _k, _c in CONFIG.items():
     _c.setdefault("sky", _SKY.get(_k))
     if _k in _RING:
