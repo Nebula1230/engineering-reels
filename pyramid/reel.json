@@ -22,10 +22,6 @@
    0.04
   ],
   "gap": 0.12,
-  "reverb": {
-   "ir": "../voyager/voice/space_ir.wav",
-   "wet": 0.2
-  },
   "loudness": {
    "I": -14,
    "TP": -1.5,
