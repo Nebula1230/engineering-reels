@@ -169,9 +169,14 @@ def M_water():
 
 
 def water(name, x0, x1, y0, y1, z=0.4):
-    """Water surface ABOVE the ground plane (z=0 caused z-fighting: the Nile flickered in and out)."""
+    """Water surface ABOVE the ground plane (z=0 caused z-fighting: the Nile flickered in and out). Fields built
+    before it are trimmed out of it (worldkit.biome.clip_fields): no parcel ever lies in the water."""
     o = box(name, x0, x1, y0, y1, z - 0.2, z, M_water())
     o.visible_shadow = False
+    from worldkit import biome
+    hole = [(x0 - 3.0, x1 + 3.0, y0 - 3.0, y1 + 3.0)]
+    for f in [f for f in sc.objects if f.get("wk_fields") is not None]:
+        biome.clip_fields(f, hole)
     return o
 
 
@@ -332,17 +337,20 @@ def town(cx, cy, rows=6, cols=7, seed=0):
 
 
 def smoke(name, base, height=26.0):
+    """A thin column of cooking-fire smoke: narrow and denser at the fire, widening and thinning as it rises,
+    its edge eaten by drifting noise (never the hard ellipsoid of a scaled sphere: that read as a grey capsule)."""
     m = bpy.data.materials.get("smoke")
     if not m:
         m = bpy.data.materials.new("smoke")
         m.use_nodes = True
         nt = m.node_tree
-        nt.nodes.remove(nt.nodes["Principled BSDF"])
-        pv = nt.nodes.new("ShaderNodeVolumePrincipled")
-        pv.inputs["Color"].default_value = (0.55, 0.52, 0.5, 1)
-        tc = nt.nodes.new("ShaderNodeTexCoord")
-        mp = nt.nodes.new("ShaderNodeMapping")
-        nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        N, L = nt.nodes, nt.links
+        N.remove(N["Principled BSDF"])
+        pv = N.new("ShaderNodeVolumePrincipled")
+        pv.inputs["Color"].default_value = (0.62, 0.60, 0.58, 1)
+        tc = N.new("ShaderNodeTexCoord")
+        mp = N.new("ShaderNodeMapping")
+        L.new(tc.outputs["Object"], mp.inputs["Vector"])
         loc = mp.inputs["Location"]
         loc.default_value = (0, 0, 0)
         loc.keyframe_insert("default_value", frame=0)
@@ -351,23 +359,36 @@ def smoke(name, base, height=26.0):
         for fc in nt.animation_data.action.fcurves:
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
-        nz = nt.nodes.new("ShaderNodeTexNoise")
-        nz.inputs["Scale"].default_value = 1.6
-        nz.inputs["Detail"].default_value = 4
-        nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
-        gr = nt.nodes.new("ShaderNodeTexGradient")
-        gr.gradient_type = "SPHERICAL"
-        nt.links.new(tc.outputs["Object"], gr.inputs["Vector"])
-        mul = nt.nodes.new("ShaderNodeMath")
-        mul.operation = "MULTIPLY"
-        nt.links.new(nz.outputs["Fac"], mul.inputs[0])
-        nt.links.new(gr.outputs["Fac"], mul.inputs[1])
-        mr = nt.nodes.new("ShaderNodeMath")
-        mr.operation = "MULTIPLY"
-        mr.inputs[1].default_value = 1.2
-        nt.links.new(mul.outputs[0], mr.inputs[0])
-        nt.links.new(mr.outputs[0], pv.inputs["Density"])
-        nt.links.new(pv.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+
+        def mth(op, a, b=None):
+            n = N.new("ShaderNodeMath")
+            n.operation = op
+            n.use_clamp = op in ("SUBTRACT", "MULTIPLY_ADD")
+            for k, v in enumerate((a, b)):
+                if v is None:
+                    continue
+                if isinstance(v, (int, float)):
+                    n.inputs[k].default_value = v
+                else:
+                    L.new(v, n.inputs[k])
+            return n.outputs[0]
+        nz = N.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = 2.2
+        nz.inputs["Detail"].default_value = 6
+        nz.inputs["Distortion"].default_value = 0.6
+        L.new(mp.outputs["Vector"], nz.inputs["Vector"])
+        sep = N.new("ShaderNodeSeparateXYZ")
+        L.new(tc.outputs["Object"], sep.inputs[0])
+        u = mth("MULTIPLY", mth("ADD", sep.outputs["Z"], 1.0), 0.5)               # 0 at the fire, 1 at the top
+        r = mth("SQRT", mth("ADD", mth("MULTIPLY", sep.outputs["X"], sep.outputs["X"]),
+                              mth("MULTIPLY", sep.outputs["Y"], sep.outputs["Y"])))
+        w = mth("ADD", mth("MULTIPLY", u, 0.75), 0.2)                              # the column widens as it rises
+        core = mth("SUBTRACT", 1.0, mth("DIVIDE", r, w))
+        wisp = mth("MULTIPLY", mth("SUBTRACT", nz.outputs["Fac"], 0.42), 3.0)      # eaten edges, holes, wisps
+        fade = mth("POWER", mth("SUBTRACT", 1.0, u), 1.6)
+        dens = mth("MULTIPLY", mth("MULTIPLY", mth("MULTIPLY", core, wisp), fade), 0.35)
+        L.new(dens, pv.inputs["Density"])
+        L.new(pv.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(base[0], base[1] + 2, base[2] + height / 2), segments=12, ring_count=8)
     o = bpy.context.object
     o.name = name
@@ -384,39 +405,13 @@ def ground(tint=(1.0, 0.82, 0.58), size=40000):
     bpy.context.object.data.materials.append(sand)
 
 
-_FIELD_MATS = []
-
-
 def fields(x0, x1, y0, y1, seed=0):
-    """Nile-valley farmland: irregular parcels of crops and dark silt with paths between them (one mesh).
-    Sits 0.15 m above the ground plane (no z-fighting), under the water (0.4 m)."""
-    if not _FIELD_MATS:
-        for nm, tint, mix, br in (("crop_green", (0.30, 0.50, 0.16), 0.85, 0.95), ("crop_young", (0.48, 0.62, 0.24), 0.8, 1.05),
-                                  ("crop_ripe", (0.78, 0.68, 0.34), 0.75, 1.05), ("silt", (0.36, 0.27, 0.19), 0.8, 0.8),
-                                  ("crop_dark", (0.20, 0.36, 0.12), 0.85, 0.85)):
-            _FIELD_MATS.append(S.pbr(nm, "sandy_gravel", 3.0, tint=tint, tint_mix=mix, bright=br))
-    rnd = random.Random(seed + int(x0) * 7 + int(y0))
-    bm = bmesh.new()
-    shade = bm.faces.layers.float.new("shade")
-    y = y0
-    while y < y1:
-        dy = min(rnd.uniform(22, 48), y1 - y)
-        x = x0
-        while x < x1:
-            dx = min(rnd.uniform(30, 80), x1 - x)
-            g = rnd.uniform(0.8, 2.0)                                # path / ditch between parcels
-            if dx > g + 2 and dy > g + 2:
-                vs = [bm.verts.new(v) for v in ((x + g / 2, y + g / 2, 0.15), (x + dx - g / 2, y + g / 2, 0.15),
-                                                (x + dx - g / 2, y + dy - g / 2, 0.15), (x + g / 2, y + dy - g / 2, 0.15))]
-                f = bm.faces.new(vs)
-                f.material_index = rnd.choices(range(5), weights=(5, 3, 2, 2, 2))[0]
-                f[shade] = rnd.uniform(0.75, 1.2)
-            x += dx
-        y += dy
-    o = S.mesh_obj("fields", bm, _FIELD_MATS[0])
-    for m in _FIELD_MATS[1:]:
-        o.data.materials.append(m)
-    return o
+    """Nile-valley farmland (worldkit.biome.fields): irregular parcels of crops in rows and fallow silt, bare farm
+    earth along the paths and ditches, trimmed out of every water surface already built (and out of water built
+    later: see water()). Sits 0.15 m above the ground plane (no z-fighting), under the water (0.4 m)."""
+    from worldkit import biome
+    keep = biome.water_rects(sc, pad=3.0, match=lambda n: n.startswith("nile"))
+    return biome.fields("fields", (x0, x1, y0, y1), seed=seed, keep_out=keep)
 
 
 def pyramid_core(height, chunks=1, ramp=True):
@@ -458,9 +453,11 @@ def pyramid_core(height, chunks=1, ramp=True):
     return objs
 
 
-def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.0, t1=0.0, speed=0.0, mocap=False):
+def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.0, t1=0.0, speed=0.0, mocap=False,
+         ground=None):
     """Hauling team + sledge + ropes, grouped under an empty that moves along `direction` (speed m/s from t0 to t1).
-    step=True: each hauler alternates between two baked poses (a stepping rhythm)."""
+    step=True: each hauler alternates between two baked poses (a stepping rhythm). ground: callable(x, y) -> z or
+    ground objects: the haulers stand on it (a team on a ramp or slope) instead of the sledge's height."""
     rnd = random.Random(seed)
     d = Vector((direction[0], direction[1], 0)).normalized()
     side = Vector((-d.y, d.x, 0))
@@ -473,8 +470,12 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
     if mocap:
         _A = sys.modules.get("agents")                     # GPU edition: hooked two-hand grips, planted feet
         if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "mocap_crew"):
-            return _A.mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_loc, t0, t1, speed)
+            return _A.mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_loc, t0, t1, speed,
+                                 ground=ground)
         return _mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_loc, t0, t1, speed)
+    _A = sys.modules.get("agents")
+    if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "AG"):     # GPU edition: bodies never interpenetrate
+        spacing = max(spacing, _A.AG.crew_spacing("haul_walk" if speed else "haul"))
     for s in (-1, 1):
         pts = [front + side * 0.3 * s]
         for i in range(n):
@@ -485,10 +486,11 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
             body = rnd.choice(BODIES)
             _A = sys.modules.get("agents")
             if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "rope_points"):   # GPU edition
+                bz = _A.AG.crew_z(ground, sledge_loc, base) if hasattr(_A, "AG") else 0.0     # on the ramp / slope
                 if speed:                                    # walking backwards with the sledge, feet planted
-                    pa = _A.person("haul_walk", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp, speed=speed, travel=False)
+                    pa = _A.person("haul_walk", (base.x, base.y, bz), fac, seed=sd, scale=sca, parent=grp, speed=speed, travel=False)
                 else:
-                    pa = P.person(body, "haul", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp)
+                    pa = P.person(body, "haul", (base.x, base.y, bz), fac, seed=sd, scale=sca, parent=grp)
                 hands = _A.rope_points(pa, along=d)          # both measured hand grips + a point beside the hip
             else:
                 pa = P.person(body, "haul", (base.x, base.y, 0), fac, seed=sd, scale=sca, parent=grp)
@@ -509,7 +511,7 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
         for a_, b_ in zip(pts[:-1], pts[1:]):
             mid = (a_ + b_) / 2 - Vector((0, 0, 0.06 * min(1.0, (b_ - a_).length)))
             sag += [mid, b_]
-        r = kit.rope(f"{name}_rope{s}", [tuple(p) for p in sag], radius=0.016)
+        r = kit.rope(f"{name}_rope{s}", [tuple(p) for p in sag], radius=getattr(_A, "ROPE_R", 0.016) if _A else 0.016)
         r.parent = grp
         _A = sys.modules.get("agents")
         if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "hook_rope"):
@@ -558,10 +560,17 @@ def _mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_l
     return grp, front, d, side, facing
 
 
-def scatter_people(region, n, poses, seed=0, z=0.0):
+def scatter_people(region, n, poses, seed=0, z=0.0, ground=None):
+    """n posed / animated people in region (x0, x1, y0, y1); ground: callable(x, y) -> z or objects (relief)."""
     rnd = random.Random(seed)
+    gz = None
+    if ground is not None:
+        from worldkit import locomotion
+        gz = locomotion.ground_z(ground)
     for i in range(n):
-        P.person(rnd.choice(BODIES), rnd.choice(poses), (rnd.uniform(region[0], region[1]), rnd.uniform(region[2], region[3]), z),
+        x, y = rnd.uniform(region[0], region[1]), rnd.uniform(region[2], region[3])
+        zz = gz(x, y) if gz is not None else None
+        P.person(rnd.choice(BODIES), rnd.choice(poses), (x, y, z if zz is None else zz),
                  rnd.uniform(0, 6.28), seed=rnd.randrange(10 ** 6))
 
 
@@ -595,7 +604,8 @@ def site(height, n_teams=6, ramp_teams=8, town_on=True, harbour_on=True, nile_on
     for i in range(6):                                             # crews queuing to go up the ramp
         crew(f"queue{i}", (rnd.uniform(-30, 30), yb + 8 + i * 9, 0), (0, -1), n=5, seed=rnd.randrange(999), step=False)
     block_piles(60, (-45, 55, yb - 10, yb + 55), seed=seed + 5)
-    scatter_people((-w_top - 20, w_top + 20, -w_top - 30, -w_top - 5), porters // 3, ("walk", "carry_head", "stand"), seed=seed + 9)
+    # south porters: outside the pyramid's base (G.HALF), not its top's half-width (they stood inside the core)
+    scatter_people((-G.HALF - 20, G.HALF + 20, -G.HALF - 30, -G.HALF - 5), porters // 3, ("walk", "carry_head", "stand"), seed=seed + 9)
     block_piles(70, (-50, 220, yb - 10, yb + 160), seed=seed + 2)
     if town_on:
         town(150, -260, rows=7, cols=8, seed=seed + 3)
@@ -606,8 +616,10 @@ def site(height, n_teams=6, ramp_teams=8, town_on=True, harbour_on=True, nile_on
         water("canal", hx + 140, 1600, hy - 22, hy + 22)
         water("nile", 1600, 2300, -4000, 4000)
         fields(560, 1590, -1500, 1500)
+        fields(2310, 2590, -4000, 4000, seed=seed + 7)               # the far bank: farmland, so the Nile reads as a river
         palms_along([(x, hy + rnd.choice((-30, 30))) for x in range(600, 1600, 40)] + [(1590, y) for y in range(-900, 900, 45)] +
-                    [(hx + rnd.uniform(0, 140), hy + rnd.choice((-80, 80))) for _ in range(14)], seed=seed + 4)
+                    [(hx + rnd.uniform(0, 140), hy + rnd.choice((-80, 80))) for _ in range(14)] +
+                    [(2318 + random.Random(y).uniform(0, 30), y) for y in range(-3000, 3000, 38)], seed=seed + 4)
         for i in range(6):
             boat(f"hboat{i}", (hx + 20 + i * 20, hy + rnd.uniform(-40, 40), 0), rnd.uniform(-0.3, 0.3), L=18, seed=rnd.randrange(999), crew=3)
     return cores

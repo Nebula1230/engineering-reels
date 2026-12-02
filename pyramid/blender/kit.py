@@ -243,12 +243,14 @@ def rope(name, points, radius=0.018):
     cu.dimensions = "3D"
     cu.bevel_depth = radius
     cu.bevel_resolution = 2
+    cu.use_fill_caps = True                                  # no hollow rope ends
     sp = cu.splines.new("POLY")
     sp.points.add(len(points) - 1)
     for p, q in zip(sp.points, points):
         p.co = (*q, 1)
     o = link(bpy.data.objects.new(name, cu))
-    o.data.materials.append(mat_basic("rope", (0.45, 0.36, 0.22), 0.9))
+    from worldkit.kits.egypt_ok.materials import rope_fibre   # twisted fibre, never a plain cream pipe
+    o.data.materials.append(rope_fibre())
     return o
 
 

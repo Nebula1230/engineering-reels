@@ -16,6 +16,8 @@ and wooden lintels, roofs of palm logs and mud with a parapet and protruding bea
 bakeries with domed ovens, stacks of bell-shaped bread moulds, storage jars and smoke.
 Everything is procedural geometry with Poly Haven scans (CC0); nothing AI-generated.
 """
+import bpy
+
 import build_still as S
 from worldkit.kits.egypt_ok import _base as EKB
 from worldkit.kits.egypt_ok import boats as KB
@@ -61,8 +63,18 @@ bring_to_life = KB.bring_to_life
 
 
 def boat(name, loc, heading, L=20.0, cargo=4, crew=5, sail=True, seed=0, white=True):
-    """The kit's Old Kingdom boat on build_reel_v2's hull, deck, cargo and deck crew."""
-    return KB.boat(name, loc, heading, L=L, cargo=cargo, crew=crew, sail=sail, seed=seed, white=white, base=_ORIG["boat"])
+    """The kit's Old Kingdom boat on build_reel_v2's hull, deck, cargo and deck crew; nobody of the deck crew is left
+    standing inside the cargo or the cabin (rowers stay at their oars)."""
+    root = KB.boat(name, loc, heading, L=L, cargo=cargo, crew=crew, sail=sail, seed=seed, white=white, base=_ORIG["boat"])
+    A = _agents()
+    if A is not None:
+        objs = list(root.children_recursive)
+        crew_ = [o for o in objs if getattr(o, "instance_collection", None) is not None
+                 and o.instance_collection.get("kind") != "row"]
+        solid = [o for o in objs if o.type == "MESH" and (o.name.startswith(f"{name}_cargo") or o.name == f"{name}_cabin")]
+        deck = bpy.data.objects.get(f"{name}_deck")
+        A.AG.clear_people(crew_, solid, radius=0.3, within=deck)
+    return root
 
 
 # ---------------------------------------------------------------- town (worldkit.kits.egypt_ok.settlement)

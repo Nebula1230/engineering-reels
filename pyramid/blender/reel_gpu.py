@@ -413,7 +413,7 @@ _SKY = {"A": "golden_hour", "Q": "morning", "B": "morning", "C": "noon", "D": "n
         "H": "noon", "I": "dawn", "J": "morning"}       # F (timelapse) keeps its animated physical sky
 CONFIG = {
     "A": dict(scatter=(-300, 500, -150, 650), handheld=0.25),       # no plume: the camera rides behind the sledge
-    "Q": dict(dust=["q_haul_sledge"], handheld=0.15),
+    "Q": dict(dust=["q_haul_sledge"], handheld=0.15, scatter=(-110, 60, -70, 70)),
     "B": dict(),
     "C": dict(scatter=(-200, 700, -200, 700)),
     "D": dict(scatter=(-90, 50, -60, 80), dust=["wet_sledge"], handheld=0.3, avoid=(-16.0, 4.0, -2.5, 3.0)),
@@ -424,6 +424,17 @@ CONFIG = {
     "I": dict(scatter=(-350, 350, -500, 350)),
     "J": dict(handheld=0.12),
 }
+# what each shot must show (worldkit.shot -> camera.finalize logs, worldkit.sceneqa checks after every build):
+# subjects = objects that stay whole in frame ("@focus": the focused mark), min_people = readable people (>= 6 px tall at 1920) in frame
+# (on min_people_share of the sampled frames: I only reaches today's visitors after the wipe, high on the face before)
+_SHOW = {"A": dict(subjects=["@focus"], min_people=8),
+         "Q": dict(min_people=8, min_people_share=0.6, frame_window=(4.0, 9.6)),   # the crane leaves the block at 9.6 s
+         "B": dict(subjects=["hero_block"], min_people=3),
+         "C": dict(subjects=["Pyramid*|core*"], min_people=30), "D": dict(subjects=["@focus"], min_people=4),
+         "E": dict(min_people=40), "F": dict(min_people=30), "G": dict(min_people=10), "H": dict(min_people=15),
+         "I": dict(min_people=10, min_people_share=0.4), "J": dict(subjects=["@focus"], min_people=2)}
+for _k, _v in _SHOW.items():
+    CONFIG[_k].update(_v)
 # light cards (worldkit.lighting): what each shot lights beyond the sun and sky, (subject, kind, strength)
 CARDS = {"A": [("mark", "kicker", 0.6), ("block", "rim", 0.8)], "Q": [("mark", "kicker", 0.5)],
          "D": [("block", "rim", 0.8), ("block", "fill", 0.4), ("mark", "kicker", 0.5)], "J": [("mark", "kicker", 0.4)]}
@@ -492,6 +503,19 @@ def ground(ctx):
     upgrade_ground(terrain=TERRAIN["on"])
     if TERRAIN["on"]:
         lower_valley()
+        # the relief changed the ground under people placed earlier: put them (and crew roots) back on it
+        from worldkit import passes
+        sc = bpy.context.scene
+        grounds = [o for o in sc.objects if o.type == "MESH" and passes.class_of(o) == "ground"]
+        roots = [o for o in sc.objects if o.type == "EMPTY" and o.parent is None
+                 and any(c.name.startswith("ag_") for c in o.children)]
+        if grounds:
+            n = A.AG.drop_to_ground(grounds, roots=roots)
+            print(f"[ground] {n} people / crews put back on the relief", flush=True)
+    if ctx.seg == "A" and getattr(D, "A_HERO", None) and bpy.data.materials.get("terrain_blend"):
+        from worldkit import terrain                         # haul tracks along the hero road
+        c0, d = D.A_HERO
+        terrain.add_tracks(bpy.data.materials["terrain_blend"], [[tuple(c0 - d * 80), tuple(c0 + d * 40)]], width=7.0)
 
 
 def water(ctx):

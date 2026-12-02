@@ -29,6 +29,8 @@ from worldkit import hero
 from worldkit.kits.egypt_ok import marks
 from worldkit.kits.egypt_ok import detail as DT
 from worldkit.kits.egypt_ok import stone as EKS
+from worldkit.kits.egypt_ok import materials as EKM
+from worldkit.kits.egypt_ok import hauling as EKH
 
 R = None                                   # build_reel_v2, set by install()
 FPS = 30
@@ -103,6 +105,8 @@ def swap_cargo(old, face=None, toward=None, reveal=None):
     ob = h.swap(old, lambda sz: _stone(sz), face=face, toward=toward, mark=_mark(reveal))
     if ob is not None:
         HERO.update(block=ob, mark=h.mark)
+    if ob is not None and ob.parent is not None and ob.parent.get("wk_sledge"):
+        EKH.lash(ob.parent, ob)                              # lashed to its sledge
     return ob
 
 
@@ -122,6 +126,34 @@ def _shift_new(before, dz):
 
 def _names():
     return {o.name for o in bpy.context.scene.objects}
+
+
+def stream_teams(goal, sources, camera_path, prefix, spacing=16.0, avoid=None, seed=0, span=None, speed=0.35,
+                 lod=(60.0, 220.0), lateral=3.0, stop=25.0):
+    """Rope teams with sledges converging on `goal` along curved streams from `sources` (worldkit.crowdsim.streams:
+    traffic, not a grid), each heading along its stream and walking (speed m/s over span s); near the camera path
+    full agents with ropes hooked to the hands, further out a few shared agents per role (LOD). Returns the count."""
+    from worldkit import crowdsim as CS
+    from worldkit.kits.egypt_ok import _base as EKB, hauling as EKH
+    units = CS.streams(goal, sources, spacing=spacing, lateral=lateral, stop=stop, seed=seed, avoid=avoid)
+    for i, (x, y, h, k) in enumerate(units):
+        d = min((math.hypot(x - cx, y - cy) for cx, cy in camera_path), default=1e9)
+        tier = 0 if d <= lod[0] else (1 if d <= lod[1] else 2)
+        kw = dict(speed=speed, t0=span[0], t1=span[1]) if span and speed else {}
+        _a().rope_team((x, y, 0.0), CS.facing(h), n=6 if tier == 0 else 5, sledge=EKH.sledge, rope=EKB.rope,
+                       pool=(None, 6, 2)[tier], hook=tier == 0, seed=seed * 1000 + i, name=f"{prefix}{i}", **kw)
+    return len(units)
+
+
+def ring(goal, radius, angles_deg):
+    """Points on a circle around `goal` (stream sources)."""
+    return [(goal[0] + radius * math.cos(math.radians(a)), goal[1] + radius * math.sin(math.radians(a)))
+            for a in angles_deg]
+
+
+def boxes_avoid(boxes, pad=2.0):
+    """avoid(x, y) for footprints() boxes (kind, x0, x1, y0, y1)."""
+    return lambda x, y: any(b[1] - pad < x < b[2] + pad and b[3] - pad < y < b[4] + pad for b in boxes)
 
 
 def _hauler_road(height):
@@ -213,13 +245,16 @@ def _q_terrain():
             dict(asset="rock_face_03", tile=5.0, tint=(1.0, 0.96, 0.90), tint_mix=0.55, bright=1.35, sat=0.45, mask=("slope", 0.85, 0.65), jitter=0.06),
             dict(asset="sandy_gravel", tile=1.4, tint=(0.58, 0.47, 0.33), tint_mix=0.75, bright=0.8, mask=("below", Q_PLAIN + 1.2, Q_PLAIN + 0.3), jitter=0.05),
         ], res=res)
-        DT.quarry_overlay(mat)                                  # pick marks, channel cuts, tone bands
-        mats = [mat]
+        mats = [mat, DT.quarry_overlay(mat, in_place=False)]    # pick marks, channel cuts, tone bands: cut faces only
     except Exception as e:
         log(f"quarry blended material skipped ({type(e).__name__}: {e})")
         mats = [D.M_tura()]
+    # the quarry overlay only inside the cuttings (preview: its grid repeated over the whole plateau)
+    cuts = [(Q_PIT[0] - 4, Q_PIT[1] + 4, Q_PIT[2] - 4, Q_PIT[3] + 4), (56, 114, -74, -26), (-24, 44, 46, 99)]
+    classify = (lambda x, y, z, n: 1 if any(a < x < b and c < y < d for a, b, c, d in cuts) else 0) if len(mats) > 1 \
+        else (lambda x, y, z, n: 0)
     objs = T.build("quarry_ground", (-2600.0, 1500.0, -2000.0, 2000.0), cell=10.0, fine=(-75.0, 50.0, -40.0, 40.0),
-                   fine_cell=0.5, materials=mats, classify=lambda x, y, z, n: 0)
+                   fine_cell=0.5, materials=mats, classify=classify)
     return T, objs
 
 
@@ -240,7 +275,7 @@ def _q_ramp():
         for k in range(3):
             bm.faces.new((ra[k], rb[k], rb[k + 1], ra[k + 1]))
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    ob = S.mesh_obj("q_ramp", bm, D.M_tafla())
+    ob = S.mesh_obj("q_ramp", bm, EKM.M_rubble())           # packed limestone chips (preview: a mud patch)
     ob["detailed"] = 1
     return ob
 
@@ -293,8 +328,11 @@ def seg_Q():
     fy0 = by - BLOCK[1] / 2                                   # the marked (south) face
     _a().person("scribe", (bx - 0.75, fy0 - 0.9, Q_FLOOR), math.atan2(-0.75, 0.9), seed=5, cast="gang_leader",
                 ground=HERO.get("ground"))  # the gang leader paints the mark
-    for k in range(3):                                       # the levering crew, on the far side: lever tips under its edge
-        agent("pry", (bx - 0.5 + 0.5 * k, by + BLOCK[1] / 2 + 1.66, Q_FLOOR), math.pi, seed=40 + k,   # v6 Mixamo lever: tip 1.66 m ahead
+    A_ = _a()                                                # the levering crew, on the far side: lever tips under its edge
+    w = A_.AG.crew_spacing("pry", axis="side")              # side by side without touching (body width + elbow room)
+    reach = -A_.AG.LIB["pry"][0].get("pry_tip", (0, -1.66, 0))[1] - 0.15
+    for k in range(3):
+        agent("pry", (bx - w + w * k, by + BLOCK[1] / 2 + reach, Q_FLOOR), math.pi, seed=40 + k,
               fallbacks=("lever", "pullheavy", "push"))
     # masons kneeling on the floor along the edges of the cut grid, chisels on the blocks' sides (~0.4 m up)
     ms = 0
@@ -310,11 +348,13 @@ def seg_Q():
                 agent("mason", (p.x, p.y, Q_FLOOR), facing, seed=rnd.randrange(999), fallbacks=("mallet", "mallet2", "dig"))
                 ms += 1
     # a sledge waits at the ramp foot; porters carry chips out in baskets; an overseer on the bench above
-    g, front, d, side, facing = R.crew("q_haul", (-20.5, 0.4, Q_FLOOR), (-1.0, 0.0), n=6, seed=7, step=False)
+    g, front, d, side, facing = R.crew("q_haul", (-20.5, 0.4, Q_FLOOR), (-1.0, 0.0), n=6, seed=7, step=False,
+                                       ground=HERO.get("ground"))
     for k in range(10):
         u = rnd.uniform(0.05, 0.95)
         x = -16.0 + (-46.0 + 16.0) * u
-        agent("carry_shoulder", (x, rnd.choice((-2.4, 2.4)), Q_FLOOR + (0 - Q_FLOOR) * u), math.pi / 2 if rnd.random() < 0.5 else -math.pi / 2,
+        rnd.random()                                         # (kept: later seeds stay the same) porters walk OUT of the pit
+        agent("carry_shoulder", (x, rnd.choice((-2.4, 2.4)), Q_FLOOR + (0 - Q_FLOOR) * u), math.pi / 2,
               seed=rnd.randrange(999), fallbacks=("carry", "walk"))
     agent("overseer", (-6.0, -16.6, -6.0), 0.15, seed=9, fallbacks=("point",))
     agent("overseer", (12.0, 14.2, -3.0), math.pi + 0.3, seed=10, fallbacks=("point",))
@@ -332,7 +372,8 @@ def seg_Q():
     D.scatter_place("q_camp", D.VSETS["props"], pts, cell=1000)
     D.block_piles(14, (-70.0, -50.0, 6.0, 22.0), seed=33, white=True)
     for k in range(2):
-        R.crew(f"q_out{k}", (-62.0 - 9 * k, -9.0 - 4 * k, 0.0), (-1.0, -0.1), n=6, seed=60 + k, step=False)
+        R.crew(f"q_out{k}", (-62.0 - 9 * k, -9.0 - 4 * k, 0.0), (-1.0, -0.1), n=6, seed=60 + k, step=False,
+               ground=HERO.get("ground"))
     # the river below: boats waiting for blocks (Merer's crews), palms and reeds on the bank, fields beyond
     before = _names()
     R.fields(-2600, Q_RIVER[0] - 15, -2600, 2600, seed=3)
@@ -401,9 +442,10 @@ def seg_B():
     # block (cargo1, ~3.6 m aft of the boat's centre, mark facing south), then drift ahead to the bow and the river
     # preview: at 2.6-4.2 m the camera sat below the deck and the hull side filled a third of the frame. Above the
     # gunwale (7-8 m), looking down onto the deck: the block, its mark and the crew read; the hull stays low
-    keys = [R.k8(t0, (bx(t0) - 9, -2.5, 7.8), (bx(t0) - 3.6, 10, 2.6), 28),
-            R.k8(16.0, (bx(16.0) - 5, -1.5, 7.0), (bx(16.0) - 3.6, 10, 2.5), 30),
-            R.k8(t1, (bx(t1) + 2, -3.5, 8.0), (bx(t1) + 10, 12, 2.8), 26)]
+    # audit: the block was 15 % of the width among look-alikes: closer (about 10 m) and longer, it fills a quarter
+    keys = [R.k8(t0, (bx(t0) - 6.5, 1.0, 6.4), (bx(t0) - 3.6, 10, 2.4), 32),
+            R.k8(16.0, (bx(16.0) - 4.0, 1.5, 6.0), (bx(16.0) - 3.6, 10, 2.3), 34),
+            R.k8(t1, (bx(t1) + 2, -1.0, 7.0), (bx(t1) + 8, 12, 2.6), 28)]
     return keys, [(t0, 0.25)]
 
 
@@ -442,14 +484,44 @@ def seg_C():
     tm = 23.6
     for t, p in ((t0, p0), (tm, p0), (tm + 0.6, p0.lerp(p1, 0.5) + Vector((0, 0, 0.7))), (tm + 1.3, p1), (t1, p1)):
         R.obj_key(blk, "location", Vector(p), t, "BEZIER")
+    w = _a().AG.crew_spacing("pry", axis="side")
     for k in range(3):                                       # lever tips under the sledge load's near edge
-        agent("pry", (hx - 3.5 + 0.5 * k, hy - 18.0 - BLOCK[0] / 2 - 1.77, 1.6), 0.0, seed=70 + k,
+        agent("pry", (hx - 3.5 + w * k, hy - 18.0 - BLOCK[0] / 2 - 1.77, 1.6), 0.0, seed=70 + k,
               fallbacks=("lever", "pullheavy", "push"))
+    # the harbour at work (preview: an empty quay): sledge teams leave the quay for the road up to the plateau,
+    # porters unload the moored boats (everything here sits on the floodplain: reel_gpu lowers it there)
+    eyes = [(t0, (hx + 470, hy + 30, 34)), (23.0, (hx + 270, hy + 32, 28)), (t1, (hx + 125, hy + 26, 22))]
+    cam_xy = [(e[0], e[1]) for _, e in eyes]
+    nq = stream_teams((hx - 34.0, hy + 10.0), [(hx - 8.0, hy - 62.0), (hx - 8.0, hy + 62.0), (hx - 8.0, hy - 22.0)],
+                      cam_xy, "cteam", spacing=10.0, lateral=1.5, stop=6.0, seed=41, span=(t0, t1))
+    fs = _a().crowd_field((hx - 36.0, hx - 6.0, hy - 68.0, hy + 68.0), 0.02,
+                          {kind("carry_shoulder", "carry", "walk"): 2.0, kind("walk"): 1.0, kind("talkA", "walk"): 0.5},
+                          camera=cam_xy, lod=((140.0, None), (300.0, 6), (1e9, 2)), seed=42, frames=(F(t0), F(t1)),
+                          avoid=_a().footprints(("cteam", "quay_sledge", "pile")))
+    import geometry as G_
+    yC = G_.HALF * (1 - 70 / G_.HEIGHT) + 2.2 * 70 + 40
+    busyC = [("monument",) + tuple(b) for b in D.FOOTPRINTS] + _a().footprints(("ramp", "team", "queue", "house"))
+    avC = boxes_avoid(busyC, pad=3.0)
+    nC = stream_teams((0.0, yC), ring((0.0, yC), 240.0, (-20, 5, 30, 60, 90, 120, 150, 175)), cam_xy, "csite",
+                      spacing=14.0, seed=43, span=(t0, t1),
+                      avoid=lambda x, y: avC(x, y) or (abs(x) < G_.HALF + 10 and abs(y) < G_.HALF + 10) or x > 240)
+    log(f"C: {nq} sledge teams leaving the quay, porters {fs}, {nC} teams converging on the pyramid's ramp")
     R.sky(150, 48, strength=0.2, key=7.0, colour=(1.0, 0.92, 0.82), mist=(150, 3000, 0.15, (0.85, 0.82, 0.78)))
-    # a low drone flight up the canal, over the queueing boats, ending on the quay with the pyramid beyond
-    keys = [R.k8(t0, (hx + 470, hy + 30, 34), (hx + 80, hy + 5, 4), 26),
-            R.k8(23.0, (hx + 270, hy + 32, 28), (hx + 10, hy - 6, 3), 26),
-            R.k8(t1, (hx + 125, hy + 26, 22), (hx - 4, hy - 18, 2), 30)]
+    # a low drone flight up the canal, over the queueing boats, ending on the quay with the pyramid beyond. Each key
+    # is aimed (worldkit.camera.fit) so the quay and the whole pyramid (base corners and top) stay in frame
+    # (preview: the pyramid was cut by the left edge in every frame)
+    from worldkit import camera as CAM
+    import geometry as G
+    top = 70.0
+    w_top = G.HALF * (1 - top / G.HEIGHT)
+    pyr = [(sx * G.HALF, sy * G.HALF, 0.0) for sx in (-1, 1) for sy in (-1, 1)] + \
+          [(sx * w_top, sy * w_top, top) for sx in (-1, 1) for sy in (-1, 1)]
+    quay = [(hx - 4.0, hy - 18.0, -28.0), (hx - 4.0, hy + 40.0, -28.0)]
+    keys = []
+    for (t, e), lens_max in zip(eyes, (30.0, 30.0, 32.0)):
+        tgt, lens, ok = CAM.fit(e, pyr + quay, margin=0.06, lens_range=(18.0, lens_max))
+        keys.append(R.k8(t, e, tgt, lens))
+        log(f"C: key {t:.1f} s lens {lens:.1f} mm, pyramid + quay {'fit' if ok else 'do NOT fit'}")
     HERO["moored"] = moor
     return keys, [(t0, 0.1)]
 
@@ -478,12 +550,14 @@ def seg_D():
                 inp.default_value = v
                 inp.keyframe_insert("default_value", frame=F(t))
     pr = P.person(R.BODIES[2], "pour", tuple(front + d * 0.9 + side * 1.1), math.atan2(side.x, -side.y), seed=21, parent=g)
-    _a().person("overseer", tuple(c0 + front + d * 3.2 + side * 2.6), math.atan2(side.x, -side.y), seed=78, cast="gang_leader",
-                look_at=tuple(c0 + front + d * 1.8 + side * 1.1 + Vector((0, 0, 1.4))))  # the gang leader directs the pourer
-    wet = S.pbr("wet_sand", "sandy_gravel", 1.6, tint=(0.62, 0.48, 0.32), tint_mix=0.8, bright=0.75, rough_add=-0.45)
+    # the gang leader directs the pourer from the far side of the crew (preview: on the camera side he hid the mark)
+    _a().person("overseer", tuple(c0 + front + d * 3.2 - side * 2.6), math.atan2(-side.x, side.y), seed=78, cast="gang_leader",
+                look_at=tuple(c0 + front + d * 1.8 + side * 1.1 + Vector((0, 0, 1.4))))
+    wet = EKM.wet_sand(bpy.data.materials.get("plateau"))
     strip = R.box("wet_strip", -0.9, 0.9, 0, 1, 0.02, 0.03, wet)
     strip.rotation_euler = (0, 0, facing)
     strip.location = c0 + front + d * 0.6
+    strip.location.z = 0.0                                   # on the sand (preview: it floated 0.4 m)
     R.obj_key(strip, "scale", Vector((1, 0.2, 1)), t0 + 2.0)
     R.obj_key(strip, "scale", Vector((1, 0.45 * 9.0 + 2.5, 1)), t1)
     import kit
@@ -505,6 +579,11 @@ def seg_D():
             R.k8(t0 + 8.0, (-9.0, -7.0, 1.6), (-5.5, 0.4, 1.0), 26),
             R.k8(t1 - 0.6, (-10.5, -6.6, 2.4), (-6.5, 0.6, 1.0), 26),
             R.k8(t1, (-10.2, -9.0, 5.0), (-6.8, 0.6, 0.9), 24)]       # the start of the pull back (continues in E)
+    # the operator keeps the moving block in frame (preview: it slid out of the right edge by the end)
+    from worldkit import camera as CAM
+    if HERO.get("block") is not None:
+        keys = CAM.follow(HERO["block"], (t0, t1), fps=FPS, eye=keys, screen=(0.5, 0.5), deadzone=(0.22, 0.18),
+                          stiffness=3.0)
     return keys, [(t0, 0.05)]
 
 
@@ -517,7 +596,7 @@ def seg_E():
     d = (b - a).normalized()
     side = Vector((-d.y, d.x, 0.0))
     c0 = a.lerp(b, 0.42) + side * 5.0
-    R.crew("ourE", tuple(c0), (d.x, d.y), n=7, seed=3, step=False, t0=t0, t1=t1, speed=0.35)
+    R.crew("ourE", tuple(c0), (d.x, d.y), n=7, seed=3, step=False, t0=t0, t1=t1, speed=0.35, mocap=True)
     swap_cargo(sledge_cargo(bpy.data.objects["ourE_sledge"]), toward=(side.x, side.y, 0))
     rnd = random.Random(95)
     for k in range(18):                                      # more teams on the plateau: hundreds of people hauling
@@ -537,23 +616,18 @@ def seg_E():
             f = rf.choice((math.pi / 2, -math.pi / 2)) if walk else rf.choice((0.0, math.pi))
             x, y = _a().free_spot((x, y), walls, path=(-math.sin(f) * 5.0, math.cos(f) * 5.0) if walk else None)
             _a().person(kd, (x, y, 0.0), f, seed=960 + 8 * r + c, frames=(F(t0), F(t1)))
-    # hundreds of sledges on the plateau (agents.crowd_field): near the camera path full agents and ropes hooked to
-    # the hands, further out a few shared agents per role and plain ropes (no per-frame cost growing with the count)
-    from worldkit.kits.egypt_ok import _base as EKB, hauling as EKH
-    goal = Vector((0.0, 300.0, 0.0))
+    # hundreds of sledges converging on the ramp foot along streams from the quarries, the harbour road and the
+    # plateau (worldkit.crowdsim.streams; preview: a crowd_field grid of identical formations all facing one way
+    # read as a parade ground). Near the camera path full agents and hooked ropes, further out shared agents (LOD)
+    goal = (0.0, 300.0)
     away = Matrix.Rotation(math.radians(25), 3, "Z") @ Vector((c0.x, c0.y, 0.0)).normalized()
     path = [(c0.x + away.x * r, c0.y + away.y * r) for r in (0.0, 22.0, 80.0, 210.0)]
     busy = walls + [("monument",) + tuple(b) for b in D.FOOTPRINTS] + _a().footprints(("etm", "ourE", "ramp", "team"))
-    nt = [0]
-
-    def team(loc, f, tier, sd):
-        nt[0] += 1
-        _a().rope_team(loc, f, n=6 if tier == 0 else 5, sledge=EKH.sledge, rope=EKB.rope, pool=(None, 6, 2)[tier],
-                       hook=tier == 0, seed=sd, name=f"field{nt[0]}")
-    fs = _a().crowd_field((-260.0, 330.0, 120.0, 560.0), 0.0016, {"haul": 1.0}, camera=path,
-                          lod=((60.0, None), (220.0, 6), (1e9, 2)), seed=97, avoid=busy, unit=team,
-                          facing=lambda x, y: math.atan2(-(goal.x - x), goal.y - y))
-    log(f"E: crowd field {fs}")
+    av = boxes_avoid(busy, pad=3.0)
+    avoid = lambda x, y: av(x, y) or (abs(x) < G.HALF + 12 and abs(y) < G.HALF + 12) or (x - c0.x) ** 2 + (y - c0.y) ** 2 < 30 ** 2  # noqa: E731
+    srcs = ring(goal, 330.0, (-10, 12, 30, 48, 66, 84, 102, 120, 138, 156, 174, 192)) + [(a.x, a.y)]
+    ns = stream_teams(goal, srcs, path, "field", spacing=15.0, avoid=avoid, seed=97, span=(t0, t1))
+    log(f"E: {ns} sledge teams on {len(srcs)} converging streams")
     R.sky(140, 40, strength=0.18, key=7.0, colour=(1.0, 0.85, 0.65))
     # one continuous pull back and up from our sledge, accelerating away (speed ramp feel), on the line pyramid ->
     # block, swung 25 deg north: our block stays on the lower-left third with the teams around it, the ramp and
@@ -562,7 +636,10 @@ def seg_E():
     tg = c0 + Vector((0, 0, 0.9))
     away = Matrix.Rotation(math.radians(25), 3, "Z") @ Vector((c0.x, c0.y, 0.0)).normalized()
     mid = Vector((0.0, 0.0, 40.0))                           # the pyramid's body: the aim drifts toward it
-    keys = [R.k8(t, tuple(tg + away * r + Vector((0, 0, z - tg.z))), tuple(tg.lerp(mid, w)), lens)
+    # the shot opens on our crew hauling (preview: the ropes ran out of frame to nobody): the first aim sits
+    # between the block and the middle of the crew ahead of it
+    crew_mid = c0 + d * 4.5 + Vector((0, 0, 0.9))
+    keys = [R.k8(t, tuple(tg + away * r + Vector((0, 0, z - tg.z))), tuple((tg.lerp(crew_mid, 0.5) if w == 0.0 else tg).lerp(mid, w)), lens)
             for t, r, z, w, lens in ((t0, 5.0, 1.8, 0.0, 26), (t0 + 1.2, 22.0, 11.0, 0.06, 24),
                                      (t0 + 2.4, 80.0, 40.0, 0.22, 24), (t1, 210.0, 100.0, 0.4, 24))]
     # the operator keeps our block in the safe zone (the designed move already does: no correction then)
@@ -573,13 +650,30 @@ def seg_E():
 
 # ================================================================== F: the timelapse (41-51 s)
 F_SET = None                                               # where our block goes: the south face, near the top
+# HOOK for the hero-block placement in the casing (H singles out our block): set HERO_SPOT = (x, y, z), the centre of
+# our block's outer face in the casing, and every shot that tracks the place (F's goal, H's push-in and ring, I)
+# uses it; None keeps the default place on the south face near the top
+HERO_SPOT = None
 
 
 def spot():
-    """Our block's place in the casing (world point on the south face) and its height."""
+    """Our block's place in the casing (world point on the south face) and its height (HERO_SPOT when set)."""
+    if HERO_SPOT is not None:
+        return Vector(HERO_SPOT)
     z = 123.5
     y = -G.HALF * (1 - z / G.HEIGHT)
     return Vector((3.0, y, z))
+
+
+def F_ORBIT(u):
+    """F's orbit angle (deg from +X) at u in 0..1: north-north-west round the west to the south-west."""
+    return 120.0 + 100.0 * u
+
+
+def yF_foot(H=138.0):
+    """The ramp foot of the F site (build_reel_v2.site(H)): y of the work zone's start."""
+    w_top = G.HALF * (1 - H / G.HEIGHT)
+    return w_top + 2.2 * H + 40
 
 
 def seg_F():
@@ -600,24 +694,13 @@ def seg_F():
         R.obj_key(ramp, "scale", Vector((1, 1, 0.35)), ra)
         R.obj_key(ramp, "scale", Vector((1, 1, 1.0)), rb)
     s = lambda t: 0.35 + 0.65 * min(1.0, max(0.0, (t - ra) / (rb - ra)))    # noqa: E731   ramp height factor
-    so = R.sun_key(90, 30, 7.0, (1.0, 0.82, 0.6))
-    S.nishita_world(90, 30, strength=0.18)
+    so = R.sun_key(170, 52, 7.0, (1.0, 0.82, 0.6))
+    S.nishita_world(170, 52, strength=0.18)
     skyn = R.sc.world.node_tree.nodes["Sky Texture"]
-    for i in range(0, 101):
-        t = t0 + (t1 - t0) * i / 100
-        ph = (t - t0) / 2.0 * 2 * math.pi - 1.25 * math.pi
-        el = 31 + 27 * math.sin(ph)
-        az = 90 + 180 * ((t - t0) / 2.0 % 1.0)
-        so.rotation_quaternion = (-R.sun_dir(az, el)).to_track_quat("-Z", "Y")
-        so.keyframe_insert("rotation_quaternion", frame=F(t))
-        so.data.energy = 2.5 + 5.0 * math.sin(math.radians(el)) / 0.85
-        so.data.color = (1.0, 0.62 + 0.3 * min(1, el / 40), 0.38 + 0.45 * min(1, el / 40))
-        so.data.keyframe_insert("color", frame=F(t))
-        so.data.keyframe_insert("energy", frame=F(t))
-        skyn.sun_elevation = math.radians(el)
-        skyn.sun_rotation = math.radians(az)
-        skyn.keyframe_insert("sun_elevation", frame=F(t))
-        skyn.keyframe_insert("sun_rotation", frame=F(t))
+    # one day, midday to dusk, monotonic and eased (preview: a 2 s day/night loop strobed noon/dusk); the sun goes
+    # down behind the camera (it looks east from the west side): the faces and the work stay front-lit
+    from worldkit import sky as SKY
+    SKY.timelapse(R.sc, (t0, t1), start=(170.0, 52.0), end=(262.0, 6.0), fps=FPS, sun=so, sky_node=skyn, high=7.5)
     S.mist_haze(start=40, depth=1500, amount=0.35, colour=(0.9, 0.8, 0.66))
     hx, hy = R.HARBOUR
     barge = R.boat("granite_barge", (hx + 900, hy, 0), math.pi, L=34, cargo=3, crew=6, seed=77, white=False)
@@ -634,6 +717,21 @@ def seg_F():
     for k, x in enumerate((-3.2, 3.2)):                     # sledge traffic up the ramp, clear of our block's lane
         DT.ramp_traffic(f"ramp_traffic{k}", [(x, y0 - 6, 0), (x, y1 + 8, 0)], n=4, seed=60 + k, crew=_rcrew, crew_n=6,
                         z_at=lambda xx, yy, f: H * s(f / FPS) * (y0 - yy) / (y0 - y1), frames=(F(t0), F(t1)), travel=40.0)
+    # the work the timelapse compresses (preview: an empty pyramid in an empty desert): sledge teams converging on
+    # the ramp foot along streams, porters and crews in a belt along the north and east feet of the pyramid
+    fpath = [(440 * math.cos(math.radians(F_ORBIT(u))), 170 * (1 - u) + 440 * math.sin(math.radians(F_ORBIT(u))))
+             for u in (0.0, 0.5, 1.0)]
+    busyF = [("monument",) + tuple(b) for b in D.FOOTPRINTS] + _a().footprints(("ramp", "team", "queue", "house"))
+    avF = boxes_avoid(busyF, pad=3.0)
+    nsF = stream_teams((0.0, yF_foot()), ring((0.0, yF_foot()), 260.0, (15, 40, 65, 90, 115, 140, 165)), fpath, "fteam",
+                       spacing=14.0, avoid=lambda x, y: avF(x, y) or (abs(x) < G.HALF + 10 and abs(y) < G.HALF + 10),
+                       seed=61, span=(t0, t1))
+    belt = {kind("carry_shoulder", "carry", "walk"): 2.0, kind("walk"): 1.5, kind("haul", "pullheavy", "walk"): 1.0,
+            kind("talkA", "walk"): 0.5}
+    fsF = [_a().crowd_field(area, 0.012, belt, camera=fpath, lod=((60.0, None), (220.0, 6), (1e9, 2)), seed=62 + i,
+                            frames=(F(t0), F(t1)), avoid=busyF + [("ramp", -16.0, 16.0, 0.0, yF_foot())])
+           for i, area in enumerate(((-140.0, 140.0, G.HALF + 6, G.HALF + 40), (-G.HALF - 40, -G.HALF - 6, -140.0, 140.0)))]
+    log(f"F: {nsF} sledge teams converging on the ramp, belt {fsF}")
     blk = hero_block(face="-Y")
     goal = spot() + Vector((0.0, 0.7, -BLOCK[2] / 2))
     t_up, t_across, t_set = t0 + 0.5, t0 + 5.8, t0 + 7.2
@@ -662,8 +760,9 @@ def seg_F():
     blk.keyframe_insert("location", frame=F(t1))
     blk.location = pts[0][1]
     blk.keyframe_insert("location", frame=F(t0))
-    # a spiral over the ramp traffic: from the north-north-east (the ramp, its sledges and the pyramid in one line)
-    # round the east to the south-east, where our block's place on the south face near the top is in view; the
+    # a spiral over the ramp traffic: from the north-north-west (the ramp, its sledges and the pyramid in one line)
+    # round the west to the south-west, where our block's place on the south face near the top is in view, the
+    # valley, the harbour and the Nile behind (preview: the orbit from the east faced the empty western desert); the
     # orbit's centre slides from the ramp to the pyramid, the aim leans toward our block, and the operator keeps
     # it inside the safe frame (the overlay ring)
     from worldkit import camera as CAM
@@ -672,7 +771,7 @@ def seg_F():
     for i in range(9):
         u = i / 8
         t = t0 + (t1 - t0) * u
-        a = math.radians(60 - 100 * u)
+        a = math.radians(F_ORBIT(u))
         r = 440 - 90 * u
         eye = Vector((r * math.cos(a), 170.0 * (1 - u) + r * math.sin(a), 170 - 35 * u))
         keys.append(R.k8(t, tuple(eye), tuple(mid.lerp(Vector(CAM.subject_at(blk, t, FPS)), 0.5 - 0.05 * u)), 26))
@@ -717,7 +816,7 @@ def hi_keys():
             R.k8(61.0, (42, -160, 108), (p.x, p.y, p.z - 2.5), 40),
             R.k8(64.0, (14, -68, 121), (p.x, p.y, p.z - 0.2), 60),
             R.k8(64.6, (13.8, -67.0, 121.1), (p.x, p.y, p.z - 0.2), 60),
-            R.k8(68.0, (60, -170, 105), (0, -10, 110), 40),
+            R.k8(68.0, (60, -300, 40), (0, -60, 45), 34),          # after the wipe: back and down to the visitors
             R.k8(72.0, (300, -420, 60), (0, 0, 60), 28)]
     return CAM.path(keys, ease=[64.6], settle=[(64.0, 0.012, 0.3)])
 
@@ -743,6 +842,19 @@ def seg_H():
         R.obj_key(b, "location", Vector((520 + i * 70, 0, 0)), t0)
         R.obj_key(b, "location", Vector((520 + i * 70 - 30, 0, 0)), t1)
     R.scatter_people((380, 460, -60, 60), 20, ("walk", "stand", "carry_head"), seed=22)
+    # the finished complex in use (preview: no one): a procession walking up the causeway to the pyramid, workers
+    # clearing the last blocks by the piles (both seen by the approach from the south-east)
+    from worldkit import crowdsim as CS
+    walkers = CS.streams((125.0, 0.0), [(330.0, 0.0)], spacing=3.2, lateral=1.6, bend=0.0, stop=4.0, seed=24)
+    for i, (x, y, hd, _) in enumerate(walkers):
+        _a().person(kind(("walk", "walk2", "elder_walk", "carry_w")[i % 4], "walk"), (x, y, 1.4), CS.facing(hd),
+                    seed=600 + i, frames=(F(t0), F(t1)))
+    hpath = [(470.0, -150.0), (300.0, -330.0), (42.0, -160.0)]
+    fsH = _a().crowd_field((125.0, 240.0, -60.0, 60.0), 0.006,
+                           {kind("carry_shoulder", "carry", "walk"): 1.0, kind("walk"): 1.0, kind("talkA", "walk"): 0.5},
+                           camera=hpath, lod=((80.0, None), (260.0, 6), (1e9, 2)), seed=25, frames=(F(t0), F(t1)),
+                           avoid=_a().footprints(("pile", "causeway")))
+    log(f"H: {len(walkers)} walkers on the causeway, workers {fsH}")
     R.sky(200, 34, strength=0.2, key=8.0, colour=(1.0, 0.92, 0.82), mist=(200, 6000, 0.3, (0.88, 0.86, 0.82)))   # the south face lit
     HERO["point"] = spot()
     return hi_keys(), [(t0, -0.3)]                           # look pass: blown out; the new casing is darker (1.35)
@@ -763,11 +875,13 @@ def seg_I():
     fo.rotation_mode = "QUATERNION"
     fo.rotation_quaternion = (-R.sun_dir(340, 35)).to_track_quat("-Z", "Y")
     R.sc.collection.objects.link(fo)
-    # today's visitors: specks at the foot of the pyramid
+    # today's visitors at the foot of the south face, where the pull back ends (preview: none in frame)
     rnd = random.Random(2026)
-    for k in range(40):
-        x, y = rnd.uniform(-160, 160), rnd.uniform(-175, -125)
-        P.person(rnd.choice(R.BODIES), rnd.choice(("walk", "stand", "point")), (x, y, 0.0), rnd.uniform(0, 6.28), seed=rnd.randrange(10 ** 6))
+    t0, t1 = SPANS["I"]
+    for k in range(60):
+        x, y = rnd.uniform(-40, 120), rnd.uniform(-190, -125)
+        _a().person(kind(rnd.choice(("walk", "walk2", "stroll", "talkA", "point")), "walk"), (x, y, 0.0),
+                    rnd.uniform(0, 6.28), seed=900 + k, frames=(F(t0), F(t1)))
     HERO["point"] = spot()
     return hi_keys(), [(t0, 0.15)]
 
@@ -797,11 +911,29 @@ def seg_J():
     h.obj, h.mark = blk, dec
     HERO.update(block=blk, mark=dec, focus="mark", fstop=5.6)
     fauna.flock("pigeons", (-3.0, 6.0), n=7, radius=7, h=10.5, seed=3, dark=False, span=0.7)   # behind the wall, above it
+    # where and when (preview: a wall close-up with no cue): a Mamluk minaret over the roofs behind the wall and
+    # people passing in the street, seen in the wide opening before the push-in
+    try:
+        from worldkit.kits.medieval_cairo import street as MCS
+        MCS.minaret("cairo_minaret", (9.0, 62.0, 0.0), height=42.0, seed=5)
+        MCS.minaret("cairo_minaret2", (-26.0, 120.0, 0.0), height=48.0, seed=9)
+    except Exception as e:                                     # the kit piece is optional
+        log(f"J: minaret skipped ({type(e).__name__}: {e})")
+    # walking along the wall, away from the mark's line of sight (never between the lens and the mark at the end)
+    for i, (x, y, f, k) in enumerate(((-4.5, -2.4, math.pi / 2, "walk"), (3.4, -3.4, -math.pi / 2, "carry_w"),
+                                      (-2.5, -4.2, math.pi / 2, "elder_walk"), (5.2, -4.6, math.pi / 2 + 0.4, "talkA"))):
+        _a().person(kind(k, "walk"), (x, y, 0.0), f, seed=700 + i, frames=(F(t0), F(t1)))
     R.sky(120, 30, strength=0.18, key=6.5, colour=(1.0, 0.86, 0.70), mist=(40, 900, 0.25, (0.92, 0.86, 0.78)))
     bpy.context.view_layer.update()
     c = blk.matrix_world @ Vector((0.0, -0.06, Hh / 2))
-    keys = [R.k8(t0, (c.x + 1.3, c.y - 5.8, c.z + 0.9), (c.x, c.y, c.z), 35),
+    keys = [R.k8(t0, (c.x + 2.4, c.y - 11.5, c.z + 1.5), (c.x - 0.4, c.y + 6.0, c.z + 4.6), 22),
+            R.k8(t0 + 1.4, (c.x + 1.2, c.y - 6.0, c.z + 0.4), (c.x, c.y, c.z + 0.6), 32),
             R.k8(t1, (c.x + 0.45, c.y - 2.6, c.z + 0.35), (c.x, c.y, c.z), 45)]
+    from worldkit import camera as CAM
+    keys = CAM.path(keys, ease=["end"])
+    for nm, top in (("cairo_minaret", (9.0, 62.0, 42.0)), ("cairo_minaret2", (-26.0, 120.0, 48.0))):
+        pr = CAM.project(keys[0][1:4], keys[0][4:7], keys[0][7], top)
+        log(f"J: {nm} top on screen at the start: {None if pr is None else (round(pr[0], 2), round(pr[1], 2))}")
     return keys, [(t0, 0.1)]
 
 
