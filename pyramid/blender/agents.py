@@ -50,7 +50,7 @@ import mixamo as MX
 import people as P
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v8"                                           # cache file agents_v8.blend: bump when the data below changes
+VERSION = "v9"                                           # cache file agents_v9.blend: bump when the data below changes
 CACHE = os.environ.get("PYRAMID_AGENT_CACHE") or os.path.join(os.path.dirname(HERE), "gpu", "cache")
 CMU_DIRS = [d for d in (os.environ.get("PYRAMID_CMU"), os.path.join(os.path.dirname(HERE), "assets", "cmu"),
                         os.path.expanduser("~/Documents/engineering-reels/assets/mocap/cmu"),
