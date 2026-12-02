@@ -1721,7 +1721,7 @@
   }
  },
  "realism": {
-  "model": "wan21-vace-14b-fp8",
+  "model": "auto",
   "defaults": {
    "style": "documentary photograph, 35 mm film, natural light, Old Kingdom Egypt c. 2560 BCE, real people, linen kilts, weathered limestone",
    "negative": "cartoon, CGI, video game, plastic skin, modern clothes, text, watermark, extra limbs, deformed hands",
