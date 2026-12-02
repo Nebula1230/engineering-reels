@@ -389,7 +389,7 @@
   "true_peak": -1.5
  },
  "music": {
-  "about": "Ancient-Egyptian score (style ancient_egypt, D tonic, 120 BPM so most cuts fall on the beat). Hook: arghul drone + sistrum shimmer. Quarry/Nile: ney taqsim in Bayati (calm, wonder). Harbour: frame-drum pulse (wahda) building. Silence before 'Then came the hard part', a doum + low hit after it. Wet sand/multiply: darbuka maqsum + oud riff in Hijaz, frame drum baladi. Riser into the timelapse, steady drums, fills in the narration's gaps. Capstone: big hit. White: bright shimmer + sustained ney in Rast. Today: Saba (melancholy) taqsim. Wall: solo ney in Bayati fading.",
+  "about": "Ancient-Egyptian score (style ancient_egypt, D tonic, 120 BPM so most cuts fall on the beat). Hook: arghul drone + sistrum shimmer. Quarry/Nile: ney taqsim in Bayati (calm, wonder). Harbour: frame-drum pulse (wahda) building. Silence before 'Then came the hard part', a doum + low hit after it. Wet sand/multiply: darbuka maqsum + oud riff in Hijaz, frame drum baladi. Riser into the timelapse, steady drums, fills in the narration's gaps. Capstone: big hit. White: bright shimmer + sustained ney in Rast. Today: Saba (melancholy) taqsim. Wall: solo ney in Bayati fading. | 2026-12-02 user: middle (drums+oud) is the favourite: darbuka, frame drum and oud now from the quarry (soft) to today, louder (-20 LUFS), no space reverb.",
   "style": "ancient_egypt",
   "seed": 11,
   "bpm": 120,
@@ -449,19 +449,19 @@
      0.6
     ],
     [
-     "land-0.4",
+     "land.say-0.45",
      0.75
     ],
     [
-     "land-0.35",
+     "land.say-0.4",
      0
     ],
     [
-     "land+0.02",
+     "land.say+0.02",
      0
     ],
     [
-     "land+0.1",
+     "land.say+0.1",
      0.8
     ],
     [
@@ -521,8 +521,12 @@
      0
     ],
     [
-     "wetsand",
-     0
+     "quarry+0.6",
+     0.4
+    ],
+    [
+     "harbour",
+     0.5
     ],
     [
      "wetsand+0.3",
@@ -541,7 +545,19 @@
      0.7
     ],
     [
-     "capstone+0.2",
+     "capstone+0.3",
+     0.45
+    ],
+    [
+     "white",
+     0.4
+    ],
+    [
+     "today",
+     0.35
+    ],
+    [
+     "wall",
      0
     ],
     [
@@ -555,12 +571,32 @@
      0
     ],
     [
-     "wetsand",
+     "quarry",
+     0
+    ],
+    [
+     "quarry+0.6",
+     0.35
+    ],
+    [
+     "harbour",
+     0.5
+    ],
+    [
+     "land-0.4",
+     0.6
+    ],
+    [
+     "land.say-0.4",
+     0
+    ],
+    [
+     "land.say+0.02",
      0
     ],
     [
      "wetsand+0.1",
-     0.7
+     0.75
     ],
     [
      "multiply",
@@ -579,7 +615,19 @@
      1.0
     ],
     [
-     "capstone+0.5",
+     "capstone+0.6",
+     0.4
+    ],
+    [
+     "white",
+     0.35
+    ],
+    [
+     "today",
+     0.25
+    ],
+    [
+     "wall",
      0
     ],
     [
@@ -593,23 +641,27 @@
      0
     ],
     [
-     "harbour",
+     "quarry",
      0
+    ],
+    [
+     "quarry+0.6",
+     0.3
     ],
     [
      "harbour+0.2",
      0.4
     ],
     [
-     "land-0.4",
+     "land.say-0.45",
      0.85
     ],
     [
-     "land-0.35",
+     "land.say-0.4",
      0
     ],
     [
-     "land+0.02",
+     "land.say+0.02",
      0.9
     ],
     [
@@ -629,7 +681,19 @@
      1.0
     ],
     [
-     "capstone+0.5",
+     "capstone+0.6",
+     0.35
+    ],
+    [
+     "white",
+     0.3
+    ],
+    [
+     "today",
+     0.25
+    ],
+    [
+     "wall",
      0
     ],
     [
@@ -731,6 +795,10 @@
     "voice_duck": 0.6,
     "sections": [
      {
+      "from": "quarry+0.6",
+      "to": "harbour.end"
+     },
+     {
       "from": "wetsand",
       "to": "multiply.end"
      },
@@ -738,14 +806,18 @@
       "from": "timelapse",
       "to": "capstone",
       "change": 1
+     },
+     {
+      "from": "capstone+0.3",
+      "to": "today.end"
      }
     ]
    },
    {
     "id": "darbuka",
     "type": "darbuka",
-    "from": "wetsand",
-    "to": "capstone+0.1",
+    "from": "quarry+0.6",
+    "to": "today.end",
     "rhythm": "maqsum",
     "ornaments": 0.3,
     "fills": "gaps",
@@ -757,8 +829,8 @@
    {
     "id": "frame_drum",
     "type": "frame_drum",
-    "from": "harbour",
-    "to": "capstone+0.1",
+    "from": "quarry+0.6",
+    "to": "today.end",
     "rhythm": "wahda",
     "patterns": [
      [
@@ -767,7 +839,7 @@
      ]
     ],
     "accents": [
-     "land+0.02",
+     "land.say+0.02",
      "capstone"
     ],
     "voice_duck": 0.85
@@ -810,7 +882,7 @@
    },
    {
     "type": "hit",
-    "at": "land+0.02",
+    "at": "land.say+0.02",
     "notes": [
      [
       26,
@@ -877,14 +949,10 @@
    "peak": 0.8,
    "lowpass": 9000,
    "highpass": 40,
-   "reverb": {
-    "ir": "../voyager/voice/space_ir.wav",
-    "wet": 0.35
-   },
    "fade_out": 2.0,
    "loudness": {
-    "I": -24,
-    "TP": -5,
+    "I": -20,
+    "TP": -3,
     "LRA": 9
    }
   },
