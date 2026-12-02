@@ -63,7 +63,8 @@ def kind(k, *fallbacks):
 
 def agent(k, loc, facing, seed=0, parent=None, fallbacks=("talkA",)):
     A = _a()
-    return A.person(kind(k, *fallbacks), tuple(loc), facing, seed=seed, parent=parent)
+    return A.person(kind(k, *fallbacks), tuple(loc), facing, seed=seed, parent=parent,
+                    ground=HERO.get("ground") if parent is None else None)
 
 
 # ================================================================== our block (worldkit.hero + worldkit.decal)
@@ -266,6 +267,9 @@ def seg_Q():
     HERO["terrain"] = T
     _q_ramp()
     _q_galleries()
+    from worldkit import locomotion                          # people stand and walk on the pit, its ramp and benches
+    HERO["ground"] = locomotion.ground_z([o for o in (bpy.data.objects.get(n) for n in
+                                          ("q_ramp", "quarry_ground", "quarry_ground_fine")) if o is not None])
     DT.cut_face("q_wall_s", (-20.0, -10.4), (20.0, -10.4), Q_FLOOR, Q_FLOOR + 3.0, spacing=0.03, steps=2, seed=4)
     DT.cut_face("q_wall_e", (20.4, -10.0), (20.4, 10.0), Q_FLOOR, Q_FLOOR + 3.0, spacing=0.03, steps=2, seed=5)
     DT.debris("q_chips", (-20, 20, -10, 10), n=1500, seed=5, z=Q_FLOOR)
@@ -287,7 +291,8 @@ def seg_Q():
     blk.location = (bx, by, Q_FLOOR - 0.02)
     blk.rotation_euler = (math.radians(2.5), 0.0, math.radians(4.0))
     fy0 = by - BLOCK[1] / 2                                   # the marked (south) face
-    _a().person("scribe", (bx - 0.75, fy0 - 0.9, Q_FLOOR), math.atan2(-0.75, 0.9), seed=5, cast="gang_leader")  # the gang leader paints the mark
+    _a().person("scribe", (bx - 0.75, fy0 - 0.9, Q_FLOOR), math.atan2(-0.75, 0.9), seed=5, cast="gang_leader",
+                ground=HERO.get("ground"))  # the gang leader paints the mark
     for k in range(3):                                       # the levering crew, on the far side: lever tips under its edge
         agent("pry", (bx - 0.5 + 0.5 * k, by + BLOCK[1] / 2 + 1.66, Q_FLOOR), math.pi, seed=40 + k,   # v6 Mixamo lever: tip 1.66 m ahead
               fallbacks=("lever", "pullheavy", "push"))
@@ -459,10 +464,9 @@ def seg_D():
     c0 = Vector((0, 0, 0))
     g, front, d, side, facing = R.crew("wet", tuple(c0), (-1, 0.12), n=6, seed=8, step=False, t0=t0 + 2.0, t1=t1, speed=0.45, mocap=True)
     blk = swap_cargo(sledge_cargo(bpy.data.objects["wet_sledge"]), toward=(0, -1, 0))
-    if blk:                                                  # the block lands on the sledge with a dust burst
-        z1 = blk.location.z
-        R.obj_key(blk, "location", Vector((blk.location.x, blk.location.y, z1 + 1.4)), t0, "QUAD")
-        R.obj_key(blk, "location", Vector((blk.location.x, blk.location.y, z1)), t0 + 0.45, "LINEAR")
+    if blk:                                                  # the sledge jolts into motion: a dust burst at the runners
+        # (preview: a block dropped 1.4 m onto the sledge read as a block floating in the sky, and no crew drops a
+        # 2.5 t block: it is already lashed on when the shot opens)
         from worldkit import volumes
         burst = volumes.dust_plume("thud_dust", tuple(c0 + Vector((0, 0, 0.1))), radius=2.6, height=1.2, density=0.35)
         mt = burst.data.materials[0] if burst.data.materials else None

@@ -63,7 +63,7 @@ def shots(bounds=None):
             dict(kind="dust", bounds=(285, 340, 155, 305, VALLEY, VALLEY + 4))]),
         # D wet sand, noon close-up: a thin dust layer at the crew, shimmer at the stepped pyramid's base (240 m)
         "D": dict(preset="noon", regions=[
-            dict(kind="dust", bounds=(-22, 8, -9, 10, 0, 2.5), density=0.006)]),
+            dict(kind="dust", bounds=(-22, 8, -9, 10, 0, 2.5), density=0.002)]),   # 0.006: a white bank over the sledge
         # E pull back over hundreds of sledges, noon: dust over the teams and the ramp foot
         "E": dict(preset="noon", regions=[
             dict(kind="dust", bounds=(-170, 270, 190, 470, 0, 6), density=0.0015),
