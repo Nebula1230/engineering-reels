@@ -429,7 +429,7 @@ CONFIG = {
     "E": dict(scatter=(-250, 500, -200, 700)),
     "F": dict(scatter=(-500, 500, -500, 700)),
     "G": dict(scatter=(-300, 700, -300, 800)),
-    "H": dict(scatter=(-400, 400, -400, 400)),
+    "H": dict(scatter=(-400, 400, -400, 400), light_subject="white_pyramid"),
     "I": dict(scatter=(-350, 350, -500, 350)),
     "J": dict(handheld=0.12),
 }
@@ -451,7 +451,9 @@ CARDS = {"A": [("mark", "kicker", 0.6), ("block", "rim", 0.8)], "Q": [("mark", "
 LIGHTS = {
     "journey": dict(name="journey", mood="morning", el=32.0, irradiance=6.8, exposure=0.12),   # quarry -> river -> Giza
     "summit": dict(name="summit", mood="golden_hour", el=18.0, irradiance=7.0, exposure=0.2),
-    "complete": dict(name="complete", mood="noon", el=40.0, irradiance=8.0, exposure=-0.1),
+    # the finished casing fills H: the sun is aimed so one visible face is lit and the next one shaded
+    # (worldkit.lightmodel), never both alike (2026-12-03 preview: one flat grey-white plane)
+    "complete": dict(name="complete", mood="noon", el=40.0, irradiance=8.0, exposure=-0.1, az="model"),
     "today": dict(name="today", mood="dawn", el=14.0, irradiance=6.5, exposure=0.1),
     "cairo": dict(name="cairo", mood="morning", el=30.0, irradiance=6.5, exposure=0.1),
 }

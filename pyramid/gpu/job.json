@@ -1,6 +1,7 @@
 {
  "name": "pyramid",
  "type": "Instagram/TikTok reel, 72 s, 11 shots: follow one block (SCENARIO_gpu.md)",
+ "repository": "https://github.com/Nebula1230/engineering-reels.git",
  "out": "out/pyramid",
  "quality": {
   "preview": "gpu_preview",
