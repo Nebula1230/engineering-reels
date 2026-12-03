@@ -159,6 +159,7 @@
    "build_min": 3
   }
  ],
+ "after": "python3 {repo}/post/realism.py auto {out} --spec {project}/../reel.json",
  "bundle": {
   "root": "../..",
   "prefix": "pyramid",
