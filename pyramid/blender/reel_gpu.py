@@ -416,6 +416,9 @@ def handheld(influence):
 # -> ground -> water -> detail -> scatter -> dust -> handheld -> GPU preset -> atmosphere. This file only says
 # what each shot has (CONFIG) and plugs the pyramid's own pieces into the hooks.
 FPS = 30
+# nothing this file builds depends on the quality (dicing, volume steps, texture caps, resolution and samples are set
+# at render time): the preview the audit approved is the very scene the final renders (scripts/buildkey.py)
+BUILD_QUALITY_INDEPENDENT = "all"
 SPANS = ST.SPANS
 SHOTS = ST.SEGS
 _SKY = {"A": "golden_hour", "Q": "morning", "B": "morning", "C": "noon", "D": "noon", "E": "noon", "G": "golden_hour",
@@ -556,7 +559,9 @@ def preset(ctx):
     c = sc.cycles
     c.max_subdivisions = 7
     c.offscreen_dicing_scale = 30.0
-    c.dicing_rate = 3.0 if ctx.quality == "gpu_preview" else 1.5
+    sc["wk_dicing_scale"] = 1.5                     # x finish.DICING_RATE at render time: 1.5 px final, 3 px preview
+    from worldkit import finish
+    finish.render_detail(sc, ctx.quality)
     sc.render.film_transparent = False
 
 
@@ -569,9 +574,8 @@ def build(quality, args):
     from worldkit import shot
     sc = shot.run(sys.modules[__name__], quality, args)
     # control passes (depth, normals, line art, people mask) for the AI realism pass, on previews and finals
-    if os.environ.get("WORLDKIT_PASSES") == "1" or quality.startswith("gpu_preview"):
-        from worldkit import passes
-        passes.enable(sc, classes=True, class_rules=CLASS_RULES)   # + the class mask for colour continuity
+    from worldkit import passes                      # every quality: the realism pass and the continuity read them
+    passes.enable(sc, classes=True, class_rules=CLASS_RULES)       # + the class mask for colour continuity
     return sc
 
 
