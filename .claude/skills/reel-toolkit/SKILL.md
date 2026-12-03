@@ -62,6 +62,7 @@ Every unit records its source (prompt, image, capture, procedural code and param
 | regression | `worldkit.fingerprint` | `WORLDKIT_FINGERPRINT=1` build → `OUT/fingerprint.json`; `python3 -m worldkit.fingerprint OLD NEW` |
 | post | `post/reelpost.py`, `post/reelcut.py`, `post/overlay/`, `post/music.py`, `post/pipeline.py` | grade + shot matching + RIFE; timeline, voice (Kokoro), edit, final; overlay components from `reel.json`; synthesised score; one command after the GPU |
 | shipping | `scripts/make_bundle.py` | the `bundle` section of `job.json` (licence filter, private files) |
+| cloud GPU runs | `scripts/cloud.py`, `scripts/cloud_boot.sh`, `docker/` | `cloud.py launch job.json --look` rents a Vast.ai GPU, runs the launched commits in the `worldkit-env` image, streams results to R2, self-destroys; `status`, `fetch` (results import), `--provider docker` to try locally (docs/gpu.md "Cloud runs") |
 | settings | `worldkit/kits/egypt_ok` | stone, sledge, boat, props, houses, costume, `marks.crew_mark()` |
 
 ## 3b. AI-generated 3D models: an asset source to use
