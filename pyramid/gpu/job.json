@@ -1,222 +1,222 @@
 {
-  "name": "pyramid",
-  "type": "Instagram/TikTok reel, 72 s, 11 shots: follow one block (SCENARIO_gpu.md)",
-  "repository": "https://github.com/Nebula1230/engineering-reels.git",
-  "out": "out/pyramid",
-  "quality": {
-    "preview": "gpu_preview",
-    "final": "gpu_guide"
+ "name": "pyramid",
+ "type": "Instagram/TikTok reel, 72 s, 11 shots: follow one block (SCENARIO_gpu.md)",
+ "repository": "https://github.com/Nebula1230/engineering-reels.git",
+ "out": "out/pyramid",
+ "quality": {
+  "preview": "gpu_preview",
+  "final": "gpu_guide"
+ },
+ "budget": 2.0,
+ "preview_every": 2,
+ "env": {
+  "PYRAMID_TEX_RES": "4k",
+  "PYRAMID_DISPLACE": "1",
+  "WORLDKIT_PASSES": "1"
+ },
+ "shots": [
+  {
+   "id": "A",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "A"
+   ],
+   "frames": "0-119",
+   "vram_gb": 9,
+   "weight": "heavy",
+   "build_min": 10
   },
-  "budget": 2.0,
-  "preview_every": 2,
-  "env": {
-    "PYRAMID_TEX_RES": "4k",
-    "PYRAMID_DISPLACE": "1",
-    "WORLDKIT_PASSES": "1"
+  {
+   "id": "Q",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "Q"
+   ],
+   "frames": "120-359",
+   "vram_gb": 7,
+   "weight": "medium",
+   "build_min": 6
   },
-  "shots": [
-    {
-      "id": "A",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "A"
-      ],
-      "frames": "0-119",
-      "vram_gb": 9,
-      "weight": "heavy",
-      "build_min": 10
-    },
-    {
-      "id": "Q",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "Q"
-      ],
-      "frames": "120-359",
-      "vram_gb": 7,
-      "weight": "medium",
-      "build_min": 6
-    },
-    {
-      "id": "B",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "B"
-      ],
-      "frames": "360-599",
-      "vram_gb": 6,
-      "weight": "medium",
-      "build_min": 4
-    },
-    {
-      "id": "C",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "C"
-      ],
-      "frames": "600-779",
-      "vram_gb": 9,
-      "weight": "heavy",
-      "build_min": 13
-    },
-    {
-      "id": "D",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "D"
-      ],
-      "frames": "780-1109",
-      "vram_gb": 5,
-      "weight": "light",
-      "build_min": 5
-    },
-    {
-      "id": "E",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "E"
-      ],
-      "frames": "1110-1229",
-      "vram_gb": 10,
-      "weight": "heavy",
-      "build_min": 18
-    },
-    {
-      "id": "F",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "F"
-      ],
-      "frames": "1230-1529",
-      "vram_gb": 8,
-      "weight": "heavy",
-      "build_min": 16
-    },
-    {
-      "id": "G",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "G"
-      ],
-      "frames": "1530-1658",
-      "vram_gb": 9,
-      "weight": "heavy",
-      "build_min": 16
-    },
-    {
-      "id": "H",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "H"
-      ],
-      "frames": "1641-1934",
-      "vram_gb": 7,
-      "weight": "medium",
-      "build_min": 6
-    },
-    {
-      "id": "I",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "I"
-      ],
-      "frames": "1905-2069",
-      "vram_gb": 6,
-      "weight": "medium",
-      "build_min": 7
-    },
-    {
-      "id": "J",
-      "scene": "../blender/reel_gpu.py",
-      "args": [
-        "--seg",
-        "J"
-      ],
-      "frames": "2070-2159",
-      "vram_gb": 4,
-      "weight": "light",
-      "build_min": 3
-    }
-  ],
-  "after": "python3 {repo}/post/realism.py auto {out} --spec {project}/../reel.json --shots '{only}' && python3 {repo}/post/upscale.py auto {out} --spec {project}/../reel.json --shots '{only}'",
-  "bundle": {
-    "root": "../..",
-    "prefix": "pyramid",
-    "out": "pyramid/out_build/pyramid_gpu_bundle.tar.gz",
-    "files": [
-      "pyramid/blender/build_reel_v2.py",
-      "pyramid/blender/build_still.py",
-      "pyramid/blender/kit.py",
-      "pyramid/blender/people.py",
-      "pyramid/blender/mixamo.py",
-      "pyramid/blender/reel_gpu.py",
-      "pyramid/blender/agents.py",
-      "pyramid/blender/world_hq.py",
-      "pyramid/blender/detail_hq.py",
-      "pyramid/blender/story_gpu.py",
-      "pyramid/blender/atmos_hq.py",
-      "pyramid/blender/dem_hq.py",
-      "pyramid/blender/water_hq.py",
-      "pyramid/geometry.py",
-      "pyramid/gpu/job.json",
-      "pyramid/gpu/README.md",
-      "pyramid/gpu/cache/agents_v10.blend",
-      "pyramid/reel.json"
-    ],
-    "dirs": [
-      "pyramid/assets/polyhaven",
-      "pyramid/assets/dem",
-      "pyramid/assets/gen3d_photos"
-    ],
-    "map": {
-      "assets/mocap/cmu/*.bvh": "pyramid/assets/cmu/"
-    },
-    "licensed": {
-      "pyramid/assets/sketchfab": [
-        "cc0"
-      ]
-    },
-    "private": [
-      "assets/external/mixamo/*.fbx -> pyramid/assets/mixamo/"
-    ],
-    "exclude": [
-      "*/__pycache__/*",
-      "*.blend1"
-    ]
+  {
+   "id": "B",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "B"
+   ],
+   "frames": "360-599",
+   "vram_gb": 6,
+   "weight": "medium",
+   "build_min": 4
   },
-  "results": {
-    "extra": [
-      "../assets/gen3d"
-    ],
-    "auto_pack": true
+  {
+   "id": "C",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "C"
+   ],
+   "frames": "600-779",
+   "vram_gb": 9,
+   "weight": "heavy",
+   "build_min": 13
   },
-  "gpu_tasks": [
-    {
-      "id": "gen3d_museum",
-      "priority": 5,
-      "vram_gb": 16,
-      "cmd": "bash {repo}/scripts/gen3d.sh ../assets/gen3d_photos ../assets/gen3d",
-      "env": {
-        "WORLDKIT_ALLOW_NONCOMMERCIAL": "1"
-      },
-      "note": "6 CC0 museum photos -> TRELLIS 3D props (textured export, personal use); needs scripts/gen3d_setup.sh once",
-      "creates": {
-        "for_each": "../assets/gen3d_photos/*.jpg",
-        "path": "../assets/gen3d/{stem}/model.glb"
-      }
-    }
-  ],
-  "vram_hints": {
-    "textures": "PYRAMID_TEX_RES=2k"
+  {
+   "id": "D",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "D"
+   ],
+   "frames": "780-1109",
+   "vram_gb": 5,
+   "weight": "light",
+   "build_min": 5
+  },
+  {
+   "id": "E",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "E"
+   ],
+   "frames": "1110-1229",
+   "vram_gb": 10,
+   "weight": "heavy",
+   "build_min": 18
+  },
+  {
+   "id": "F",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "F"
+   ],
+   "frames": "1230-1529",
+   "vram_gb": 8,
+   "weight": "heavy",
+   "build_min": 16
+  },
+  {
+   "id": "G",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "G"
+   ],
+   "frames": "1530-1658",
+   "vram_gb": 9,
+   "weight": "heavy",
+   "build_min": 16
+  },
+  {
+   "id": "H",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "H"
+   ],
+   "frames": "1641-1934",
+   "vram_gb": 7,
+   "weight": "medium",
+   "build_min": 6
+  },
+  {
+   "id": "I",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "I"
+   ],
+   "frames": "1905-2069",
+   "vram_gb": 6,
+   "weight": "medium",
+   "build_min": 7
+  },
+  {
+   "id": "J",
+   "scene": "../blender/reel_gpu.py",
+   "args": [
+    "--seg",
+    "J"
+   ],
+   "frames": "2070-2159",
+   "vram_gb": 4,
+   "weight": "light",
+   "build_min": 3
   }
+ ],
+ "after": "python3 {repo}/post/realism.py auto {out} --spec {project}/../reel.json --shots '{only}' && python3 {repo}/post/upscale.py auto {out} --spec {project}/../reel.json --shots '{only}'",
+ "bundle": {
+  "root": "../..",
+  "prefix": "pyramid",
+  "out": "pyramid/out_build/pyramid_gpu_bundle.tar.gz",
+  "files": [
+   "pyramid/blender/build_reel_v2.py",
+   "pyramid/blender/build_still.py",
+   "pyramid/blender/kit.py",
+   "pyramid/blender/people.py",
+   "pyramid/blender/mixamo.py",
+   "pyramid/blender/reel_gpu.py",
+   "pyramid/blender/agents.py",
+   "pyramid/blender/world_hq.py",
+   "pyramid/blender/detail_hq.py",
+   "pyramid/blender/story_gpu.py",
+   "pyramid/blender/atmos_hq.py",
+   "pyramid/blender/dem_hq.py",
+   "pyramid/blender/water_hq.py",
+   "pyramid/geometry.py",
+   "pyramid/gpu/job.json",
+   "pyramid/gpu/README.md",
+   "pyramid/gpu/cache/agents_v10.blend",
+   "pyramid/reel.json"
+  ],
+  "dirs": [
+   "pyramid/assets/polyhaven",
+   "pyramid/assets/dem",
+   "pyramid/assets/gen3d_photos"
+  ],
+  "map": {
+   "assets/mocap/cmu/*.bvh": "pyramid/assets/cmu/"
+  },
+  "licensed": {
+   "pyramid/assets/sketchfab": [
+    "cc0"
+   ]
+  },
+  "private": [
+   "assets/external/mixamo/*.fbx -> pyramid/assets/mixamo/"
+  ],
+  "exclude": [
+   "*/__pycache__/*",
+   "*.blend1"
+  ]
+ },
+ "results": {
+  "extra": [
+   "../assets/gen3d"
+  ],
+  "auto_pack": true
+ },
+ "gpu_tasks": [
+  {
+   "id": "gen3d_museum",
+   "priority": 5,
+   "vram_gb": 16,
+   "cmd": "bash {repo}/scripts/gen3d.sh ../assets/gen3d_photos ../assets/gen3d",
+   "env": {
+    "WORLDKIT_ALLOW_NONCOMMERCIAL": "1"
+   },
+   "note": "6 CC0 museum photos -> TRELLIS 3D props (textured export, personal use); needs scripts/gen3d_setup.sh once",
+   "creates": {
+    "for_each": "../assets/gen3d_photos/*.jpg",
+    "path": "../assets/gen3d/{stem}/model.glb"
+   }
+  }
+ ],
+ "vram_hints": {
+  "textures": "PYRAMID_TEX_RES=2k"
+ }
 }
