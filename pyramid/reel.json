@@ -1034,18 +1034,10 @@
    "wind": {
     "procedural": "wind"
    },
-   "cheer": {
-    "procedural": "cheer",
-    "freesound": {
-     "query": "crowd cheer outdoor",
-     "max": 2
-    }
-   },
    "applause": {
     "commons": [
      "File:Slow starting applause.ogg"
-    ],
-    "procedural": "cheer"
+    ]
    },
    "riser": {
     "procedural": "riser"
@@ -1327,17 +1319,12 @@
     "gain_db": -34
    },
    {
-    "about": "G: cheer, then a hit",
-    "sound": "cheer",
-    "at": "capstone+0.8",
-    "gain_db": -8
-   },
-   {
     "sound": "applause",
     "at": "capstone+1.0",
-    "gain_db": -20,
+    "gain_db": -16,
     "dur": 2.6,
-    "fade_out": 0.6
+    "fade_out": 0.6,
+    "about": "G: a real crowd applause (Wikimedia, public domain) under the capstone; no synthesised cheer"
    },
    {
     "sound": "hit",
