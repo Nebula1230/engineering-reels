@@ -7,7 +7,7 @@
   "preview": "gpu_preview",
   "final": "gpu_guide"
  },
- "budget": 2.5,
+ "budget": 2.0,
  "preview_every": 2,
  "env": {
   "PYRAMID_TEX_RES": "4k",
