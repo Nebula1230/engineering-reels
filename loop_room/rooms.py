@@ -241,14 +241,14 @@ def shell(k, col, mats, steps=24):
     return ob
 
 
-def lights(k, col, n=4, power=180.0, size=(2.2, 0.35), walls=False):
+def lights(k, col, n=4, power=180.0, size=(2.2, 0.35), walls=False, drop=0.05):
     """Light strips along the corridor in the zone's mood colour, kept 3 m clear of the portals (a strip next to an
     arch made a hot pool on it): on the ceiling, or high on both walls (walls=True: a zone with things on its
     ceiling)."""
     for i in range(n):
         s = -3.5 + 7.0 * i / max(1, n - 1)
         for j, (y, z, roll) in enumerate([(-(W / 2 - 0.4), H - 1.0, math.radians(-90)),
-                                          (W / 2 - 0.4, H - 1.0, math.radians(90))] if walls else [(0.0, H - 0.05, 0.0)]):
+                                          (W / 2 - 0.4, H - 1.0, math.radians(90))] if walls else [(0.0, H - drop, 0.0)]):
             ld = bpy.data.lights.new(f"zone{k}_strip{i}{'ab'[j] if walls else ''}", "AREA")
             ld.shape, ld.size, ld.size_y = "RECTANGLE", size[0], size[1]
             ld.energy, ld.color = power / (2 if walls else 1), MOOD[k]
@@ -680,7 +680,7 @@ def zone_pillar_tide(k, col, rnd):
 def zone_escher_stairs(k, col, rnd):
     walls = mat_ph("stairs_walls", "white_sandstone_blocks_02", 2.5)
     shell(k, col, (walls, walls, walls))
-    lights(k, col, power=170.0, walls=True)                          # stairs hang from the ceiling here
+    lights(k, col, power=150.0, drop=1.5)                            # hung below the ceiling stairs, clear of the walls
     act = activation(k)
     # (s, y, z, roll, pitch): flights on the floor, up both walls, across the ceiling
     spots = [(-4.5, -1.2, 0.0, 0.0, 0.0), (-2.0, W / 2 - 0.05, 1.0, math.radians(90), 0.0),
