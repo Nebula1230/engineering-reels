@@ -13,9 +13,11 @@ Two modes:
 
 ## 0. Intake (assume defaults, state them; ask only if it changes the plan)
 - Platforms: TikTok + Instagram. Length: **master 70–100 s** (TikTok cut ≥ 61 s, see `references/platforms-and-packaging.md`); 2 min only with a journey, list or braid that has momentum.
-- What can be rendered from code with our pipeline (no AI imagery; see CLAUDE.md), the voice (Kokoro George by default) and the render budget.
+- What can be rendered from code with our pipeline (no AI imagery; see CLAUDE.md), the voice (Chatterbox cloned from the library voice `voice/narr_bonaparte`, no narrator treatment; the user rejected Kokoro as "an old radio voice") and the render budget.
 
 ## 1. Find the one idea (before writing anything)
+- **Originality first (`references/originality-and-craft.md`):** every idea passes the only-us test (a simulation or exact geometry the viewer watches), the not-in-the-feed test (search the top shorts on the topic; if our hook fact is in their hooks, change the angle) and has **one named person with a want, an obstacle, a turn and a price**. Mine niche sources (HAER drawings, accident reports, period trade press, papers without a press echo) and keep the bank in `IDEAS.md`.
+- **Gate:** 10 candidates → top 3 to the user as one-liner + hook → the user picks. Then a 7-sentence beat outline (the story spine) before any scene table.
 - Write **five angles** on the topic, then pick one. Most first ideas are facts, not ideas (Pixar rule 12).
 - The winner is a **one-sentence truth** with a tension (should vs is, near vs far, fast vs slow, alive vs dead): "The sky is a time machine." "The galaxy should be full of aliens."
 - Score angles on: surprise, **sendability** (who would they send it to, and what would they type?), visual power from code, and debate potential.
@@ -39,6 +41,7 @@ Mystery, journey/scale ladder, countdown, action trailer, what-if/POV, myth-bust
 - Build in **send, comment, save and rewatch triggers** (§8 of the reference).
 
 ## 5. Narration for the ear
+- **Line craft first (`references/originality-and-craft.md` §4):** never describe the picture; numbers the body feels; verbs over adjectives; names and objects over categories; one human detail or dry joke; plant and pay a callback; **no banned stock phrases**. Then a **table read**: synthesise the narration alone with the reel's voice and listen before rendering.
 - Pace: calm documentary **2.3–2.5 words/s** (60 s ≈ 140 words); TikTok-native **2.7–3.0 words/s**. Pick one per cut and time **every line against its slot**; leave room for silences and transitions.
 - One idea per sentence; end sentences **on the reveal word**. Short lines at the hook and re-hooks, longer ones only in the middle of a beat.
 - Round numbers in speech, exact on screen ("about six centuries" / "~550–720 years").
@@ -91,11 +94,11 @@ cover · cover text · caption · hashtags · pinned comment · comment question
 new assets · estimated frames and render time · stills to approve first
 
 ## Scorecard
-(the filled table from references/scorecard.md, total /30)
+(the filled table from references/scorecard.md, total /36)
 ```
 
 ## 10. Self-review and revise loop
-- Fill the scorecard (`references/scorecard.md`). **Ship at ≥ 25/30 with no 0 on Hook, Payoff or Truth**; otherwise revise the weakest criteria and re-score (up to two rounds), then say what still falls short.
+- Fill the scorecard (`references/scorecard.md`). **Ship at ≥ 30/36 with no 0 on Hook, Payoff, Truth or Originality**; otherwise revise the weakest criteria and re-score (up to two rounds), then say what still falls short.
 - Read the voiceover aloud against the times: does every line fit its slot at the chosen pace?
 - Thumb test: frame 1, sound off. Would you stop?
 - Sag test: what is the viewer waiting for at 40 s? At 60 s? If "nothing", add a loop or a re-hook.
@@ -108,4 +111,5 @@ new assets · estimated frames and render time · stills to approve first
 - `references/scorecard.md`: the 15-criterion scorecard and doctor mode.
 - `references/documentary-structures.md`: structures with beat templates, our examples, and how to stretch each to 60–120 s.
 - `references/fact-checking.md`: sources, verified numbers, phrasing for uncertainty.
+- `references/originality-and-craft.md`: the channel's identity tests, niche sources, the 7-beat story spine, line craft, banned phrases, process gates, and the pyramid doctor example. **Read first.**
 - `references/story-principles.md`: Pixar's 22 rules, the Story Spine and frameworks (vendored from mblode/video-studio, MIT; see `LICENSE-story-principles.txt`).

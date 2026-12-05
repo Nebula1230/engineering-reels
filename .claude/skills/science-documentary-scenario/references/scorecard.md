@@ -19,8 +19,11 @@ Score every scenario before handing it over, and include the filled table in the
 | 13 | **Platform fit** | TikTok cut ≥ 61 s; safe box respected; keywords spoken + on screen; IG cut marked |
 | 14 | **Packaging** | Cover, caption, hashtags, pinned comment, send line, comment question |
 | 15 | **Producible** | Every scene buildable from code with our pipeline; render estimate given |
+| 16 | **Originality** | Passes the only-us test (named simulation / exact-geometry moment) and the not-in-the-feed test (top shorts searched, our hook fact not in their hooks) |
+| 17 | **Character and conflict** | A named person or crew with a want, an obstacle, a turn and a price; beats linked by "because of that" |
+| 18 | **Line craft** | No banned phrase; no line only describes the image; each big number has a felt comparison; one human detail; a planted callback paid off |
 
-**Ship threshold: ≥ 25/30, and no 0 on Hook, Payoff or Truth.** Below that, revise the weakest criteria and re-score (up to two rounds), then report what still falls short.
+**Ship threshold: ≥ 30/36, and no 0 on Hook, Payoff, Truth or Originality; at least 1 on Character and Line craft.** Below that, revise the weakest criteria and re-score (up to two rounds), then report what still falls short.
 
 ## Doctor mode (reviewing an existing scenario)
 1. Score it with this table.
