@@ -1,0 +1,46 @@
+{
+ "name": "loop_room",
+ "type": "Instagram/TikTok reel, 70 s at 24 fps, one seamless loop (PACKAGE.md)",
+ "repository": "https://github.com/Nebula1230/engineering-reels.git",
+ "out": "out/loop_room",
+ "assets": "assets.py",
+ "budget": 2.0,
+ "quality": {
+  "preview": "gpu_preview",
+  "final": "gpu_final"
+ },
+ "preview_every": 560,
+ "shots": [
+  {
+   "id": "A",
+   "scene": "scene.py",
+   "args": [
+    "--seg",
+    "A"
+   ],
+   "frames": "0-1679"
+  }
+ ],
+ "bundle": {
+  "root": ".",
+  "prefix": "loop_room",
+  "out": "out_build/loop_room_gpu_bundle.tar.gz",
+  "files": [
+   "scene.py",
+   "rooms.py",
+   "plugins.py",
+   "assets.py",
+   "base_scene.py",
+   "job.json",
+   "reel.json",
+   "*.md"
+  ],
+  "dirs": [],
+  "licensed": {},
+  "private": [],
+  "exclude": [
+   "*/__pycache__/*",
+   "*.blend1"
+  ]
+ }
+}

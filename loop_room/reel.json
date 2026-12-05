@@ -1,0 +1,36 @@
+{
+ "name": "loop_room",
+ "fps": 24,
+ "out_dir": "out/loop_room/post",
+ "frames": "{seg}/frames/f_*.png",
+ "narrator": {
+  "voice": "bm_george",
+  "lang": "en-gb"
+ },
+ "segments": [
+  {
+   "seg": "A",
+   "span": [
+    0.0,
+    70.0
+   ],
+   "out": {
+    "type": "cut"
+   }
+  }
+ ],
+ "shots": [
+  {
+   "id": "a",
+   "seg": "A",
+   "dur": 70.0,
+   "voice": [
+    0.2,
+    "Voice line for shot A."
+   ],
+   "text": "SHOT A"
+  }
+ ],
+ "overlay": {},
+ "music": {}
+}

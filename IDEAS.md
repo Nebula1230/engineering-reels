@@ -69,6 +69,25 @@ simulated exactly as the punchline. These topics are better known than batches 1
 
 Recommended for "entertaining": **#25 Vasa** (a story with a twist, comedy and tragedy, an exact sim as proof), **#26 Lawn chair** (pure fun, a perfect sim punchline) and the **Chain reaction** series.
 
+## Batch 4: objects, crews and a machine to model (2026-12-05)
+Chosen for the new pipeline: a named protagonist, period machines and buildings built through the asset stage, crews
+moving (people motion), one mechanism or load path simulated exactly. Facts from web search only (⚠ = fact sheet
+before writing). Not-in-the-feed: web search found no Shorts / TikTok / Reels on any of the three (a direct search
+on the apps is still to do).
+
+| # | Working title | Protagonist and arc | One-sentence truth | Hook A | Only-us moment | Saturation |
+|---|---|---|---|---|---|---|
+| 31 | **The stone vault made of wood** | Alan of Walsingham, sacrist of Ely. 12 or 13 Feb 1322 ⚠ the Norman crossing tower falls; he rebuilds the crossing as an octagon, and the king's carpenter William Hurley hangs a ~400 t ⚠ timber lantern on eight oak posts ~19 m long ⚠, hidden above a vault of painted wood; £2,406 ⚠, finished 1334–40 ⚠ | "The most famous vault in Ely is not stone." | "The stone vault of Ely Cathedral is made of wood." | Cutaway: the load path from the lantern through the hidden posts and hammer beams to the piers; the 10 t ⚠ posts hoisted by a treadwheel crane | none found |
+| 32 | **The clockmaker who made a river climb a hill** | Juanelo Turriano, Charles V's clockmaker. 1565 ⚠ contract with Toledo to lift the Tagus ~100 m ⚠ to the Alcázar; his machine works (1569 ⚠); the city refuses to pay, the Crown pays the build, he cannot pay the upkeep and dies poor (1585 ⚠). Mechanism lost: reconstructions disputed (rocking-trough tower vs belts) | "A clockmaker made a river climb a hill, and the city never paid him." | "In 1569, water climbed 100 metres up a hill in Toledo, by itself." | The leading reconstruction simulated exactly (troughs rocking, water passed up hand to hand), labelled as a reconstruction | none found |
+| 33 | **The iron bridge built like a wardrobe** | Abraham Darby III and Thomas Pritchard (a joiner, died 1777). Nobody knows how to join iron, so the 1779 ribs are cast with dovetails and mortise-and-tenon joints; cost £6,000 vs £3,200 ⚠, Darby in debt for the rest of his life | "The first iron bridge was joined like furniture, because nobody knew another way." | "The world's first iron bridge is held together with woodworking joints." | Exploded view of the castings sliding together joint by joint; the arch in pure compression | bridge well known; the joinery angle rarely the hook |
+
+## Batch 5 (2026-12-05, after "else" on batch 4)
+| # | Working title | Protagonist and arc | Hook A | Only-us moment | Saturation |
+|---|---|---|---|---|---|
+| 34 | **They rolled a mountain to the sea** | Marinos Carburis (Greek engineer, ex-soldier), 1768–70: Catherine II wants the "Thunder Stone" (⚠ ~1,250 t, "the largest stone ever moved by humans") as the Bronze Horseman's pedestal; he waits for frozen ground, men drag it ⚠ on a track of grooved rails with bronze balls (⚠ check La Nature), stonecutters dress it while it moves, then a purpose-built barge between two warships | "In 1770, they rolled a 1,250-tonne rock across a frozen swamp on bronze balls." | The ball-bearing track simulated exactly: balls carried from the back to the front, capstan forces, the stone advancing | low (Russian-language weird-history clips exist ⚠) |
+| 35 | **London's monument is a telescope** | Robert Hooke, 1670s: the 61 m column for the Great Fire doubles as a zenith telescope with a lab under the street, to prove the Earth moves (stellar parallax); traffic on Fish Street Hill and wind make it shake; a 2024 fibre-optic study confirms why it failed ⚠ | "London's monument to the Great Fire is a scientific instrument, and it never worked." | The tiny parallax Hooke hunted vs the column's measured sway, both drawn to the same scale: the signal drowns | low-medium (2024 press) |
+| 36 | **A kite started a bridge** | Homan Walsh, Jan 1848 ⚠, a teenager wins a kite contest over the Niagara gorge; the string pulls a cord, a rope, then the first cable | "A boy's kite string became the first bridge over Niagara." | Line → rope → cable hauling sequence, catenary exact | high (widely told) |
+
 ## Earlier list (2026-11-29, before the originality rules)
 Saturated topics (three-body problem, black holes, scale zoom): keep them only with an unseen angle and a protagonist.
 
