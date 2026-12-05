@@ -49,6 +49,26 @@ Facts and saturation were checked by web search for #13–18; #19–24 are not c
 
 Recommended from batch 2: **#13 Hubble's paint fleck** (an exact optics sim and the strongest "one tiny detail"), **#14 Constance Tipper** (an untold protagonist and a dramatic image), **#15 Gateway Arch hoses** (a simple, visual thermal sim; low saturation).
 
+## Batch 3: entertaining (2026-12-05)
+The user asked for "something entertaining": absurd true stories with a character, told straight, with the physics
+simulated exactly as the punchline. These topics are better known than batches 1–2 (weird-history channels love them), so the
+**only-us** angle must carry them: we answer the question everyone has, with a simulation.
+
+| # | Working title | Character and arc | Hook A | Only-us moment (the punchline) | Saturation |
+|---|---|---|---|---|---|
+| 25 | **The ship that failed its test and sailed anyway** | Vasa, Stockholm 1628. The king wants more guns, higher. Before sailing, 30 sailors run across the deck while the ship is tied up; after three runs it rocks so hard that Admiral Fleming stops the test. It sails anyway, and sinks after ~1,300 m. Salvaged in 1961; it is in a museum now | "30 sailors ran across this deck. Then they stopped. Then they sailed it anyway." | Exact stability sim (metacentric height): the sailors as moving weights, the roll angle counter, then the gust that tips it; the same hull with the ballast it needed | Medium; ⚠ about 30 died, keep a sober beat |
+| 26 | **A lawn chair at 16,000 feet** | Larry Walters, 2 July 1982. He ties 42 weather balloons to a Sears lawn chair, with a pellet gun to pop them and come down; the tether snaps and he shoots up to ~16,000 ft into LAX airspace; he drops the gun; he lands in a power line in Long Beach. The chair is now in the Smithsonian | "He planned to float 30 feet up. He reached airliners." ⚠ planned altitude | Buoyancy sim: lift vs weight per balloon, why losing the tether meant a rocket, how many balloons he should have popped (the counter popping them) | Medium-high: our sim is the angle |
+| 27 | **Bats burned down their own air base** | US Army, 15 May 1943, Carlsbad. Bats carrying tiny incendiaries escape and roost under a fuel tank; the test base burns. The program is cancelled in 1944 | "The army armed bats. The bats attacked the army." | The payload weight vs a bat's lift; the flight paths of the escapees to the buildings | High (weird-history favourite) |
+| 28 | **An aircraft carrier made of ice** | Geoffrey Pyke and Project Habakkuk, 1943. Ice mixed with wood pulp ("pykrete") stops bullets and melts slowly; at the Quebec conference a pistol is fired at a block (⚠ the ricochet story has one source only) | "In 1943, Britain tried to build a warship out of ice." | Fracture sim: the crack running through plain ice and stopping in pykrete fibres; the melting front of each | Medium-high |
+| 29 | **The pigeon-guided missile** | B. F. Skinner's Project Pigeon, 1940s: pigeons peck at the target's image on a screen to steer a bomb | "The smartest missile of 1943 was a pigeon." | The guidance loop simulated: the pecks become corrections and the trajectory converges | Medium |
+| 30 | **A nuclear-bomb spaceship (and its firecracker test)** | Project Orion, 1958–65: a ship pushed by bombs; the 1959 "Hot Rod" model flew on chemical charges ⚠ | "This spaceship was designed to run on nuclear bombs." | Pulse propulsion sim: impulse per charge, the pusher plate, the climb | Medium |
+
+### Original entertaining formats (series, not one-offs)
+- **"Chain reaction"**: a giant machine of chained physics steps, built and simulated (rigid bodies, fluids, cloth). Each step labels the principle in three words, and the last step resets the first (a perfect loop). It is rewatchable and satisfying, there are no facts to source, it is pure only-us, and it fits our toolkit's loop and physics skills.
+- **"We did the maths"**: an absurd question answered with an exact simulation and a deadpan narrator ("How many balloons to lift you? 3,400, and here is where you would stop rising"). Original questions only; check the feed first.
+
+Recommended for "entertaining": **#25 Vasa** (a story with a twist, comedy and tragedy, an exact sim as proof), **#26 Lawn chair** (pure fun, a perfect sim punchline) and the **Chain reaction** series.
+
 ## Earlier list (2026-11-29, before the originality rules)
 Saturated topics (three-body problem, black holes, scale zoom): keep them only with an unseen angle and a protagonist.
 
