@@ -127,6 +127,47 @@ def mat_marble(name="marble"):
     return m
 
 
+def mat_moon(name="moon"):
+    """A lunar surface: maria and craters from noise and Voronoi, softly self-lit (strength 1.2: no blown disc)."""
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    N_, L = nt.nodes, nt.links
+    b = N_["Principled BSDF"]
+    tc = N_.new("ShaderNodeTexCoord")
+    maria = N_.new("ShaderNodeTexNoise")
+    maria.inputs["Scale"].default_value, maria.inputs["Detail"].default_value = 1.6, 4.0
+    vor = N_.new("ShaderNodeTexVoronoi")
+    vor.feature, vor.inputs["Scale"].default_value = "F1", 7.0
+    L.new(tc.outputs["Object"], maria.inputs["Vector"])
+    L.new(tc.outputs["Object"], vor.inputs["Vector"])
+    ramp = N_.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.42, (0.28, 0.28, 0.3, 1)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.6, (0.85, 0.84, 0.8, 1)
+    L.new(maria.outputs["Fac"], ramp.inputs["Fac"])
+    crat = N_.new("ShaderNodeMath")
+    crat.operation, crat.use_clamp = "MULTIPLY", True
+    L.new(vor.outputs["Distance"], crat.inputs[0])
+    crat.inputs[1].default_value = 2.2
+    mul = N_.new("ShaderNodeMix")
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["Factor"].default_value = 0.35
+    L.new(ramp.outputs["Color"], mul.inputs[6])
+    L.new(crat.outputs[0], mul.inputs[7])
+    L.new(mul.outputs[2], b.inputs["Base Color"])
+    L.new(mul.outputs[2], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 1.2
+    b.inputs["Roughness"].default_value = 0.95
+    bp = N_.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.3
+    L.new(vor.outputs["Distance"], bp.inputs["Height"])
+    L.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
 def mat_loop_water(name="loop_water"):
     """Still water: glassy, its ripples from worldkit.loops.loop_noise (they come back every N frames)."""
     m = bpy.data.materials.get(name)
@@ -205,9 +246,9 @@ def lights(k, col, n=4, power=180.0, size=(2.2, 0.35), walls=False):
     arch made a hot pool on it): on the ceiling, or high on both walls (walls=True: a zone with things on its
     ceiling)."""
     for i in range(n):
-        s = -4.0 + 8.0 * i / max(1, n - 1)
-        for j, (y, z, roll) in enumerate([(-(W / 2 - 0.05), H - 1.0, math.radians(-90)),
-                                          (W / 2 - 0.05, H - 1.0, math.radians(90))] if walls else [(0.0, H - 0.05, 0.0)]):
+        s = -3.5 + 7.0 * i / max(1, n - 1)
+        for j, (y, z, roll) in enumerate([(-(W / 2 - 0.4), H - 1.0, math.radians(-90)),
+                                          (W / 2 - 0.4, H - 1.0, math.radians(90))] if walls else [(0.0, H - 0.05, 0.0)]):
             ld = bpy.data.lights.new(f"zone{k}_strip{i}{'ab'[j] if walls else ''}", "AREA")
             ld.shape, ld.size, ld.size_y = "RECTANGLE", size[0], size[1]
             ld.energy, ld.color = power / (2 if walls else 1), MOOD[k]
@@ -221,12 +262,13 @@ def portal(k, col, mat):
     th = centre(k) + ZONE / 2
     bm = bmesh.new()
     t, op_w, op_h = 0.5, 3.2, 4.3
-    box_bm(bm, t, (W - op_w) / 2, H, (0, -(op_w + (W - op_w) / 2) / 2, H / 2), bevel=0.03)
-    box_bm(bm, t, (W - op_w) / 2, H, (0, (op_w + (W - op_w) / 2) / 2, H / 2), bevel=0.03)
-    box_bm(bm, t, op_w, H - op_h, (0, 0, op_h + (H - op_h) / 2), bevel=0.03)
+    jamb = (W - op_w) / 2                       # local x = across the corridor (radial), local y = along it
+    box_bm(bm, jamb, t, H, (-(op_w + jamb) / 2, 0, H / 2), bevel=0.03)
+    box_bm(bm, jamb, t, H, ((op_w + jamb) / 2, 0, H / 2), bevel=0.03)
+    box_bm(bm, op_w, t, H - op_h, (0, 0, op_h + (H - op_h) / 2), bevel=0.03)
     ob = _obj(f"portal{k}", bm, [mat], col)
     ob.location = (R * math.cos(th), R * math.sin(th), 0.0)
-    ob.rotation_euler = (0.0, 0.0, th)                                 # x along the radius: the arch across the way
+    ob.rotation_euler = (0.0, 0.0, th)                                 # local x = radial: the arch spans the corridor
     return ob
 
 
@@ -300,7 +342,7 @@ def stair_flight(col=None, steps=10, width=1.1, mat=None):
 
 def pillar(col=None, mat=None):
     """A granite pillar 0.45 m square, 1 m tall (scaled in Z by the tide), origin at its foot."""
-    mat = mat or mat_ph("pillar_granite", "granite_wall", 1.2)
+    mat = mat or mat_ph("pillar_stone", "worn_rock_natural_01", 1.5)
     bm = bmesh.new()
     box_bm(bm, 0.45, 0.45, 1.0, (0, 0, 0.5), bevel=0.02)
     return _obj("pillar", bm, [mat], col)
@@ -544,13 +586,13 @@ def zone_upward_rain(k, col, rnd):
     shell(k, col, (floor, walls, walls))
     lights(k, col, power=140.0)
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.012)
+    bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.018)
     for v in bm.verts:
-        v.co.z *= 6.0
-    drop = _hide(_obj("rain_drop", bm, [mat_plain("drop_glass", (0.9, 0.95, 1.0), 0.0, transmission=1.0, ior=1.33)],
-                      protos()))
+        v.co.z *= 7.0
+    drop = _hide(_obj("rain_drop", bm, [mat_plain("drop_glass", (0.85, 0.92, 1.0), 0.05, transmission=0.85,
+                                                  ior=1.33, emit=(0.6, 0.75, 1.0), strength=0.35)], protos()))
     pts, seeds = [], []
-    for _ in range(900):
+    for _ in range(2600):
         s, y = rnd.uniform(-6, 6), rnd.uniform(-W / 2 + 0.1, W / 2 - 0.1)
         if abs(y) < 0.45:                                    # the drops part around the camera's path
             continue
@@ -575,8 +617,7 @@ def zone_moon_pool(k, col, rnd):
     for i in range(steps):
         bm.faces.new((ring_in[i], ring_out[i], ring_out[i + 1], ring_in[i + 1]))
     _obj(f"zone{k}_water", bm, [mat_loop_water()], col)
-    moon = prims.uv_sphere(f"zone{k}_moon", 1.15, segments=48, rings=24,
-                           mat=mat_plain("moon", (0.9, 0.9, 0.85), 0.9, emit=(1.0, 0.97, 0.9), strength=4.0))
+    moon = prims.uv_sphere(f"zone{k}_moon", 1.15, segments=64, rings=32, mat=mat_moon())
     link(moon, col)
     place(moon, k, 3.8, 0.9, 3.7)
     drive(moon, "location", 2, f"{moon.location.z:.4f} + 0.25*sin(p*2)")      # the moon breathes, 2 laps a loop
@@ -603,7 +644,7 @@ def zone_shatter_hall(k, col, rnd):
     plinth = _obj(f"zone{k}_plinth", bm, [mat_marble()], col)
     place(plinth, k, 1.2, 0.0, 0.0)
     act = activation(k, power=1)
-    core = mat_plain("marble_core", (0.8, 0.78, 0.74), 0.6)
+    core = lookdev.varied("marble_core", (0.8, 0.78, 0.74), 0.6, var=0.18, scale=12.0)
     pieces = fracture.voronoi(b, n=60, seed=k * 7 + 1, inside=core)
     cen = b.matrix_world @ (sum((Vector(v.co) for v in b.data.vertices), Vector()) / max(1, len(b.data.vertices)))
     for pc in pieces:
@@ -681,11 +722,17 @@ def zone_dust_cathedral(k, col, rnd):
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     mix = nt.nodes.new("ShaderNodeMixShader")
-    mix.inputs[0].default_value = 0.06
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = (1.0, 0.86, 0.65, 1)
-    em.inputs["Strength"].default_value = 2.5
+    em.inputs["Strength"].default_value = 1.0
+    tc = nt.nodes.new("ShaderNodeTexCoord")                           # fades along the shaft (generated z: 0..1)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    fade = nt.nodes.new("ShaderNodeMath")
+    fade.operation, fade.inputs[1].default_value = "MULTIPLY", 0.08
+    nt.links.new(sep.outputs["Z"], fade.inputs[0])
+    nt.links.new(fade.outputs[0], mix.inputs[0])
     nt.links.new(tr.outputs[0], mix.inputs[1])
     nt.links.new(em.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
@@ -694,10 +741,14 @@ def zone_dust_cathedral(k, col, rnd):
         box_bm(bm, 0.28, 0.06, 3.6, (0, 0, 0))
         win = _obj(f"zone{k}_window{i}", bm, [glow], col)
         place(win, k, s, W / 2 - 0.02, 3.1)
+        top, _ = at(k, s, W / 2 - 0.1, 3.4)                            # the shaft: window -> floor across the room
+        foot, _ = at(k, s + 0.6, -0.9, 0.0)
+        d = foot - top
         bm = bmesh.new()
-        box_bm(bm, 0.5, 4.2, 0.6, (0, 0, 0))
-        b = _obj(f"zone{k}_beam{i}", bm, [beam], col)
-        place(b, k, s + 0.8, 0.3, 2.3, roll=math.radians(38))
+        box_bm(bm, 0.45, 0.12, d.length, (0, 0, d.length / 2))
+        b = _obj(f"zone{k}_shaft{i}", bm, [beam], col)
+        b.location = top
+        b.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
         b.visible_shadow = False
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.006)

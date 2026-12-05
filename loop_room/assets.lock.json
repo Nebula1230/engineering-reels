@@ -1,0 +1,20 @@
+{
+ "books": {
+  "approved": "2026-12-05 21:29",
+  "note": "user: ok for the library (2026-12-05), sheet of run loop-room-assets-20261205-170557",
+  "qa": "ok",
+  "ref": "model/books@1"
+ },
+ "bookshelf": {
+  "approved": "2026-12-05 21:29",
+  "note": "user: ok for the library (2026-12-05), sheet of run loop-room-assets-20261205-170557",
+  "qa": "ok",
+  "ref": "model/bookshelf@1"
+ },
+ "zone0_floating_library": {
+  "approved": "2026-12-05 21:29",
+  "note": "user: ok for the library (2026-12-05), sheet of run loop-room-assets-20261205-170557",
+  "qa": "ok",
+  "ref": "model/zone0_floating_library@1"
+ }
+}
