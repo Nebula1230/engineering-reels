@@ -487,8 +487,10 @@ def crew(name, sledge_loc, direction, n=7, seed=0, spacing=1.0, step=True, t0=0.
             _A = sys.modules.get("agents")
             if _A is not None and getattr(_A, "LIB", None) and hasattr(_A, "rope_points"):   # GPU edition
                 bz = _A.AG.crew_z(ground, sledge_loc, base) if hasattr(_A, "AG") else 0.0     # on the ramp / slope
-                if speed:                                    # walking backwards with the sledge, feet planted
-                    pa = _A.person("haul_walk", (base.x, base.y, bz), fac, seed=sd, scale=sca, parent=grp, speed=speed, travel=False)
+                if speed:                                    # walking backwards with the sledge, feet planted;
+                    # braced on the rope (same body, "pullheavy") while the sledge stands still, not walking in place
+                    pa = _A.person("haul_walk", (base.x, base.y, bz), fac, seed=sd, scale=sca, parent=grp, speed=speed,
+                                   travel=False, frames=(int(round(t0 * FPS)), int(round(t1 * FPS))), idle="pullheavy")
                 else:
                     pa = P.person(body, "haul", (base.x, base.y, bz), fac, seed=sd, scale=sca, parent=grp)
                 hands = _A.rope_points(pa, along=d)          # both measured hand grips + a point beside the hip

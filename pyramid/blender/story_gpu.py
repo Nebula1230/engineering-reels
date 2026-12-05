@@ -143,7 +143,7 @@ def stream_teams(goal, sources, camera_path, prefix, spacing=16.0, avoid=None, s
         tier = 0 if d <= lod[0] else (1 if d <= lod[1] else 2)
         kw = dict(speed=speed, t0=span[0], t1=span[1]) if span and speed else {}
         _a().rope_team((x, y, 0.0), CS.facing(h), n=6 if tier == 0 else 5, sledge=EKH.sledge, rope=EKB.rope,
-                       pool=(None, 6, 2)[tier], hook=tier == 0, seed=seed * 1000 + i, name=f"{prefix}{i}", **kw)
+                       pool=(None, 12, 6)[tier], hook=tier == 0, seed=seed * 1000 + i, name=f"{prefix}{i}", **kw)
     return len(units)
 
 

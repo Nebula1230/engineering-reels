@@ -1427,11 +1427,13 @@
   "shots": {
    "A": {
     "prompt": "a crew of Egyptian workers hauling a white limestone block on a wooden sledge, red ochre crew mark painted on the block, golden hour dust",
-    "people": 0.65
+    "people": 0.65,
+    "workflow": "depth_pose"
    },
    "Q": {
     "prompt": "ancient limestone quarry at dawn, masons cutting channels with copper chisels, a scribe painting a red mark on a white block",
-    "people": 0.65
+    "people": 0.65,
+    "workflow": "depth_pose"
    },
    "B": {
     "prompt": "wooden cargo boat on the Nile carrying white limestone blocks, rowers, morning light on silty water"
@@ -1455,7 +1457,8 @@
    },
    "G": {
     "prompt": "workers cheering on top of the unfinished Great Pyramid, green Nile valley below, golden hour",
-    "people": 0.65
+    "people": 0.65,
+    "workflow": "depth_pose"
    },
    "H": {
     "prompt": "the Great Pyramid with smooth polished white limestone casing, temples and causeway, bright noon",

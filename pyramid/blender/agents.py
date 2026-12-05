@@ -209,9 +209,12 @@ def mocap_crew(name, grp, sl, front, d, side, facing, n, rnd, spacing, sledge_lo
         pts = [front + side * 0.3 * s]
         for i in range(n):
             base = front + d * (1.5 + i * spacing) + side * (0.6 * s + rnd.uniform(-0.07, 0.07))
+            # braced on the rope ("pullheavy", same body) while the sledge stands still, not walking in place
             h = person("haul_walk", (base.x, base.y, AG.crew_z(ground, sledge_loc, base)), facing + rnd.uniform(-0.03, 0.03),
                        seed=rnd.randrange(10 ** 6),
-                       scale=rnd.uniform(0.96, 1.04), parent=grp, speed=speed or None, travel=False)
+                       scale=rnd.uniform(0.96, 1.04), parent=grp, speed=speed or None, travel=False,
+                       **(dict(frames=(int(round(t0 * AG.CONFIG.get("fps", 30))), int(round(t1 * AG.CONFIG.get("fps", 30)))),
+                               idle="pullheavy") if speed else {}))
             pts += rope_points(h, along=d)
         tail = pts[-1] + d * 1.2
         pts += [tail + Vector((0, 0, -0.6)), Vector((tail.x, tail.y, 0.03)) + d * 0.8]

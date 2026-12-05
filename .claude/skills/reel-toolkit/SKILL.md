@@ -56,11 +56,13 @@ Every unit records its source (prompt, image, capture, procedural code and param
 | water | `worldkit.water` | `river(...)`, `wake(boat)`, `bank_strip` |
 | vegetation | `worldkit.biome` | palms, trees, papyrus, crops, `grove`, `cover` (arid defaults; pass your own kinds) |
 | placement | `worldkit.instancing`, `worldkit.camps`, `worldkit.scatter`, `worldkit.fauna` | `instancer(_cells)`, `camps.clutter/features`, OpenScatter layers, `fauna.flock` |
-| people | `worldkit.agents`, `worldkit.mocap`, `worldkit.people` | library of bodies × roles cached in a .blend, `person(role, ...)`, costume plug-in; CMU clips, `layer/aim/trim`, baked skirt sway |
+| people | `worldkit.agents`, `worldkit.mocap`, `worldkit.people` | library of bodies × roles cached in a .blend, `person(role, ...)`, costume plug-in; CMU clips (filtered 120→fps), `layer/aim/trim`, seamless loops (`find_cycle` + `seamless`, Mixamo `crossfade_loop`, `loop_seam` QA), baked skirt sway; `person(frames=, idle=role)` (no walking in place); `apply_lod` (GPU builds: decimated skins for people small on screen); bump `agents.MOTION_VERSION` when baking changes |
 | assets | `worldkit.polyhaven`, `worldkit.assets`, `worldkit.museum`, `worldkit.gen3d` | Poly Haven, Sketchfab (licence filter), CC0 museum photos, TRELLIS image-to-3D on the GPU |
-| render | `worldkit.finish`, `worldkit.gpu`, `worldkit.render`, `scripts/job.py`, `scripts/render_scene.sh` | presets `gpu_preview/fast/final/max`, `--jobs auto`, `--every 2`, next shot built while one renders |
+| render | `worldkit.finish`, `worldkit.gpu`, `worldkit.render`, `scripts/job.py`, `scripts/render_scene.sh` | presets `gpu_preview/fast/final/max/guide`, `--jobs auto`, `--every 2`, next shot built while one renders; motion blur in post for gpu_guide/gpu_preview (`camera.motion_blur_mode`), `gpu.static_deform_off` (deformation blur only on deforming geometry), REPORT.md BVH rebuilds per frame |
+| **asset stage** (before shots) | `worldkit.modeling`, `scripts/assets.py`, `job.py --assets` | every object listed in the video's `ASSETS` is modeled alone, deepened (normals, smoothing, bevels, wear/cavity, LODs), checked by numbers (`ASSETS.md`), reviewed on a GPU turntable sheet (`cloud.py launch job.json --assets`), approved (`assets.py approve` → `assets.lock.json`), then placed by shots (`modeling.place`) |
+| smooth motion | `post/retime.py`, `post/realism.py` | exact RIFE steps (`-n M·N`), synthetic shutter (180°, per-frame curve), realism frames on a uniform grid (30 fps → 15); audit and numbers: `<engine>/docs/MOTION_AUDIT.md` |
 | regression | `worldkit.fingerprint` | `WORLDKIT_FINGERPRINT=1` build → `OUT/fingerprint.json`; `python3 -m worldkit.fingerprint OLD NEW` |
-| post | `post/reelpost.py`, `post/reelcut.py`, `post/overlay/`, `post/music.py`, `post/pipeline.py` | grade + shot matching + RIFE; timeline, voice (Kokoro), edit, final; overlay components from `reel.json`; synthesised score; one command after the GPU |
+| post | `post/reelpost.py`, `post/reelcut.py`, `post/overlay/`, `post/music.py`, `post/pipeline.py` | grade + shot matching + RIFE; timeline, voice (Kokoro), edit, final; overlay components from `reel.json`; synthesised score; one command after the GPU; realism `depth_pose` uses our rigs' exact skeletons (`passes.write_pose` → `depth_rigpose`) |
 | shipping | `scripts/make_bundle.py` | the `bundle` section of `job.json` (licence filter, private files) |
 | cloud GPU runs | `scripts/cloud.py`, `scripts/cloud_boot.sh`, `docker/` | `cloud.py launch job.json --look` rents a Vast.ai GPU, runs the launched commits in the `worldkit-env` image, streams results to R2, self-destroys; `status`, `fetch` (results import), `--provider docker` to try locally (docs/gpu.md "Cloud runs") |
 | settings | `worldkit/kits/egypt_ok` | stone, sledge, boat, props, houses, costume, `marks.crew_mark()` |
@@ -89,12 +91,14 @@ The user wants AI 3D models used both to **improve results** (detail where proce
 ## 4. Starting a new video
 1. `python3 ~/Documents/blender-worldkit-gpu/scripts/new_video.py <name> --template reel --shots N --seconds S --dir ~/Documents/engineering-reels`. This creates `SCENARIO.md`, `scene.py` (a `worldkit.shot` project), `job.json` (with a bundle section), `reel.json` and `README.md`.
 2. Write `SCENARIO.md` first, with the science-documentary-scenario skill; the user approves it before any shot code.
-3. Fill `scene.py`:
+3. List the video's objects in an `ASSETS` table and run the asset stage (`cloud.py launch job.json --assets`), approve
+   the sheet's assets, then place them in the shots (`worldkit.modeling.place`).
+4. Fill `scene.py`:
    - one function per shot, returning camera keys
    - the `CONFIG` table per shot
    - kits for the setting
    - a new kit if the setting is new, built generically
-4. Follow the art-direction skills (space-art-direction, populated-worlds, real-sky, the camera-move skills).
+5. Follow the art-direction skills (space-art-direction, populated-worlds, real-sky, the camera-move skills).
 
 ## 5. Checking work (the laptop never renders and never uses a GPU)
 - **Builds only:** headless CPU scene builds through the two-slot runner (at most two Blender processes at once, 7 GB cap each; user-approved 2026-12-01):
