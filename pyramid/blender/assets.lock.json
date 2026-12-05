@@ -1,0 +1,32 @@
+{
+ "cargo_boat": {
+  "approved": "2026-12-05 15:55",
+  "note": "reviewed on ASSET_SHEET 2026-12-05 (run pyramid-assets-20261205-143523)",
+  "qa": "ok",
+  "ref": "model/cargo_boat@1"
+ },
+ "core_block": {
+  "approved": "2026-12-05 15:55",
+  "note": "reviewed on ASSET_SHEET 2026-12-05 (run pyramid-assets-20261205-143523)",
+  "qa": "ok",
+  "ref": "model/core_block@1"
+ },
+ "hero_block": {
+  "approved": "2026-12-05 15:55",
+  "note": "reviewed on ASSET_SHEET 2026-12-05 (run pyramid-assets-20261205-143523)",
+  "qa": "ok",
+  "ref": "model/hero_block@1"
+ },
+ "sledge": {
+  "approved": "2026-12-05 15:55",
+  "note": "reviewed on ASSET_SHEET 2026-12-05 (run pyramid-assets-20261205-143523)",
+  "qa": "ok",
+  "ref": "model/sledge@1"
+ },
+ "street_wall": {
+  "approved": "2026-12-05 15:55",
+  "note": "reviewed on ASSET_SHEET 2026-12-05 (run pyramid-assets-20261205-143523)",
+  "qa": "ok",
+  "ref": "model/street_wall@1"
+ }
+}
