@@ -34,11 +34,16 @@
    "lead": 0.08,
    "dur": 0.38
   },
-  "narrator": "documentary",
   "fill": 0.75,
   "min_speed": 0.88,
   "max_gap": 0.6,
-  "prelap": 1.0
+  "prelap": 1.0,
+  "engine": "chatterbox",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.4,
+  "seed": 0,
+  "about_engine": "2026-12-04: Kokoro bm_fable + documentary treatment sounded like an old radio voice, Chatterbox's own voice too neutral; the user chose the LibriVox reader of 'Bonaparte in Egypt' (Haji A. Browne, public domain), cloned with Chatterbox, no treatment",
+  "reference": "voice/narr_bonaparte"
  },
  "segments": [
   {
@@ -2966,6 +2971,13 @@
     "backend": "stable-audio",
     "seed": 11
    }
+  }
+ },
+ "voice_alternatives": {
+  "kokoro_fable_documentary": {
+   "voice": "bm_fable",
+   "lang": "en-gb",
+   "narrator": "documentary"
   }
  }
 }
