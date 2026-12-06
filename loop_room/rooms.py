@@ -826,12 +826,15 @@ NEON = {
     "rings": 9, "span": (-5.0, 5.0), "ring_radius": 1.9, "ring_z": 2.3, "tube": 0.045,
     "palette": [(1.0, 0.16, 0.6), (0.55, 0.18, 1.0), (0.1, 0.55, 1.0)],      # magenta -> violet -> cyan, entry to exit
     "thin": (2.08, 0.014),                                                    # (radius, tube): a set between, off-beat
-    "pulse": {"base": 3.0, "peak": 32.0, "laps": 8, "lag": 0.7},              # 8 chases per loop down the row
-    "flash": (60.0, 40, 0.9),                                                 # at the peak: (amount, laps, lag)
+    "pulse": {"base": 2.5, "peak": 7.0, "laps": 8, "lag": 0.7},               # 8 chases per loop; under neon.WHITE_OUT
+    "flash": (14.0, 40, 0.9),                                                 # at the peak: (amount, laps, lag)
+    "thin_pulse": (1.2, 5.0),                                                 # (base, peak) of the thin halos
     "panel": (1.25, 0.92), "panel_depth": 0.04, "panel_z": (0.3, 4.95),
-    "seam": ((0.25, 0.85, 1.0), 1.2, 7.0),                                    # colour, base, peak
+    "seam": ((0.08, 0.65, 1.0), 0.5, 3.0),                                    # colour, base, peak: dim lines
     "fixtures": [-3.9, -1.25, 1.35, 4.0],                                     # s of the ceiling fluorescents
     "floor_rough_add": -0.42,                                                 # asphalt scan 0.6-0.7: rain-wet
+    "fluo": (12.0, 1.2),                                                      # (light W, glass glow): the rings light it
+    "haze": 0.007,                                                            # thin: 0.02 milked the whole room
     # a service tunnel someone uses: between the ring mounts (rings every 1.25 m from s = -5), low on the walls
     "props": [
         {"asset": "utility_box_02", "s": -3.15, "wall": "+y", "off": 0.3},
@@ -851,11 +854,11 @@ NEON = {
 
 def zone_neon_halo(k, col, rnd):
     room, nz = seg(k), NEON
-    floor = mat_ph("neon_asphalt", "asphalt_02", 2.2, bright=0.32, rough_add=nz["floor_rough_add"])
+    floor = mat_ph("neon_asphalt", "asphalt_02", 2.2, bright=0.15, rough_add=nz["floor_rough_add"])
     floor["wk_glossy"] = True                                          # wet on purpose: it doubles every ring
-    plate = mat_ph("neon_plate", "metal_plate_02", 1.0, tint=(0.55, 0.6, 0.78), tint_mix=0.45, bright=0.4)
+    plate = mat_ph("neon_plate", "metal_plate_02", 1.0, tint=(0.45, 0.5, 0.7), tint_mix=0.5, bright=0.14)
     back = lookdev.varied("neon_wall_back", (0.02, 0.02, 0.025), 0.6, var=0.3, scale=4.0)
-    ceiling = mat_ph("neon_ceiling", "box_profile_metal_sheet", 1.5, bright=0.22)
+    ceiling = mat_ph("neon_ceiling", "box_profile_metal_sheet", 1.5, bright=0.1)
     room.shell((floor, back, ceiling), collection=col)
     sc_col, sc_base, sc_peak = nz["seam"]
     seam = neon.material("neon_seam", sc_col, sc_base)
@@ -888,9 +891,9 @@ def zone_neon_halo(k, col, rnd):
     for i in range(n - 1):                                             # thin halos between, half a beat behind
         u = (i + 0.5) / (n - 1)
         c = colour_at(1 - u)
-        th = neon.ring(f"neon_thin{i}", tr, tt, c, strength=8.0, channel=False, collection=col)
+        th = neon.ring(f"neon_thin{i}", tr, tt, c, channel=False, collection=col)
         room.place(th, s0 + (s1 - s0) * u, 0.0, nz["ring_z"])
-        neon.pulse(th.data.materials[0], N, i + 4.5, base=1.5, peak=16.0, laps=pu["laps"], lag=pu["lag"],
+        neon.pulse(th.data.materials[0], N, i + 4.5, *nz["thin_pulse"], laps=pu["laps"], lag=pu["lag"],
                    start=START)
     for j, s_ in enumerate(nz["fixtures"]):                            # ceiling fluorescents, one failing
         failing = j == 2
@@ -898,15 +901,15 @@ def zone_neon_halo(k, col, rnd):
         fx = ph.place("mounted_fluorescent_lights", collection=col, ground=False, name=f"zone{k}_fluo{j}")
         if fx is not None:
             room.place(fx, s_, 0.0, H - 0.04, yaw=math.pi / 2)
-            interiors.glow(fx, 6.0, N, fl if failing else None, start=START, own=failing)   # its own tubes glow
+            interiors.glow(fx, nz["fluo"][1], N, fl if failing else None, start=START, own=failing)   # its tubes
         ld = bpy.data.lights.new(f"zone{k}_fluo{j}_light", "AREA")
         ld.shape, ld.size, ld.size_y, ld.color = "RECTANGLE", 0.6, 0.9, (0.82, 0.93, 1.0)
         lo = bpy.data.objects.new(ld.name, ld)
         col.objects.link(lo)
         room.place(lo, s_, 0.0, H - 0.09)
-        drive(ld, "energy", None, f"{70.0 * (0.35 if failing else 1.0):.1f}*{fl}")
+        drive(ld, "energy", None, f"{nz['fluo'][0] * (0.5 if failing else 1.0):.1f}*{fl}")
     interiors.dress(room, nz["props"], collection=col, prefix=f"zone{k}")
-    volumes.haze_mesh(room.air(collection=col), density=0.02, color=(0.86, 0.8, 1.0), anisotropy=0.6)
+    volumes.haze_mesh(room.air(collection=col), density=nz["haze"], color=(0.8, 0.78, 0.9), anisotropy=0.6)
 
 
 def zone_dust_cathedral(k, col, rnd):
