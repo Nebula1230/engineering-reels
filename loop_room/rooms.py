@@ -278,20 +278,6 @@ def portal(k, col, mat, trim=None):
     return ob
 
 
-def review_cams(k, col):
-    """Cameras on the ring path inside zone k for the asset review sheet: entry and centre looking ahead (what the
-    film sees), and one near the exit looking back (the wall the forward views turn away from on the curve)."""
-    for i, (s, look) in enumerate(((-5.0, 1), (0.0, 1), (4.5, -1))):
-        cam = bpy.data.objects.new(f"zone{k}_review{i}", bpy.data.cameras.new(f"zone{k}_review{i}"))
-        col.objects.link(cam)
-        cam.data.lens, cam.data.sensor_fit, cam.data.sensor_height = 24.0, "VERTICAL", 24.0
-        p, yaw = at(k, s, 0.0, 1.6)
-        q, _ = at(k, s + 3.0 * look, 0.0, 1.6)
-        cam.location = p
-        cam.rotation_euler = (q - p).to_track_quat("-Z", "Y").to_euler()
-        cam["wk_review_cam"] = True
-
-
 # ------------------------------------------------------------------ the thread: a paper crane
 CRANE_AHEAD, CRANE_HEIGHT = 1.7, 1.42
 
@@ -627,8 +613,8 @@ def zone_floating_library(k, col, rnd):
         if ch is None:
             continue
         interiors.hang(room, ch, cs_, cy_, bottom, ceiling=H - 0.2, collection=col, name=f"zone{k}_chain{i}",
-                       chain_mat=lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0))
-        drive(ch, "rotation_euler", 0, f"0.015*sin(p*9 + {i})")       # a slow sway on its chain
+                       chain_mat=lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0),
+                       sway=(0.015, 9), phase=float(i), N=N, start=START)   # a slow sway on its chain
         interiors.practical(ch, energy=170.0, temperature=2700.0, radius=0.18, offset=(0, 0, -0.1))
     for side in ("-y", "+y"):                                          # lanterns hung under the galleries' edge
         wy = room.wall_y(side)
@@ -936,11 +922,8 @@ def zone_dust_cathedral(k, col, rnd):
             lt = interiors.shaft_light(room, side, s, wn["sill"] + wn["height"] * 0.6, energy=sun["energy"],
                                        colour=sun["colour"], pitch=sun["pitch"], skew=sun["skew"], size=sun["size"],
                                        collection=col)
-            a, b = sun["laps"]                                         # clouds: the beam breathes and drifts
-            drive(lt.data, "energy", None,
-                  f"{sun['energy']:.1f}*(1 - {sun['drift']:.2f}*(0.5 + 0.5*sin(p*{a} + {i * 1.3:.2f})"
-                  f"*sin(p*{b} + {i * 0.7:.2f})))*(1 + {sun['peak']:.2f}*{window(k)})")
-            drive(lt, "rotation_euler", 2, f"{lt.rotation_euler.z:.5f} + 0.04*sin(p*{a} + {i:.2f})")
+            interiors.cloud_drift(lt, N, laps=sun["laps"], depth=sun["drift"], sweep=0.04, seed=i, start=START,
+                                  swell=f"(1 + {sun['peak']:.2f}*{window(k)})")   # clouds; brighter at the peak
     runner = mat_ph("cathedral_runner", "dirty_carpet", 1.0, **cz["runner_tint"])
     w_, r0, r1 = cz["runner"]
     interiors.floor_strip(room, w_, r0, r1, mat=runner, collection=col)
@@ -962,19 +945,14 @@ def zone_dust_cathedral(k, col, rnd):
             if st is None:
                 continue
             room.place(st, al["s"] + ds, yl - 0.05, top)
-            bpy.context.view_layer.update()
-            tip = max((st.matrix_world @ Vector(c)).z for c in st.bound_box)
-            p, _ = room.frame(al["s"] + ds, yl - 0.05, tip + 0.004)
-            interiors.flame(f"zone{k}_flame{j}", p, collection=col)
-            lo = interiors.practical(st, energy=5.0, temperature=1850.0, radius=0.02, offset=(0, 0, 0.13))
-            drive(lo.data, "energy", None, f"5.0*{loops.waver(seed=k * 13 + j)}")
+            interiors.candle(st, energy=5.0, N=N, start=START, seed=k * 13 + j, collection=col, name=f"zone{k}_candle{j}")
         for j, ds in enumerate((-0.85, 0.85)):
             ch = ph.place("brass_candleholders", parts=["brass_candleholder_02"], collection=col,
                           name=f"zone{k}_holder{j}")
             if ch:
                 room.place(ch, al["s"] + ds, yl, top, yaw=0.4 * (1 if j else -1))
-                lo = interiors.practical(ch, energy=6.0, temperature=1900.0, offset=(0, 0, 0.17))
-                drive(lo.data, "energy", None, f"6.0*{loops.waver(seed=k * 17 + j)}")
+                interiors.candle(ch, energy=6.0, temperature=1900.0, N=N, start=START, seed=k * 17 + j, flame_on=False,
+                                 radius=0.06, collection=col, name=f"zone{k}_holder{j}")
         vase = ph.place("brass_vase_01", collection=col, scale=0.6, name=f"zone{k}_vase")
         if vase:
             room.place(vase, al["s"], yl + 0.12, top)
@@ -982,24 +960,22 @@ def zone_dust_cathedral(k, col, rnd):
         ln = ph.place("wooden_lantern_01", collection=col, name=f"zone{k}_lantern{j}")
         if ln:
             room.place(ln, s, y, 0.0, yaw=0.3 * j)
-            lo = interiors.practical(ln, energy=14.0, temperature=2100.0, radius=0.04)
-            drive(lo.data, "energy", None, f"14.0*{loops.waver(seed=k * 19 + j, depth=0.12)}")
+            interiors.practical(ln, energy=14.0, temperature=2100.0, radius=0.04, N=N, start=START, seed=k * 19 + j,
+                                depth=0.12)
     iron = lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0)
     cs_, cb = cz["chandelier"]                                         # the chandelier on its chain from the crown
     chd = ph.place("Chandelier_02", collection=col, ground=False, name=f"zone{k}_chandelier")
     if chd:
         interiors.hang(room, chd, cs_, 0.0, cb, ceiling=sp + cz["rise"] - 0.15, chain_mat=iron, collection=col,
-                       name=f"zone{k}_chain")
-        interiors.practical(chd, energy=110.0, temperature=2500.0, radius=0.15, offset=(0, 0, 0.35))   # its body
+                       name=f"zone{k}_chain", sway=(0.012, 9), N=N, start=START)
+        interiors.practical(chd, energy=110.0, temperature=2500.0, radius=0.15)   # among its shades
         interiors.glow(chd, 1.5, match=("bulb",), temperature=2500.0)          # its bulbs lit
-        drive(chd, "rotation_euler", 0, "0.012*sin(p*9)")
     bl = cz["bell"]                                                    # the bell: one swing at the peak
     bronze = lookdev.varied("bell_bronze", (0.42, 0.28, 0.12), 0.32, var=0.3, scale=18.0, Metallic=1.0)
     bell = prims.lathe(f"zone{k}_bell", BELL, mat=bronze, collection=col, segments=32)
-    room.place(bell, bl["s"], 0.0, bl["z"])
-    drive(bell, "rotation_euler", 0, f"{bl['swing']:.3f}*{window(k)}*sin(p*{bl['laps']})")
-    p0, _ = room.frame(bl["s"], 0.0, bl["z"])
-    prims.cylinder(f"zone{k}_bell_chain", p0, (p0.x, p0.y, sp + cz["rise"] - 0.15), 0.014, iron, collection=col)
+    interiors.hang(room, bell, bl["s"], 0.0, bl["z"] + min(z for _, z in BELL), ceiling=sp + cz["rise"] - 0.15,
+                   chain_mat=iron, radius=0.014, collection=col, name=f"zone{k}_bell_chain",
+                   sway=(bl["swing"], bl["laps"]), pivot="top", gate=window(k), N=N, start=START)   # rung at the peak
     lights(k, col, n=2, power=30.0)                                    # a faint warm fill: the sun and flames lead
     interiors.dust_motes(room, N, count=cz["dust"], z0=0.3, z1=4.8, start=START, seed=k, collection=col,
                          clear=(0.0, 1.6, 1.0), name=f"zone{k}_dust")  # lit specks, none by the lens
@@ -1016,7 +992,7 @@ def zone(k, seed=0, review=True):
     BUILDERS[k](k, col, random.Random(1000 * k + seed))
     portal(k, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85), trim=mat_marble())
     if review:                                               # built alone for the asset review
-        review_cams(k, col)
+        interiors.review_cameras(seg(k), collection=col)  # entry, centre, exit looking back
         ve = VISTA_ENERGY.get(k, 90.0)
         interiors.vista(seg(k), "+s", colour=MOOD[(k + 1) % 8], energy=ve, collection=col)   # the next room's glow
         entry = portal((k - 1) % 8, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85),
