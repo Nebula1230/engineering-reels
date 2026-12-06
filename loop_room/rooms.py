@@ -14,7 +14,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
-from worldkit import interiors, lookdev, loops, paper, prims, volumes
+from worldkit import interiors, lookdev, loops, neon, paper, prims, volumes
 from worldkit import polyhaven as ph
 
 N, START = 1680, 0
@@ -329,24 +329,13 @@ def pillar(col=None, mat=None):
     return _obj("pillar", bm, [mat], col)
 
 
-def neon_ring(i, col=None, radius=1.9, colour=(1, 0.3, 0.7)):
-    """A neon torus across the corridor (its axis along the corridor), emission material of its own."""
-    bm = bmesh.new()
-    segs, rsegs, rr = 64, 10, 0.05
-    rings = []
-    for a in range(segs):
-        th = 2 * math.pi * a / segs
-        c = Vector((0, radius * math.cos(th), radius * math.sin(th)))
-        nrm = c.normalized()
-        rings.append([bm.verts.new(c + (nrm * math.cos(2 * math.pi * b / rsegs) + Vector((1, 0, 0)) *
-                                        math.sin(2 * math.pi * b / rsegs)) * rr) for b in range(rsegs)])
-    for a in range(segs):
-        for b in range(rsegs):
-            bm.faces.new((rings[a][b], rings[(a + 1) % segs][b], rings[(a + 1) % segs][(b + 1) % rsegs],
-                          rings[a][(b + 1) % rsegs]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    m = mat_plain(f"neon{i}", (0.02, 0.02, 0.02), 0.3, emit=colour, strength=25.0)
-    return _obj(f"neon_ring{i}", bm, [m], col)
+def neon_ring(i, col=None, colour=None):
+    """A halo of the neon room (worldkit.neon.ring): tube in an aluminium channel, mounts reaching the panelled
+    walls."""
+    nz = NEON
+    reach = W / 2 - nz["panel_depth"] - (nz["ring_radius"] + nz["tube"] + 0.03)
+    return neon.ring(f"neon_ring{i}", nz["ring_radius"], nz["tube"], colour or nz["palette"][0], mount=reach,
+                     collection=col)
 
 
 def door_frame(col=None, mat=None):
@@ -833,21 +822,91 @@ def zone_escher_stairs(k, col, rnd):
         drive(fl, "rotation_euler", 2, f"{fl.rotation_euler.z:.5f} + {swing:.4f}*(1 - {act})")
 
 
+NEON = {
+    "rings": 9, "span": (-5.0, 5.0), "ring_radius": 1.9, "ring_z": 2.3, "tube": 0.045,
+    "palette": [(1.0, 0.16, 0.6), (0.55, 0.18, 1.0), (0.1, 0.55, 1.0)],      # magenta -> violet -> cyan, entry to exit
+    "thin": (2.08, 0.014),                                                    # (radius, tube): a set between, off-beat
+    "pulse": {"base": 3.0, "peak": 32.0, "laps": 8, "lag": 0.7},              # 8 chases per loop down the row
+    "flash": (60.0, 40, 0.9),                                                 # at the peak: (amount, laps, lag)
+    "panel": (1.25, 0.92), "panel_depth": 0.04, "panel_z": (0.3, 4.95),
+    "seam": ((0.25, 0.85, 1.0), 1.2, 7.0),                                    # colour, base, peak
+    "fixtures": [-3.9, -1.25, 1.35, 4.0],                                     # s of the ceiling fluorescents
+    "floor_rough_add": -0.42,                                                 # asphalt scan 0.6-0.7: rain-wet
+    # a service tunnel someone uses: between the ring mounts (rings every 1.25 m from s = -5), low on the walls
+    "props": [
+        {"asset": "utility_box_02", "s": -3.15, "wall": "+y", "off": 0.3},
+        {"asset": "power_box_01", "s": -1.9, "wall": "+y", "off": 0.26, "z": 1.05},
+        {"asset": "utility_box_01", "s": 0.6, "wall": "-y", "off": 0.3},
+        {"asset": "power_box_01", "s": -4.4, "wall": "-y", "off": 0.26, "z": 1.05},
+        {"asset": "korean_fire_extinguisher_01", "s": 3.1, "wall": "-y", "off": 0.24},
+        {"asset": "WetFloorSign_01", "s": -0.62, "y": -1.05, "face": "-s", "yaw": 0.5},
+        {"asset": "plastic_crate_02", "s": 4.35, "wall": "+y", "off": 0.32, "name": "crate_a"},
+        {"asset": "plastic_crate_01", "s": 4.4, "wall": "+y", "off": 0.3, "on": "crate_a", "yaw": 0.2,
+         "name": "crate_b"},
+        {"asset": "boombox", "s": 4.38, "wall": "+y", "off": 0.3, "on": "crate_b", "yaw": -0.25},
+        {"asset": "security_camera_01", "s": 5.3, "wall": "+y", "off": 0.3, "z": 4.35, "face": "-s", "yaw": 0.6},
+    ],
+}
+
+
 def zone_neon_halo(k, col, rnd):
-    mirror = mat_plain("mirror_walls", (0.6, 0.62, 0.66), rough=0.05, metal=1.0)
-    shell(k, col, (lookdev.varied("neon_floor", (0.02, 0.02, 0.025), 0.15, var=0.5, scale=3.0, rough_var=0.08),
-                   mirror, mirror))
-    lights(k, col, power=25.0)
-    n = 9
-    for i in range(n):
+    room, nz = seg(k), NEON
+    floor = mat_ph("neon_asphalt", "asphalt_02", 2.2, bright=0.32, rough_add=nz["floor_rough_add"])
+    floor["wk_glossy"] = True                                          # wet on purpose: it doubles every ring
+    plate = mat_ph("neon_plate", "metal_plate_02", 1.0, tint=(0.55, 0.6, 0.78), tint_mix=0.45, bright=0.4)
+    back = lookdev.varied("neon_wall_back", (0.02, 0.02, 0.025), 0.6, var=0.3, scale=4.0)
+    ceiling = mat_ph("neon_ceiling", "box_profile_metal_sheet", 1.5, bright=0.22)
+    room.shell((floor, back, ceiling), collection=col)
+    sc_col, sc_base, sc_peak = nz["seam"]
+    seam = neon.material("neon_seam", sc_col, sc_base)
+    neon.pulse(seam, N, 0, base=sc_base, peak=sc_peak, laps=nz["pulse"]["laps"], lag=0.0, start=START)
+    skirting = lookdev.varied("neon_skirting", (0.03, 0.03, 0.035), 0.4, var=0.3, scale=20.0, Metallic=0.8)
+    cable = lookdev.varied("neon_cable", (0.015, 0.015, 0.017), 0.45, var=0.2, scale=30.0)
+    for side in ("-y", "+y"):                                          # cladding, glowing seams, skirting, cables
+        interiors.panel_wall(room, side, *nz["panel_z"], panel=nz["panel"], depth=nz["panel_depth"], mat=plate,
+                             seam_mat=seam, collection=col)
+        interiors.wall_band(room, side, 0.0, nz["panel_z"][0], depth=0.06, mat=skirting, collection=col)
+        interiors.cable_run(room, side, 5.12, every=1.7, sag=0.16, n=3, mat=cable, collection=col,
+                            seed=k * 7 + (side == "+y"))
+
+    pal = nz["palette"]
+
+    def colour_at(u):
+        x = u * (len(pal) - 1)
+        i = min(int(x), len(pal) - 2)
+        t = x - i
+        return tuple(a * (1 - t) + b * t for a, b in zip(pal[i], pal[i + 1]))
+    n = nz["rings"]
+    s0, s1 = nz["span"]
+    pu = nz["pulse"]
+    for i in range(n):                                                 # the halos: a chase, a flash at the peak
         u = i / (n - 1)
-        colour = (1.0 * (1 - u) + 0.17 * u, 0.24 * (1 - u) + 0.53 * u, 0.67 * (1 - u) + 0.77 * u)
-        rg = neon_ring(i, col, colour=colour)
-        s = -5.0 + 10.0 * u
-        place(rg, k, s, 0.0, 2.3)
-        m = rg.data.materials[0]
-        drive(m.node_tree, 'nodes["Principled BSDF"].inputs["Emission Strength"].default_value', None,
-              f"4 + 30*max(0, cos(p*8 - {i * 0.7:.3f}))**3")
+        rg = neon_ring(i, col, colour_at(u))
+        room.place(rg, s0 + (s1 - s0) * u, 0.0, nz["ring_z"])
+        neon.pulse(rg.data.materials[0], N, i, flash=(window(k), *nz["flash"]), start=START, **pu)
+    tr, tt = nz["thin"]
+    for i in range(n - 1):                                             # thin halos between, half a beat behind
+        u = (i + 0.5) / (n - 1)
+        c = colour_at(1 - u)
+        th = neon.ring(f"neon_thin{i}", tr, tt, c, strength=8.0, channel=False, collection=col)
+        room.place(th, s0 + (s1 - s0) * u, 0.0, nz["ring_z"])
+        neon.pulse(th.data.materials[0], N, i + 4.5, base=1.5, peak=16.0, laps=pu["laps"], lag=pu["lag"],
+                   start=START)
+    for j, s_ in enumerate(nz["fixtures"]):                            # ceiling fluorescents, one failing
+        failing = j == 2
+        fl = loops.flicker(seed=k * 11 + j, depth=0.9 if failing else 0.5)
+        fx = ph.place("mounted_fluorescent_lights", collection=col, ground=False, name=f"zone{k}_fluo{j}")
+        if fx is not None:
+            room.place(fx, s_, 0.0, H - 0.04, yaw=math.pi / 2)
+            interiors.glow(fx, 6.0, N, fl if failing else None, start=START, own=failing)   # its own tubes glow
+        ld = bpy.data.lights.new(f"zone{k}_fluo{j}_light", "AREA")
+        ld.shape, ld.size, ld.size_y, ld.color = "RECTANGLE", 0.6, 0.9, (0.82, 0.93, 1.0)
+        lo = bpy.data.objects.new(ld.name, ld)
+        col.objects.link(lo)
+        room.place(lo, s_, 0.0, H - 0.09)
+        drive(ld, "energy", None, f"{70.0 * (0.35 if failing else 1.0):.1f}*{fl}")
+    interiors.dress(room, nz["props"], collection=col, prefix=f"zone{k}")
+    volumes.haze_mesh(room.air(collection=col), density=0.02, color=(0.86, 0.8, 1.0), anisotropy=0.6)
 
 
 def zone_dust_cathedral(k, col, rnd):

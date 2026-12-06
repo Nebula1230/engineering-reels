@@ -56,7 +56,7 @@ def pillar(ctx):
     return _rooms().pillar()
 
 
-@register("loop_room.neon_ring", doc="A neon halo ring, 1.9 m radius.", licence=LIC)
+@register("loop_room.neon_ring", doc="A neon halo ring, 1.9 m radius, in its channel with wall mounts.", licence=LIC)
 def neon_ring(ctx):
     return _rooms().neon_ring(0)
 
