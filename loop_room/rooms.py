@@ -898,7 +898,7 @@ CATH = {
     "runner": (1.05, -5.95, 5.95),                                   # (width, s0, s1): the aisle carpet
     "runner_tint": {"tint": (0.85, 0.1, 0.08), "tint_mix": 1.0, "bright": 1.15},   # a worn red (the scan is grey)
     "altar": {"s": 4.15, "scale": 0.72},                             # the painted table as a side altar on +y
-    "chandelier": (0.0, 3.55),                                       # (s, bottom z) over the aisle
+    "chandelier": (0.0, 3.0),                                        # (s, bottom z) over the aisle, in the views
     "bell": {"s": -3.25, "z": 4.15, "swing": 0.32, "laps": 42},      # hung from the crown, swings at the peak
     "lanterns": [(-4.3, -1.95), (0.95, 1.95)],                        # (s, y) standing in the side aisles
     "haze": 0.016, "dust": 2500,                                     # motes: lit, they show in the beams only
