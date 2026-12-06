@@ -35,6 +35,12 @@
   "qa": "ok",
   "ref": "model/zone0_floating_library@8"
  },
+ "zone1_upward_rain": {
+  "approved": "2026-12-06 23:52",
+  "note": "",
+  "qa": "ok",
+  "ref": "model/zone1_upward_rain@8"
+ },
  "zone6_neon_halo": {
   "approved": "2026-12-06 16:59",
   "note": "",
