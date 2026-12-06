@@ -277,13 +277,14 @@ def portal(k, col, mat, trim=None):
 
 
 def review_cams(k, col):
-    """Cameras on the ring path inside zone k (entry, centre, exit) for the asset review sheet."""
-    for i, s in enumerate((-5.0, 0.0, 5.0)):
+    """Cameras on the ring path inside zone k for the asset review sheet: entry and centre looking ahead (what the
+    film sees), and one near the exit looking back (the wall the forward views turn away from on the curve)."""
+    for i, (s, look) in enumerate(((-5.0, 1), (0.0, 1), (4.5, -1))):
         cam = bpy.data.objects.new(f"zone{k}_review{i}", bpy.data.cameras.new(f"zone{k}_review{i}"))
         col.objects.link(cam)
         cam.data.lens, cam.data.sensor_fit, cam.data.sensor_height = 24.0, "VERTICAL", 24.0
         p, yaw = at(k, s, 0.0, 1.6)
-        q, _ = at(k, s + 3.0, 0.0, 1.6)
+        q, _ = at(k, s + 3.0 * look, 0.0, 1.6)
         cam.location = p
         cam.rotation_euler = (q - p).to_track_quat("-Z", "Y").to_euler()
         cam["wk_review_cam"] = True
@@ -547,7 +548,7 @@ LIB = {
     "pages": (26, 34),                                                # loose pages: on the table, on the floor
     "lanterns": [-3.0, 0.0, 3.0],                                     # s under each gallery, midway between posts
     "floor_rough_add": 0.25,                                          # the parquet scan is lacquer (0.1): waxed
-    "lift": {"share": 0.32, "height": (0.2, 1.3), "out": (0.2, 0.9)},
+    "lift": {"share": 0.12, "height": (0.2, 1.1), "out": (0.15, 0.6)},   # 0.32 / 0.9 m: an avalanche at the lens
 }
 
 
@@ -912,7 +913,11 @@ def zone(k, seed=0, review=True):
     portal(k, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85), trim=mat_marble())
     if review:                                               # built alone for the asset review
         review_cams(k, col)
-        interiors.vista(seg(k), "+s", colour=MOOD[(k + 1) % 8], energy=260.0, collection=col)   # the next room's glow
+        interiors.vista(seg(k), "+s", colour=MOOD[(k + 1) % 8], collection=col)   # the next room's glow
+        entry = portal((k - 1) % 8, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85),
+                       trim=mat_marble())                    # the previous room's arch: this room's entry
+        entry["wk_stand_in"] = True
+        interiors.vista(seg(k), "-s", colour=MOOD[(k - 1) % 8], collection=col)
         c = crane(col)                                       # the crane where the centre review camera sees it
         place(c, k, CRANE_AHEAD, 0.15, CRANE_HEIGHT, yaw_add=-math.pi / 2 + 0.6)                 # a 3/4 profile
         c.rotation_euler.y = 0.15
