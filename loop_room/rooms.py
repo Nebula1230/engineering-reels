@@ -545,12 +545,15 @@ LIB = {
     "frames": [(1, "fancy_picture_frame_02"), (4, "fancy_picture_frame_01")],   # inner upper-tier slots
     "encyclopedias": [("-y", 2, 3), ("+y", 3, 4), ("+y", 5, 3)],      # (wall, lower-tier slot, board index)
     "pages": (26, 34),                                                # loose pages: on the table, on the floor
+    "lanterns": [-3.0, 0.0, 3.0],                                     # s under each gallery, midway between posts
+    "floor_rough_add": 0.25,                                          # the parquet scan is lacquer (0.1): waxed
+    "lift": {"share": 0.32, "height": (0.2, 1.3), "out": (0.2, 0.9)},
 }
 
 
 def zone_floating_library(k, col, rnd):
     room = seg(k)
-    floor = mat_ph("library_parquet", "herringbone_parquet", 1.6)
+    floor = mat_ph("library_parquet", "herringbone_parquet", 1.6, rough_add=LIB["floor_rough_add"])
     plaster = mat_ph("library_plaster", "painted_plaster_wall", 2.5, tint=(1.0, 0.84, 0.64), tint_mix=0.35, bright=0.85)
     ceiling = mat_ph("library_ceiling", "painted_plaster_wall", 2.5, tint=(0.42, 0.26, 0.16), tint_mix=0.65, bright=0.55)
     oak = mat_ph("library_oak", "dark_wood", 1.2)
@@ -666,6 +669,21 @@ def zone_floating_library(k, col, rnd):
         prims.cylinder(f"zone{k}_chain{i}", p0, (p0.x, p0.y, H - 0.2), 0.012,
                        lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0),
                        collection=col)
+    for side in ("-y", "+y"):                                          # lanterns hung under the galleries' edge
+        wy = room.wall_y(side)
+        edge = wy - (1 if wy > 0 else -1) * (gd - 0.25)
+        for j, s_ in enumerate(LIB["lanterns"]):
+            ln = ph.place("Lantern_01", collection=col, ground=False, name=f"zone{k}_lantern{side}{j}")
+            if ln is None:
+                continue
+            room.place(ln, s_, edge, gz - 0.14 - 0.75)               # under the slab, on a short chain
+            bpy.context.view_layer.update()
+            top = max((ln.matrix_world @ Vector(c)).z for c in ln.bound_box)
+            interiors.practical(ln, energy=32.0, temperature=2300.0, radius=0.05)
+            p0, _ = room.frame(s_, edge, top)
+            prims.cylinder(f"zone{k}_lantern_chain{side}{j}", p0, (p0.x, p0.y, gz - 0.14), 0.006,
+                           lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0),
+                           collection=col)
     lights(k, col, n=2, power=45.0)                                    # soft warm fill
     rim = bpy.data.lights.new(f"zone{k}_portal_spill", "AREA")
     rim.shape, rim.size, rim.size_y = "RECTANGLE", 2.4, 3.6
@@ -679,7 +697,9 @@ def zone_floating_library(k, col, rnd):
     def by_height(ob):
         z = (ob.parent.location.z if ob.parent else 0.0) + ob.location.z
         return window(k, delay=-0.10 + 0.04 * z)
-    interiors.lift(books, N, by_height, start=START, seed=k * 17 + 3, height=(0.25, 1.6), tumble=1.1, share=0.45)
+    lf = LIB["lift"]                                                   # out of the shelf first, never into the ceiling
+    interiors.lift(books, N, by_height, start=START, seed=k * 17 + 3, height=lf["height"], tumble=1.1,
+                   share=lf["share"], out=lf["out"], ceiling=H)
 
 
 def _pilaster_mesh(mat):
@@ -890,10 +910,11 @@ def zone(k, seed=0, review=True):
     col = collection(f"loop_zone{k}_{NAMES[k]}")
     BUILDERS[k](k, col, random.Random(1000 * k + seed))
     portal(k, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85), trim=mat_marble())
-    if review:
+    if review:                                               # built alone for the asset review
         review_cams(k, col)
+        interiors.vista(seg(k), "+s", colour=MOOD[(k + 1) % 8], energy=260.0, collection=col)   # the next room's glow
         c = crane(col)                                       # the crane where the centre review camera sees it
-        place(c, k, CRANE_AHEAD, 0.15, CRANE_HEIGHT, yaw_add=-math.pi / 2)
+        place(c, k, CRANE_AHEAD, 0.15, CRANE_HEIGHT, yaw_add=-math.pi / 2 + 0.6)                 # a 3/4 profile
         c.rotation_euler.y = 0.15
     return col
 

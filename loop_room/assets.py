@@ -3,7 +3,7 @@ reviewed BEFORE the 70 s render. Zones are reviewed from inside (their own camer
 (review_frame = the frame the ring camera reaches the zone centre)."""
 ASSETS = {
     "books": {"plugin": "loop_room.books", "role": "prop", "tags": ["library"]},
-    "crane": {"plugin": "loop_room.crane", "role": "hero", "dims": [0.265, 0.276, 0.12], "tags": ["thread"],
+    "crane": {"plugin": "loop_room.crane", "role": "hero", "dims": [0.26, 0.318, 0.176], "tags": ["thread"],
               "enhance": {"smooth": False, "bevel": False, "wear": False}},          # paper: crisp folds, clean
     "portal": {"plugin": "loop_room.portal", "role": "prop", "dims": [4.4, 0.82, 5.5]},
     "stair_flight": {"plugin": "loop_room.stair_flight", "role": "prop"},
