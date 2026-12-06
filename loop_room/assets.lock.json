@@ -1,9 +1,9 @@
 {
  "books": {
-  "approved": "2026-12-05 21:29",
-  "note": "user: ok for the library (2026-12-05), sheet of run loop-room-assets-20261205-170557",
+  "approved": "2026-12-06 13:30",
+  "note": "library v3b approved 2026-12-06 (run loop-room-assets-20261206-122018)",
   "qa": "ok",
-  "ref": "model/books@1"
+  "ref": "model/books@7"
  },
  "bookshelf": {
   "approved": "2026-12-05 21:29",
@@ -11,10 +11,22 @@
   "qa": "ok",
   "ref": "model/bookshelf@1"
  },
- "zone0_floating_library": {
-  "approved": "2026-12-05 21:29",
-  "note": "user: ok for the library (2026-12-05), sheet of run loop-room-assets-20261205-170557",
+ "crane": {
+  "approved": "2026-12-06 13:30",
+  "note": "library v3b approved 2026-12-06 (run loop-room-assets-20261206-122018)",
   "qa": "ok",
-  "ref": "model/zone0_floating_library@1"
+  "ref": "model/crane@6"
+ },
+ "portal": {
+  "approved": "2026-12-06 13:30",
+  "note": "library v3b approved 2026-12-06 (run loop-room-assets-20261206-122018)",
+  "qa": "ok",
+  "ref": "model/portal@5"
+ },
+ "zone0_floating_library": {
+  "approved": "2026-12-06 13:30",
+  "note": "library v3b approved 2026-12-06 (run loop-room-assets-20261206-122018)",
+  "qa": "ok",
+  "ref": "model/zone0_floating_library@8"
  }
 }
