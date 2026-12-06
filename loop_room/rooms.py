@@ -139,47 +139,6 @@ def mat_marble(name="marble"):
     return m
 
 
-def mat_moon(name="moon"):
-    """A lunar surface: maria and craters from noise and Voronoi, softly self-lit (strength 1.2: no blown disc)."""
-    m = bpy.data.materials.get(name)
-    if m:
-        return m
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    N_, L = nt.nodes, nt.links
-    b = N_["Principled BSDF"]
-    tc = N_.new("ShaderNodeTexCoord")
-    maria = N_.new("ShaderNodeTexNoise")
-    maria.inputs["Scale"].default_value, maria.inputs["Detail"].default_value = 1.6, 4.0
-    vor = N_.new("ShaderNodeTexVoronoi")
-    vor.feature, vor.inputs["Scale"].default_value = "F1", 7.0
-    L.new(tc.outputs["Object"], maria.inputs["Vector"])
-    L.new(tc.outputs["Object"], vor.inputs["Vector"])
-    ramp = N_.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.42, (0.28, 0.28, 0.3, 1)
-    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.6, (0.85, 0.84, 0.8, 1)
-    L.new(maria.outputs["Fac"], ramp.inputs["Fac"])
-    crat = N_.new("ShaderNodeMath")
-    crat.operation, crat.use_clamp = "MULTIPLY", True
-    L.new(vor.outputs["Distance"], crat.inputs[0])
-    crat.inputs[1].default_value = 2.2
-    mul = N_.new("ShaderNodeMix")
-    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
-    mul.inputs["Factor"].default_value = 0.35
-    L.new(ramp.outputs["Color"], mul.inputs[6])
-    L.new(crat.outputs[0], mul.inputs[7])
-    L.new(mul.outputs[2], b.inputs["Base Color"])
-    L.new(mul.outputs[2], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = 1.2
-    b.inputs["Roughness"].default_value = 0.95
-    bp = N_.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = 0.3
-    L.new(vor.outputs["Distance"], bp.inputs["Height"])
-    L.new(bp.outputs["Normal"], b.inputs["Normal"])
-    return m
-
-
 def mat_loop_water(name="loop_water"):
     """Still water: glassy, its ripples from worldkit.loops.loop_noise (they come back every N frames)."""
     m = bpy.data.materials.get(name)
@@ -695,9 +654,14 @@ POOL = {
     "stars": {"density": 14.0, "size": 0.12, "strength": 5.0},
     "steps": {"n": 3, "rise": 0.2, "tread": 0.3, "top": 0.62, "s": (-5.6, 3.3)},   # quays down into the water
     "kerb": 0.25,                                                     # stone sills holding the water at both portals
-    "moon": {"s": 4.4, "y": 1.2, "r": 0.7, "rest": 0.12, "risen": 2.55, "light": 420.0, "width_deg": 18.0},
+    "moon": {"s": 4.4, "y": 1.2, "r": 0.7, "rest": 0.12, "risen": 2.55, "light": 420.0, "width_deg": 18.0,
+             "look": {"glow": 2.2, "seed": 2.0}},
     # (y 0.5..1.9: clear of the camera's line and the crane; risen only near the peak, sunk when the camera passes)
-    "door": {"s": -1.5, "sunk": 0.15, "open": 1.65, "width_deg": 20.0, "spill": 160.0},
+    "door": {"s": -1.5, "sunk": 0.15, "open": 1.65, "width_deg": 20.0},
+    # moonlight waiting behind the door: high over the far water, aimed down through the doorway, above the camera
+    # and the crane; a glimmer through the grilles while shut, full as the leaves swing open
+    "spill": {"s": 0.7, "z": 3.1, "toward": (-3.0, 0.0, 0.35), "energy": 90.0, "size": (1.4, 1.4), "rest": 0.08,
+              "spread_deg": 70.0},
     "lamps": [(-5.0, 0.6), (-4.0, -0.2), (-3.2, 0.8), (-2.6, -0.8), (-2.1, 0.3), (-0.1, 0.75), (0.1, 0.05),
               (1.0, 0.6), (2.4, -0.1), (3.0, -0.6), (3.6, 0.1), (5.4, 0.15)],   # (s, y) floating oil lamps, their
     # drift clear of the trunk, rocks, moon and the door's open leaves
@@ -706,7 +670,9 @@ POOL = {
               ("rock_moss_set_02_rock12", 2.7, 1.05, 2.2)],          # (part, s, y, yaw): mossy islets
     "trunk": {"s": 0.8, "y": -1.05, "yaw": 0.35, "scale": 0.55, "z": 0.3},   # a dead trunk half sunk on the steps
     "ferns": [("fern_02_b", -4.6, 1.85), ("fern_02_c", -2.0, -1.8), ("fern_02_a", 0.6, 1.9), ("fern_02_d", 2.4, -1.9)],
-    "lanterns": [(-3.6, -1.95), (1.6, 1.95)],                        # wooden lanterns on the top quay
+    "lanterns": [(-3.6, -1.95), (-2.5, 1.95), (1.6, 1.95)],           # wooden lanterns on the top quay (one warms
+    # the door's face: the moon is behind it)
+    "lantern_energy": 14.0,
     "mist": {"top": 0.95, "density": 0.11}, "haze": 0.008,
 }
 
@@ -745,7 +711,8 @@ def zone_moon_pool(k, col, rnd):
                                ring_gate=window(k))
     water.pool(room, wz, lake, s0=-L_ + cz["kerb"], s1=L_ - cz["kerb"], collection=col, name=f"zone{k}_water")
     # the moon: low over the far water, rising out of it at the peak; it lights the room (casting no shadow itself)
-    moon = prims.uv_sphere(f"zone{k}_moon", mo["r"], segments=64, rings=32, mat=mat_moon())   # a 1.4 m moon
+    moon = prims.uv_sphere(f"zone{k}_moon", mo["r"], segments=64, rings=32,       # a 1.4 m moon
+                           mat=lookdev.lunar("moon", **mo["look"]))
     link(moon, col)
     room.place(moon, mo["s"], mo["y"], mo["rest"])
     moon.visible_shadow = False
@@ -766,15 +733,10 @@ def zone_moon_pool(k, col, rnd):
                 interiors.swing_open(leaf, md["open"], N, gate=gate, hinge="min", start=START, collection=col)
             elif "right" in leaf.name:
                 interiors.swing_open(leaf, -md["open"], N, gate=gate, hinge="max", start=START, collection=col)
-        sp = bpy.data.lights.new(f"zone{k}_door_spill", "AREA")      # silver light waiting behind the door
-        sp.shape, sp.size, sp.size_y = "RECTANGLE", 1.8, 2.6
-        sp.energy, sp.color = md["spill"], (0.72, 0.8, 1.0)
-        spo = bpy.data.objects.new(sp.name, sp)
-        col.objects.link(spo)
-        q, _ = room.frame(md["s"] + 0.35, 0.0, wz + 1.4)
-        tgt, _ = room.frame(md["s"] - 2.0, 0.0, wz + 1.0)
-        spo.location = q
-        spo.rotation_euler = (tgt - q).to_track_quat("-Z", "Y").to_euler()
+        sp = cz["spill"]
+        interiors.spill(room, sp["s"], 0.0, sp["z"], sp["toward"], energy=sp["energy"], size=sp["size"],
+                        colour=(0.72, 0.8, 1.0), gate=gate, rest=sp["rest"], spread_deg=sp["spread_deg"], N=N,
+                        start=START, collection=col, name=f"zone{k}_door_spill")
     # oil lamps floating on the lake, drifting and bobbing, their flames flickering
     for j, (s_, y_) in enumerate(cz["lamps"]):
         lamp = ph.place("brass_diya_lantern", parts=["brass_diya_lantern"], collection=col, ground=True,
@@ -803,9 +765,9 @@ def zone_moon_pool(k, col, rnd):
         ln = ph.place("wooden_lantern_01", collection=col, name=f"zone{k}_lantern{j}")
         if ln:
             room.place(ln, s_, y_, st["top"], yaw=0.5 * j)
-            interiors.practical(ln, energy=9.0, temperature=2100.0, radius=0.04, N=N, start=START, seed=k * 19 + j,
+            interiors.practical(ln, energy=cz["lantern_energy"], temperature=2100.0, radius=0.04, N=N, start=START, seed=k * 19 + j,
                                 depth=0.12)
-    lights(k, col, n=2, power=12.0)                                   # a faint cold fill: the moon leads
+    # no ceiling strips: the vault's crown (5.35 m) hides them; the moon, the spill, lamps and lanterns light it
     ms = cz["mist"]                                                   # mist lying on the water, a thin haze above
     volumes.haze_mesh(room.air(z0=wz + 0.01, z1=ms["top"], collection=col, name=f"zone{k}_mist"),
                       density=ms["density"], color=(0.8, 0.86, 1.0), anisotropy=0.3, noise_scale=1.5, noise_amount=0.6)
@@ -969,6 +931,7 @@ def zone_neon_halo(k, col, rnd):
         lo = bpy.data.objects.new(ld.name, ld)
         col.objects.link(lo)
         room.place(lo, s_, 0.0, H - 0.09)
+        lo["wk_fixture"] = True                                        # the tubes' face: seen in the wet floor
         drive(ld, "energy", None, f"{nz['fluo'][0] * (0.5 if failing else 1.0):.1f}*{fl}")
     interiors.dress(room, nz["props"], collection=col, prefix=f"zone{k}")
     volumes.haze_mesh(room.air(collection=col), density=nz["haze"], color=(0.8, 0.78, 0.9), anisotropy=0.6)
