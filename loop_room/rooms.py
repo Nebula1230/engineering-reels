@@ -668,7 +668,7 @@ def zone_upward_rain(k, col, rnd):
         interiors.cornice(room, side, profile="plinth", k=1.0, mat=plinth, collection=col, z=room.height - 0.22)
     # puddles that ripple as drops leave them; the rain rises out of them (and, sparser, off the cobbles)
     pm = water.pool_material("alley_puddle", N, start=START, rough=0.03, ripple=0.01, rain=az["ripples"],
-                             rain_gate=window(k), rain_rest=0.35)
+                             rain_gate=window(k), rain_rest=0.35, clear=True)      # a film: the cobbles show
     weather.puddles(room, az["puddles"], pm, z=0.004, seed=k, collection=col, name=f"zone{k}_puddles")
     rn = az["rain"]
     common = dict(up=True, z0=0.004, laps=rn["laps"], length=rn["length"], radius=rn["radius"], gate=window(k),
