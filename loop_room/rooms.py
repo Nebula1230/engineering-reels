@@ -484,33 +484,6 @@ def gn_pillars(holder, unit):
     holder.modifiers.new("tide", "NODES").node_group = ng
 
 
-def gn_dust(holder, mote):
-    """Dust drifting on closed paths: offset = 0.35 (sin(2pi t + 6.28 seed), cos(2pi 2t + 3 seed), sin(2pi t + seed))."""
-    ng = _gn("dust_drift")
-    N_, L = ng.nodes, ng.links
-    gi, go = N_.new("NodeGroupInput"), N_.new("NodeGroupOutput")
-    t = _math(ng, "MULTIPLY", _loop_t(ng, 1), 2 * math.pi)
-    seed = _attr(ng, "seed")
-    comps = []
-    for laps, ph_, fn in ((1, 6.28, "SINE"), (2, 3.0, "COSINE"), (1, 1.0, "SINE")):
-        comps.append(_math(ng, "MULTIPLY", _math(ng, fn, _math(ng, "ADD", _math(ng, "MULTIPLY", t, laps),
-                                                                _math(ng, "MULTIPLY", seed, ph_))), 0.35))
-    off = N_.new("ShaderNodeCombineXYZ")
-    for c, s in zip(comps, ("X", "Y", "Z")):
-        L.new(c, off.inputs[s])
-    sp = N_.new("GeometryNodeSetPosition")
-    L.new(gi.outputs[0], sp.inputs["Geometry"])
-    L.new(off.outputs[0], sp.inputs["Offset"])
-    oi = N_.new("GeometryNodeObjectInfo")
-    oi.inputs["Object"].default_value = mote
-    oi.inputs["As Instance"].default_value = True
-    iop = N_.new("GeometryNodeInstanceOnPoints")
-    L.new(sp.outputs[0], iop.inputs["Points"])
-    L.new(oi.outputs["Geometry"], iop.inputs["Instance"])
-    L.new(iop.outputs[0], go.inputs[0])
-    holder.modifiers.new("dust", "NODES").node_group = ng
-
-
 # ------------------------------------------------------------------ the zones
 def protos():
     """Hidden prototype collection for instanced units."""
@@ -653,14 +626,10 @@ def zone_floating_library(k, col, rnd):
         ch = ph.place("lantern_chandelier_01", collection=col, ground=False, name=f"zone{k}_chandelier{i}")
         if ch is None:
             continue
-        top = bottom + 0.865
-        room.place(ch, cs_, cy_, top)
+        interiors.hang(room, ch, cs_, cy_, bottom, ceiling=H - 0.2, collection=col, name=f"zone{k}_chain{i}",
+                       chain_mat=lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0))
         drive(ch, "rotation_euler", 0, f"0.015*sin(p*9 + {i})")       # a slow sway on its chain
         interiors.practical(ch, energy=170.0, temperature=2700.0, radius=0.18, offset=(0, 0, -0.1))
-        p0, _ = room.frame(cs_, cy_, top)
-        prims.cylinder(f"zone{k}_chain{i}", p0, (p0.x, p0.y, H - 0.2), 0.012,
-                       lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0),
-                       collection=col)
     for side in ("-y", "+y"):                                          # lanterns hung under the galleries' edge
         wy = room.wall_y(side)
         edge = wy - (1 if wy > 0 else -1) * (gd - 0.25)
@@ -927,11 +896,12 @@ CATH = {
             "colour": (1.0, 0.85, 0.62), "laps": (3, 5), "drift": 0.25, "peak": 0.6},
     "pews": {"s": [-4.85, -3.8, -2.75, -1.7, -0.65, 0.4, 1.45], "y": 1.2, "expect": (1.165, 0.497, 0.889)},
     "runner": (1.05, -5.95, 5.95),                                   # (width, s0, s1): the aisle carpet
+    "runner_tint": {"tint": (0.85, 0.1, 0.08), "tint_mix": 1.0, "bright": 1.15},   # a worn red (the scan is grey)
     "altar": {"s": 4.15, "scale": 0.72},                             # the painted table as a side altar on +y
     "chandelier": (0.0, 3.55),                                       # (s, bottom z) over the aisle
     "bell": {"s": -3.25, "z": 4.15, "swing": 0.32, "laps": 42},      # hung from the crown, swings at the peak
     "lanterns": [(-4.3, -1.95), (0.95, 1.95)],                        # (s, y) standing in the side aisles
-    "haze": 0.016, "dust": 900,
+    "haze": 0.016, "dust": 2500,                                     # motes: lit, they show in the beams only
 }
 # a bronze bell (radius, z) from inside the crown, down the inner wall, round the lip, up the outer wall (m)
 BELL = [(0.0, -0.07), (0.1, -0.08), (0.13, -0.15), (0.14, -0.27), (0.165, -0.38), (0.205, -0.47), (0.255, -0.535),
@@ -971,7 +941,7 @@ def zone_dust_cathedral(k, col, rnd):
                   f"{sun['energy']:.1f}*(1 - {sun['drift']:.2f}*(0.5 + 0.5*sin(p*{a} + {i * 1.3:.2f})"
                   f"*sin(p*{b} + {i * 0.7:.2f})))*(1 + {sun['peak']:.2f}*{window(k)})")
             drive(lt, "rotation_euler", 2, f"{lt.rotation_euler.z:.5f} + 0.04*sin(p*{a} + {i:.2f})")
-    runner = mat_ph("cathedral_runner", "dirty_carpet", 1.0, tint=(0.5, 0.07, 0.06), tint_mix=0.55, bright=0.8)
+    runner = mat_ph("cathedral_runner", "dirty_carpet", 1.0, **cz["runner_tint"])
     w_, r0, r1 = cz["runner"]
     interiors.floor_strip(room, w_, r0, r1, mat=runner, collection=col)
 
@@ -1018,12 +988,11 @@ def zone_dust_cathedral(k, col, rnd):
     cs_, cb = cz["chandelier"]                                         # the chandelier on its chain from the crown
     chd = ph.place("Chandelier_02", collection=col, ground=False, name=f"zone{k}_chandelier")
     if chd:
-        room.place(chd, cs_, 0.0, cb + 0.848)
-        interiors.practical(chd, energy=110.0, temperature=2500.0, radius=0.15, offset=(0, 0, -0.1))
+        interiors.hang(room, chd, cs_, 0.0, cb, ceiling=sp + cz["rise"] - 0.15, chain_mat=iron, collection=col,
+                       name=f"zone{k}_chain")
+        interiors.practical(chd, energy=110.0, temperature=2500.0, radius=0.15, offset=(0, 0, 0.35))   # its body
         interiors.glow(chd, 1.5, match=("bulb",), temperature=2500.0)          # its bulbs lit
         drive(chd, "rotation_euler", 0, "0.012*sin(p*9)")
-        p0, _ = room.frame(cs_, 0.0, cb + 0.848)
-        prims.cylinder(f"zone{k}_chain", p0, (p0.x, p0.y, sp + cz["rise"] - 0.15), 0.012, iron, collection=col)
     bl = cz["bell"]                                                    # the bell: one swing at the peak
     bronze = lookdev.varied("bell_bronze", (0.42, 0.28, 0.12), 0.32, var=0.3, scale=18.0, Metallic=1.0)
     bell = prims.lathe(f"zone{k}_bell", BELL, mat=bronze, collection=col, segments=32)
@@ -1032,17 +1001,8 @@ def zone_dust_cathedral(k, col, rnd):
     p0, _ = room.frame(bl["s"], 0.0, bl["z"])
     prims.cylinder(f"zone{k}_bell_chain", p0, (p0.x, p0.y, sp + cz["rise"] - 0.15), 0.014, iron, collection=col)
     lights(k, col, n=2, power=30.0)                                    # a faint warm fill: the sun and flames lead
-    bm = bmesh.new()                                                   # dust: pale motes, seen where the beams cross
-    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.005)
-    mote = _hide(_obj("dust_mote", bm, [mat_plain("mote", (0.95, 0.9, 0.8), 0.6, emit=(1, 0.9, 0.7), strength=0.4)],
-                      protos()))
-    pts, seeds = [], []
-    for _ in range(cz["dust"]):
-        p, _ = at(k, rnd.uniform(-6, 6), rnd.uniform(-W / 2 + 0.3, W / 2 - 0.3), rnd.uniform(0.3, 4.8))
-        pts.append(tuple(p))
-        seeds.append(rnd.random())
-    holder = points_mesh(f"zone{k}_dust", pts, {"seed": seeds}, col)
-    gn_dust(holder, mote)
+    interiors.dust_motes(room, N, count=cz["dust"], z0=0.3, z1=4.8, start=START, seed=k, collection=col,
+                         name=f"zone{k}_dust")                         # lit specks: they show where the beams cross
     volumes.haze_mesh(room.air(collection=col), density=cz["haze"], color=(1.0, 0.9, 0.76), anisotropy=0.7)
 
 
