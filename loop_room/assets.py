@@ -25,6 +25,6 @@ ASSETS = {
                   "enhance": {"lods": False}},
     "zone6_neon_halo": {"plugin": "loop_room.zone", "params": {"k": 6}, "role": "set", "review_frame": [1260, 1215],
                   "enhance": {"lods": False}},
-    "zone7_dust_cathedral": {"plugin": "loop_room.zone", "params": {"k": 7}, "role": "set", "review_frame": 1470,
+    "zone7_dust_cathedral": {"plugin": "loop_room.zone", "params": {"k": 7}, "role": "set", "review_frame": [1470, 1425],
                   "enhance": {"lods": False}},
 }

@@ -85,7 +85,8 @@ def link(ob, col):
 def mat_ph(name, asset, tile, **kw):
     try:
         return ph.box_material(name, asset, tile=tile, **kw)
-    except Exception:                                        # noqa: BLE001 (offline: a plain stand-in, logged by QA)
+    except Exception as e:                                   # noqa: BLE001 (offline: a plain stand-in, logged)
+        print(f"[rooms] {name}: Poly Haven {asset} failed ({type(e).__name__}: {e}): a plain stand-in material")
         m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
         m.use_nodes = True
         return m
@@ -915,56 +916,134 @@ def zone_neon_halo(k, col, rnd):
     volumes.haze_mesh(room.air(collection=col), density=nz["haze"], color=(0.8, 0.78, 0.9), anisotropy=0.6)
 
 
+# 08 The Dust Cathedral: what goes where (Poly Haven CC0 scans, measured 2026-12-06; s, y, z in metres)
+CATH = {
+    "spring": 3.0, "rise": 2.45, "bay": 2.4,                         # a pointed rib vault: 5 bays, crown at 5.45 m
+    "plinth": 0.55,                                                  # a stone base course under the brick
+    "window": {"sill": 0.95, "width": 0.8, "height": 1.85, "lights": 2, "frame": 0.14, "depth": 0.2},
+    "glass": 1.0,                                                    # stained glass (lookdev palette: AgX-safe at 1)
+    # the low sun through the +y windows: beams that drift as clouds pass (laps per loop) and swell at the peak
+    "sun": {"side": "+y", "energy": 700.0, "pitch": 40.0, "skew": 22.0, "size": 24.0,
+            "colour": (1.0, 0.85, 0.62), "laps": (3, 5), "drift": 0.25, "peak": 0.6},
+    "pews": {"s": [-4.85, -3.8, -2.75, -1.7, -0.65, 0.4, 1.45], "y": 1.2, "expect": (1.165, 0.497, 0.889)},
+    "runner": (1.05, -5.95, 5.95),                                   # (width, s0, s1): the aisle carpet
+    "altar": {"s": 4.15, "scale": 0.72},                             # the painted table as a side altar on +y
+    "chandelier": (0.0, 3.55),                                       # (s, bottom z) over the aisle
+    "bell": {"s": -3.25, "z": 4.15, "swing": 0.32, "laps": 42},      # hung from the crown, swings at the peak
+    "lanterns": [(-4.3, -1.95), (0.95, 1.95)],                        # (s, y) standing in the side aisles
+    "haze": 0.016, "dust": 900,
+}
+# a bronze bell (radius, z) from inside the crown, down the inner wall, round the lip, up the outer wall (m)
+BELL = [(0.0, -0.07), (0.1, -0.08), (0.13, -0.15), (0.14, -0.27), (0.165, -0.38), (0.205, -0.47), (0.255, -0.535),
+        (0.29, -0.565), (0.315, -0.56), (0.3, -0.53), (0.245, -0.46), (0.19, -0.36), (0.165, -0.25), (0.155, -0.12),
+        (0.13, -0.04), (0.07, 0.0), (0.0, 0.0)]
+
+
 def zone_dust_cathedral(k, col, rnd):
-    walls = mat_ph("cathedral_stone", "large_sandstone_blocks", 2.5, tint=(1.0, 0.92, 0.8), tint_mix=0.25)
-    shell(k, col, (mat_ph("cathedral_floor", "white_sandstone_blocks_02", 2.0, bright=0.8), walls, walls))
-    lights(k, col, power=60.0)
-    glow = mat_plain("window_glow", (1, 0.9, 0.7), 0.5, emit=(1.0, 0.85, 0.62), strength=9.0)
-    beam = bpy.data.materials.get("light_beam") or bpy.data.materials.new("light_beam")
-    beam.use_nodes = True
-    nt = beam.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    mix = nt.nodes.new("ShaderNodeMixShader")
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (1.0, 0.86, 0.65, 1)
-    em.inputs["Strength"].default_value = 1.0
-    tc = nt.nodes.new("ShaderNodeTexCoord")                           # fades along the shaft (generated z: 0..1)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
-    fade = nt.nodes.new("ShaderNodeMath")
-    fade.operation, fade.inputs[1].default_value = "MULTIPLY", 0.08
-    nt.links.new(sep.outputs["Z"], fade.inputs[0])
-    nt.links.new(fade.outputs[0], mix.inputs[0])
-    nt.links.new(tr.outputs[0], mix.inputs[1])
-    nt.links.new(em.outputs[0], mix.inputs[2])
-    nt.links.new(mix.outputs[0], out.inputs["Surface"])
-    for i, s in enumerate((-4.0, -1.5, 1.0, 3.5)):
-        bm = bmesh.new()
-        box_bm(bm, 0.28, 0.06, 3.6, (0, 0, 0))
-        win = _obj(f"zone{k}_window{i}", bm, [glow], col)
-        place(win, k, s, W / 2 - 0.02, 3.1)
-        top, _ = at(k, s, W / 2 - 0.1, 3.4)                            # the shaft: window -> floor across the room
-        foot, _ = at(k, s + 0.6, -0.9, 0.0)
-        d = foot - top
-        bm = bmesh.new()
-        box_bm(bm, 0.45, 0.12, d.length, (0, 0, d.length / 2))
-        b = _obj(f"zone{k}_shaft{i}", bm, [beam], col)
-        b.location = top
-        b.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
-        b.visible_shadow = False
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.006)
-    mote = _hide(_obj("dust_mote", bm, [mat_plain("mote", (1, 0.95, 0.85), 0.5, emit=(1, 0.9, 0.7), strength=3.0)],
+    room, cz = seg(k), CATH
+    brick = mat_ph("cathedral_brick", "church_bricks_02", 2.0)
+    floor = mat_ph("cathedral_floor", "monastery_stone_floor", 2.5)
+    web = mat_ph("cathedral_web", "white_plaster_rough_01", 2.5, tint=(1.0, 0.9, 0.74), tint_mix=0.3, bright=0.85)
+    dressed = mat_ph("cathedral_dressed", "old_sandstone_02", 1.0)
+    base = mat_ph("cathedral_plinth", "large_sandstone_blocks", 1.5, bright=0.8)
+    room.shell((floor, brick, web), collection=col)
+    sp = cz["spring"]
+    v = interiors.vault(room, sp, rise=cz["rise"], bay=cz["bay"], mat=web, rib_mat=dressed, collection=col)
+    interiors.wall_shafts(room, v["bays"][1:-1], sp, mat=dressed, collection=col)      # the ends meet the portals
+    for side in ("-y", "+y"):
+        interiors.wall_band(room, side, 0.0, cz["plinth"], depth=0.06, mat=base, collection=col)
+        interiors.cornice(room, side, profile="plinth", k=1.2, mat=dressed, collection=col, z=sp - 0.2)  # string course
+    wn = cz["window"]
+    sun = cz["sun"]
+    mids = [(a + b) / 2 for a, b in zip(v["bays"][:-1], v["bays"][1:])]
+    for side in ("-y", "+y"):                                          # a lancet in every bay, both walls
+        for i, s in enumerate(mids):
+            glass = lookdev.stained_glass(f"cathedral_glass{i % 3}", strength=cz["glass"], seed=i % 3)
+            win = interiors.lancet(room, side, s, wn["sill"], wn["width"], wn["height"], lights=wn["lights"],
+                                   frame=wn["frame"], depth=wn["depth"], mat=dressed, glass_mat=glass, collection=col)
+            if side != sun["side"]:
+                continue
+            lt = interiors.shaft_light(room, side, s, wn["sill"] + wn["height"] * 0.6, energy=sun["energy"],
+                                       colour=sun["colour"], pitch=sun["pitch"], skew=sun["skew"], size=sun["size"],
+                                       collection=col)
+            a, b = sun["laps"]                                         # clouds: the beam breathes and drifts
+            drive(lt.data, "energy", None,
+                  f"{sun['energy']:.1f}*(1 - {sun['drift']:.2f}*(0.5 + 0.5*sin(p*{a} + {i * 1.3:.2f})"
+                  f"*sin(p*{b} + {i * 0.7:.2f})))*(1 + {sun['peak']:.2f}*{window(k)})")
+            drive(lt, "rotation_euler", 2, f"{lt.rotation_euler.z:.5f} + 0.04*sin(p*{a} + {i:.2f})")
+    runner = mat_ph("cathedral_runner", "dirty_carpet", 1.0, tint=(0.5, 0.07, 0.06), tint_mix=0.55, bright=0.8)
+    w_, r0, r1 = cz["runner"]
+    interiors.floor_strip(room, w_, r0, r1, mat=runner, collection=col)
+
+    pw = cz["pews"]                                                    # the nave: pews facing the altar end
+    items = [{"asset": "painted_wooden_bench", "s": s, "y": sg * pw["y"], "face": "+s", "expect": pw["expect"],
+              "name": f"zone{k}_pew{i}{'ab'[sg > 0]}"}
+             for i, s in enumerate(pw["s"]) for sg in (-1, 1)]
+    al = cz["altar"]
+    items.append({"asset": "painted_wooden_table", "s": al["s"], "wall": "+y", "off": 1.137 * al["scale"] / 2 + 0.06,
+                  "face": "-y", "scale": al["scale"], "name": "altar"})
+    placed = interiors.dress(room, items, collection=col, prefix=f"zone{k}")
+    altar = placed.get("altar")
+    if altar is not None:                                              # candles, holders, a vase on the altar
+        top = 0.959 * al["scale"]
+        yl = W / 2 - (1.137 * al["scale"] / 2 + 0.06)
+        for j, ds in enumerate((-0.55, -0.25, 0.25, 0.55)):
+            st = ph.place("wooden_candlestick", collection=col, name=f"zone{k}_candlestick{j}")
+            if st is None:
+                continue
+            room.place(st, al["s"] + ds, yl - 0.05, top)
+            bpy.context.view_layer.update()
+            tip = max((st.matrix_world @ Vector(c)).z for c in st.bound_box)
+            p, _ = room.frame(al["s"] + ds, yl - 0.05, tip + 0.004)
+            interiors.flame(f"zone{k}_flame{j}", p, collection=col)
+            lo = interiors.practical(st, energy=5.0, temperature=1850.0, radius=0.02, offset=(0, 0, 0.13))
+            drive(lo.data, "energy", None, f"5.0*{loops.waver(seed=k * 13 + j)}")
+        for j, ds in enumerate((-0.85, 0.85)):
+            ch = ph.place("brass_candleholders", parts=["brass_candleholder_02"], collection=col,
+                          name=f"zone{k}_holder{j}")
+            if ch:
+                room.place(ch, al["s"] + ds, yl, top, yaw=0.4 * (1 if j else -1))
+                lo = interiors.practical(ch, energy=6.0, temperature=1900.0, offset=(0, 0, 0.17))
+                drive(lo.data, "energy", None, f"6.0*{loops.waver(seed=k * 17 + j)}")
+        vase = ph.place("brass_vase_01", collection=col, scale=0.6, name=f"zone{k}_vase")
+        if vase:
+            room.place(vase, al["s"], yl + 0.12, top)
+    for j, (s, y) in enumerate(cz["lanterns"]):                       # lanterns in the side aisles
+        ln = ph.place("wooden_lantern_01", collection=col, name=f"zone{k}_lantern{j}")
+        if ln:
+            room.place(ln, s, y, 0.0, yaw=0.3 * j)
+            lo = interiors.practical(ln, energy=14.0, temperature=2100.0, radius=0.04)
+            drive(lo.data, "energy", None, f"14.0*{loops.waver(seed=k * 19 + j, depth=0.12)}")
+    iron = lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0)
+    cs_, cb = cz["chandelier"]                                         # the chandelier on its chain from the crown
+    chd = ph.place("Chandelier_02", collection=col, ground=False, name=f"zone{k}_chandelier")
+    if chd:
+        room.place(chd, cs_, 0.0, cb + 0.848)
+        interiors.practical(chd, energy=110.0, temperature=2500.0, radius=0.15, offset=(0, 0, -0.1))
+        interiors.glow(chd, 1.5, match=("bulb",), temperature=2500.0)          # its bulbs lit
+        drive(chd, "rotation_euler", 0, "0.012*sin(p*9)")
+        p0, _ = room.frame(cs_, 0.0, cb + 0.848)
+        prims.cylinder(f"zone{k}_chain", p0, (p0.x, p0.y, sp + cz["rise"] - 0.15), 0.012, iron, collection=col)
+    bl = cz["bell"]                                                    # the bell: one swing at the peak
+    bronze = lookdev.varied("bell_bronze", (0.42, 0.28, 0.12), 0.32, var=0.3, scale=18.0, Metallic=1.0)
+    bell = prims.lathe(f"zone{k}_bell", BELL, mat=bronze, collection=col, segments=32)
+    room.place(bell, bl["s"], 0.0, bl["z"])
+    drive(bell, "rotation_euler", 0, f"{bl['swing']:.3f}*{window(k)}*sin(p*{bl['laps']})")
+    p0, _ = room.frame(bl["s"], 0.0, bl["z"])
+    prims.cylinder(f"zone{k}_bell_chain", p0, (p0.x, p0.y, sp + cz["rise"] - 0.15), 0.014, iron, collection=col)
+    lights(k, col, n=2, power=30.0)                                    # a faint warm fill: the sun and flames lead
+    bm = bmesh.new()                                                   # dust: pale motes, seen where the beams cross
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.005)
+    mote = _hide(_obj("dust_mote", bm, [mat_plain("mote", (0.95, 0.9, 0.8), 0.6, emit=(1, 0.9, 0.7), strength=0.4)],
                       protos()))
     pts, seeds = [], []
-    for _ in range(700):
-        p, _ = at(k, rnd.uniform(-6, 6), rnd.uniform(-W / 2 + 0.3, W / 2 - 0.3), rnd.uniform(0.3, H - 0.3))
+    for _ in range(cz["dust"]):
+        p, _ = at(k, rnd.uniform(-6, 6), rnd.uniform(-W / 2 + 0.3, W / 2 - 0.3), rnd.uniform(0.3, 4.8))
         pts.append(tuple(p))
         seeds.append(rnd.random())
     holder = points_mesh(f"zone{k}_dust", pts, {"seed": seeds}, col)
     gn_dust(holder, mote)
+    volumes.haze_mesh(room.air(collection=col), density=cz["haze"], color=(1.0, 0.9, 0.76), anisotropy=0.7)
 
 
 BUILDERS = [zone_floating_library, zone_upward_rain, zone_moon_pool, zone_shatter_hall, zone_pillar_tide,
