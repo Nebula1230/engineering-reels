@@ -24,6 +24,7 @@ NAMES = ["floating_library", "upward_rain", "moon_pool", "shatter_hall", "pillar
          "neon_halo", "dust_cathedral"]
 MOOD = [(1.0, 0.78, 0.55), (0.55, 0.7, 1.0), (0.75, 0.82, 1.0), (1.0, 0.92, 0.85), (0.9, 0.85, 1.0),
         (1.0, 0.85, 0.65), (1.0, 0.35, 0.75), (1.0, 0.8, 0.55)]
+VISTA_ENERGY = {6: 22.0}                      # review stand-ins: dimmer beside a dark room (default 90 W)
 WIDTH_DEG = 30.0                              # activation: the camera within +-30 deg of a zone centre
 
 
@@ -335,7 +336,7 @@ def neon_ring(i, col=None, colour=None):
     nz = NEON
     reach = W / 2 - nz["panel_depth"] - (nz["ring_radius"] + nz["tube"] + 0.03)
     return neon.ring(f"neon_ring{i}", nz["ring_radius"], nz["tube"], colour or nz["palette"][0], mount=reach,
-                     collection=col)
+                     collection=col, spill=nz["spill"])
 
 
 def door_frame(col=None, mat=None):
@@ -824,13 +825,15 @@ def zone_escher_stairs(k, col, rnd):
 
 NEON = {
     "rings": 9, "span": (-5.0, 5.0), "ring_radius": 1.9, "ring_z": 2.3, "tube": 0.045,
-    "palette": [(1.0, 0.16, 0.6), (0.55, 0.18, 1.0), (0.1, 0.55, 1.0)],      # magenta -> violet -> cyan, entry to exit
+    "palette": [(1.0, 0.0, 0.42), (0.42, 0.0, 1.0), (0.0, 0.55, 1.0)],        # magenta -> violet -> cyan, entry to exit
     "thin": (2.08, 0.014),                                                    # (radius, tube): a set between, off-beat
-    "pulse": {"base": 2.5, "peak": 7.0, "laps": 8, "lag": 0.7},               # 8 chases per loop; under neon.WHITE_OUT
-    "flash": (14.0, 40, 0.9),                                                 # at the peak: (amount, laps, lag)
-    "thin_pulse": (1.2, 5.0),                                                 # (base, peak) of the thin halos
+    # strengths as fractions of each colour's neon.fit_strength (1.0: the edge of washing out under AgX)
+    "pulse": {"base": 0.45, "peak": 0.55, "laps": 8, "lag": 0.7},             # 8 chases per loop
+    "flash": (5.0, 40, 0.9),                                                  # at the peak: (amount, laps, lag), white
+    "thin_pulse": (0.3, 0.65),                                                # (base, peak) of the thin halos
+    "spill": 10.0,                                                            # what the walls and the haze receive
     "panel": (1.25, 0.92), "panel_depth": 0.04, "panel_z": (0.3, 4.95),
-    "seam": ((0.08, 0.65, 1.0), 0.5, 3.0),                                    # colour, base, peak: dim lines
+    "seam": ((0.0, 0.6, 1.0), 0.2, 0.45),                                     # colour, base, peak (of fit): dim lines
     "fixtures": [-3.9, -1.25, 1.35, 4.0],                                     # s of the ceiling fluorescents
     "floor_rough_add": -0.42,                                                 # asphalt scan 0.6-0.7: rain-wet
     "fluo": (12.0, 1.2),                                                      # (light W, glass glow): the rings light it
@@ -861,8 +864,8 @@ def zone_neon_halo(k, col, rnd):
     ceiling = mat_ph("neon_ceiling", "box_profile_metal_sheet", 1.5, bright=0.1)
     room.shell((floor, back, ceiling), collection=col)
     sc_col, sc_base, sc_peak = nz["seam"]
-    seam = neon.material("neon_seam", sc_col, sc_base)
-    neon.pulse(seam, N, 0, base=sc_base, peak=sc_peak, laps=nz["pulse"]["laps"], lag=0.0, start=START)
+    seam = neon.material("neon_seam", sc_col, spill=nz["spill"])
+    neon.pulse(seam, N, 0, base=sc_base, peak=sc_peak, laps=nz["pulse"]["laps"], lag=0.0, start=START, of_fit=True)
     skirting = lookdev.varied("neon_skirting", (0.03, 0.03, 0.035), 0.4, var=0.3, scale=20.0, Metallic=0.8)
     cable = lookdev.varied("neon_cable", (0.015, 0.015, 0.017), 0.45, var=0.2, scale=30.0)
     for side in ("-y", "+y"):                                          # cladding, glowing seams, skirting, cables
@@ -886,15 +889,15 @@ def zone_neon_halo(k, col, rnd):
         u = i / (n - 1)
         rg = neon_ring(i, col, colour_at(u))
         room.place(rg, s0 + (s1 - s0) * u, 0.0, nz["ring_z"])
-        neon.pulse(rg.data.materials[0], N, i, flash=(window(k), *nz["flash"]), start=START, **pu)
+        neon.pulse(rg.data.materials[0], N, i, flash=(window(k), *nz["flash"]), start=START, of_fit=True, **pu)
     tr, tt = nz["thin"]
     for i in range(n - 1):                                             # thin halos between, half a beat behind
         u = (i + 0.5) / (n - 1)
         c = colour_at(1 - u)
-        th = neon.ring(f"neon_thin{i}", tr, tt, c, channel=False, collection=col)
+        th = neon.ring(f"neon_thin{i}", tr, tt, c, channel=False, collection=col, spill=nz["spill"])
         room.place(th, s0 + (s1 - s0) * u, 0.0, nz["ring_z"])
         neon.pulse(th.data.materials[0], N, i + 4.5, *nz["thin_pulse"], laps=pu["laps"], lag=pu["lag"],
-                   start=START)
+                   start=START, of_fit=True)
     for j, s_ in enumerate(nz["fixtures"]):                            # ceiling fluorescents, one failing
         failing = j == 2
         fl = loops.flicker(seed=k * 11 + j, depth=0.9 if failing else 0.5)
@@ -975,11 +978,12 @@ def zone(k, seed=0, review=True):
     portal(k, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85), trim=mat_marble())
     if review:                                               # built alone for the asset review
         review_cams(k, col)
-        interiors.vista(seg(k), "+s", colour=MOOD[(k + 1) % 8], collection=col)   # the next room's glow
+        ve = VISTA_ENERGY.get(k, 90.0)
+        interiors.vista(seg(k), "+s", colour=MOOD[(k + 1) % 8], energy=ve, collection=col)   # the next room's glow
         entry = portal((k - 1) % 8, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85),
                        trim=mat_marble())                    # the previous room's arch: this room's entry
         entry["wk_stand_in"] = True
-        interiors.vista(seg(k), "-s", colour=MOOD[(k - 1) % 8], collection=col)
+        interiors.vista(seg(k), "-s", colour=MOOD[(k - 1) % 8], energy=ve, collection=col)
         c = crane(col)                                       # the crane where the centre review camera sees it
         place(c, k, CRANE_AHEAD, 0.15, CRANE_HEIGHT, yaw_add=-math.pi / 2 + 0.6)                 # a 3/4 profile
         c.rotation_euler.y = 0.15
