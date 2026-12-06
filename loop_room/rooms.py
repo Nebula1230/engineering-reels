@@ -14,7 +14,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
-from worldkit import lookdev, loops, prims
+from worldkit import interiors, lookdev, loops, paper, prims, volumes
 from worldkit import polyhaven as ph
 
 N, START = 1680, 0
@@ -50,6 +50,16 @@ def activation(k, power=2):
     """Driver expression: 0 far from zone k, 1 when the camera is at its centre (smooth, periodic)."""
     cw = math.cos(math.radians(WIDTH_DEG))
     return f"max(0, (cos(p - {centre(k):.6f}) - {cw:.6f}) / {1 - cw:.6f})**{power}"
+
+
+def seg(k):
+    """Zone k as an engine room frame (worldkit.interiors.Segment): s along the corridor, y across (+ outer), z up."""
+    return interiors.Segment(R * ZONE, W, H, radius=R, centre=centre(k), name=f"zone{k}")
+
+
+def window(k, delay=0.0, power=2):
+    """Zone k's transformation window (worldkit.loops.window), optionally delayed (radians of loop phase)."""
+    return loops.window(centre(k), math.radians(WIDTH_DEG), power, delay)
 
 
 def drive(idb, path, index, expr):
@@ -257,18 +267,12 @@ def lights(k, col, n=4, power=180.0, size=(2.2, 0.35), walls=False, drop=0.05):
             place(lo, k, s, y, z, roll=roll)
 
 
-def portal(k, col, mat):
-    """The stone arch on the boundary after zone k (hides the seam between two zones)."""
-    th = centre(k) + ZONE / 2
-    bm = bmesh.new()
-    t, op_w, op_h = 0.5, 3.2, 4.3
-    jamb = (W - op_w) / 2                       # local x = across the corridor (radial), local y = along it
-    box_bm(bm, jamb, t, H, (-(op_w + jamb) / 2, 0, H / 2), bevel=0.03)
-    box_bm(bm, jamb, t, H, ((op_w + jamb) / 2, 0, H / 2), bevel=0.03)
-    box_bm(bm, op_w, t, H - op_h, (0, 0, op_h + (H - op_h) / 2), bevel=0.03)
-    ob = _obj(f"portal{k}", bm, [mat], col)
-    ob.location = (R * math.cos(th), R * math.sin(th), 0.0)
-    ob.rotation_euler = (0.0, 0.0, th)                                 # local x = radial: the arch spans the corridor
+def portal(k, col, mat, trim=None):
+    """The arched doorway on the boundary after zone k: a wall across the corridor pierced by a round arch with a
+    moulded archivolt, keystone, imposts and plinths (worldkit.prims.arch_portal); it hides the seam between two
+    zones and frames the next one."""
+    ob = prims.arch_portal(f"portal{k}", 2.7, 4.3, W, H, 0.6, mat=mat, trim=trim or mat, collection=col)
+    seg(k).place_across(ob, R * ZONE / 2)
     return ob
 
 
@@ -285,52 +289,28 @@ def review_cams(k, col):
         cam["wk_review_cam"] = True
 
 
-# ------------------------------------------------------------------ hero units (asset stage units, built at origin)
-BOOK_COLOURS = [(0.42, 0.08, 0.06), (0.08, 0.18, 0.32), (0.12, 0.26, 0.14), (0.55, 0.42, 0.18), (0.2, 0.1, 0.25),
-                (0.6, 0.52, 0.4)]
+# ------------------------------------------------------------------ the thread: a paper crane
+CRANE_AHEAD, CRANE_HEIGHT = 1.7, 1.42
 
 
-def book_mesh(i):
-    """Book variant i (12 of them): one mesh, cloth cover + cream page block (2 materials), spine toward -y,
-    origin at the bottom centre. Shared by every book of that variant."""
-    name = f"book_v{i}"
-    me = bpy.data.meshes.get(name)
-    if me is not None:
-        return me
-    rnd = random.Random(i)
-    h, d, t = rnd.uniform(0.2, 0.3), rnd.uniform(0.14, 0.2), rnd.uniform(0.025, 0.06)
-    bm = bmesh.new()
-    box_bm(bm, t, d, h, (0, 0, h / 2), bevel=0.004)
-    n0 = len(bm.faces)
-    box_bm(bm, t * 0.86, d * 0.95, h * 0.94, (0, 0.006, h / 2))
-    for f in list(bm.faces)[n0:]:
-        f.material_index = 1
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(lookdev.varied(f"book_cloth{i % 6}", BOOK_COLOURS[i % 6], 0.7, var=0.35, scale=18.0))
-    me.materials.append(lookdev.varied("pages", (0.86, 0.82, 0.7), 0.85, var=0.12, scale=40.0))
-    return me
+def crane(col=None):
+    """The paper crane that flies through the eight rooms, folded from a printed page (worldkit.paper)."""
+    m = paper.material("crane_paper", tint=(0.93, 0.9, 0.83), text=True, translucency=0.3)
+    return paper.crane("crane", size=0.26, mat=m, collection=col)
 
 
-def book(i, col=None):
-    """A book object of variant i % 12 (shared mesh)."""
-    ob = bpy.data.objects.new(f"book{i}", book_mesh(i % 12))
-    (col or bpy.context.scene.collection).objects.link(ob)
+def fly_crane(rig, ob):
+    """The crane rides the ring rig just ahead of the lens; at frame 0 (the library's peak) it is the page it was
+    folded from, and it folds up / unfolds within ~2 s either side of the loop point."""
+    loops.ring_follower(rig, ob, R, ahead=CRANE_AHEAD, height=CRANE_HEIGHT, N=N, start=START,
+                        bob="0.07*sin(p*35) + 0.03*sin(p*61 + 1.2)", sway="0.18*sin(p*13 + 0.4)")
+    drive(ob, "rotation_euler", 1, "0.2*sin(p*13 + 1.9)")                       # banks into its sway
+    drive(ob, "rotation_euler", 0, "0.08*sin(p*35 + 1.6)")                      # pitches with the bob
+    paper.drive_crane(ob, N, sheet="max(0, cos(p))**60", flap_laps=100, start=START)
     return ob
 
 
-def bookshelf(col=None, length=10.0, levels=4, mat=None):
-    """Open shelving along a wall: uprights every 1.25 m, `levels` boards."""
-    mat = mat or mat_ph("shelf_wood", "rough_wood", 1.0)
-    bm = bmesh.new()
-    for i in range(levels):
-        box_bm(bm, length, 0.36, 0.04, (0, 0, 0.4 + i * 0.78), bevel=0.006)
-    for j in range(int(length / 1.25) + 1):
-        box_bm(bm, 0.05, 0.36, 0.4 + levels * 0.78, (-length / 2 + j * 1.25, 0, (0.4 + levels * 0.78) / 2))
-    return _obj("bookshelf", bm, [mat], col)
-
-
+# ------------------------------------------------------------------ hero units (asset stage units, built at origin)
 def stair_flight(col=None, steps=10, width=1.1, mat=None):
     """A free-standing flight: steps 0.3 deep, 0.18 high, a thin stringer under them."""
     mat = mat or mat_ph("stair_stone", "white_sandstone_blocks_02", 2.0)
@@ -554,30 +534,168 @@ def _hide(ob):
     return ob
 
 
+# 01 The Floating Library: what goes where (Poly Haven CC0 scans, measured 2026-12-06; s, y, z in metres)
+LIB = {
+    "shelf": ("wooden_bookshelf_worn", (1.37, 0.58, 2.06)),
+    "gallery_z": 2.25, "gallery_depth": 1.05,
+    "chandeliers": [(-2.6, 0.0, 3.45), (3.0, 0.0, 3.55)],             # (s, y, bottom height)
+    "table": (-2.2, -0.95, 0.62),                                     # (s, y, scale): a 0.9 m gothic table
+    "chair": (-3.45, -1.15, 0.4),                                     # (s, y, yaw)
+    "ladder": (1.7, 1.28),
+    "frames": [(1, "fancy_picture_frame_02"), (4, "fancy_picture_frame_01")],   # inner upper-tier slots
+    "encyclopedias": [("-y", 2, 3), ("+y", 3, 4), ("+y", 5, 3)],      # (wall, lower-tier slot, board index)
+    "pages": (26, 34),                                                # loose pages: on the table, on the floor
+}
+
+
 def zone_floating_library(k, col, rnd):
-    walls = mat_ph("library_plaster", "white_rough_plaster", 2.0, tint=(1.0, 0.9, 0.75), tint_mix=0.3)
-    shell(k, col, (mat_ph("library_floor", "brown_planks_03", 1.6), walls, walls))
-    lights(k, col, power=160.0)
-    act = activation(k)
-    shelf_len = 10.0
-    for y in (-(W / 2 - 0.2), W / 2 - 0.2):
-        sh = place(bookshelf(col, shelf_len), k, 0.0, y, 0.0)
-        turn = math.pi if y < 0 else 0.0                     # spines toward the corridor on both walls
-        for lvl in range(4):
-            s = -shelf_len / 2 + 0.1
-            while s < shelf_len / 2 - 0.1:
-                if rnd.random() < 0.3:                       # gaps: 70 % of the shelf holds books
-                    s += rnd.uniform(0.15, 0.45)
-                    continue
-                b = book(rnd.randrange(10 ** 6), col)
-                thick = b.dimensions.x
-                place(b, k, s + thick / 2, y, 0.42 + lvl * 0.78, yaw_add=turn)
-                lift = rnd.uniform(0.3, 2.2) * (1 if rnd.random() < 0.85 else 0.4)
-                drive(b, "location", 2, f"{b.location.z:.4f} + {lift:.3f}*{act}")
-                drive(b, "rotation_euler", 0, f"{b.rotation_euler.x:.4f} + {rnd.uniform(-1.2, 1.2):.3f}*{act}")
-                drive(b, "rotation_euler", 1, f"{b.rotation_euler.y:.4f} + {rnd.uniform(-0.8, 0.8):.3f}*{act}")
-                s += thick + rnd.uniform(0.0, 0.02)
-        sh["wk_side"] = y
+    room = seg(k)
+    floor = mat_ph("library_parquet", "herringbone_parquet", 1.6)
+    plaster = mat_ph("library_plaster", "painted_plaster_wall", 2.5, tint=(1.0, 0.84, 0.64), tint_mix=0.35, bright=0.85)
+    ceiling = mat_ph("library_ceiling", "painted_plaster_wall", 2.5, tint=(0.42, 0.26, 0.16), tint_mix=0.65, bright=0.55)
+    oak = mat_ph("library_oak", "dark_wood", 1.2)
+    panel = mat_ph("library_panel", "dark_paneled_wood", 2.2)
+    room.shell((floor, plaster, ceiling), collection=col)
+    gz, gd = LIB["gallery_z"], LIB["gallery_depth"]
+    for side in ("-y", "+y"):                                          # architecture: panelling, gallery, cornice
+        interiors.wall_band(room, side, 0.0, gz, mat=panel, collection=col)
+        interiors.gallery(room, side, gz, gd, mat=oak, trim=oak, posts=4, collection=col)
+        interiors.cornice(room, side, k=1.2, mat=oak, collection=col)
+    interiors.coffered_ceiling(room, every=1.5, along=(-1.15, 0.0, 1.15), mat=oak, collection=col)
+
+    sid, dims = LIB["shelf"]
+    pil = _pilaster_mesh(oak)
+
+    def case(i):
+        return ph.place(sid, collection=col, name=f"zone{k}_case", expect=dims)
+
+    def pilaster(i):
+        ob = bpy.data.objects.new(f"zone{k}_pilaster", pil)
+        col.objects.link(ob)
+        return ob
+    lower, upper = [], []
+    for side in ("-y", "+y"):                                          # two tiers of cases on both walls
+        lower += [(side, c) for c in interiors.wall_run(room, side, case, dims[0], dims[1], margin=0.75,
+                                                         between=pilaster)]
+        skip = {i for i, _ in LIB["frames"]} if side == "-y" else set()
+        upper += [(side, c) for c in interiors.wall_run(room, side, case, dims[0], dims[1], margin=0.75, z=gz + 0.01,
+                                                         skip=skip)]
+    variants = interiors.book_variants(32, seed=11)
+    books = []
+    reserved = {}
+    for wall, slot, board in LIB["encyclopedias"]:                     # scanned sets at eye level, near the lens
+        sh = next((c for sd, c in lower if sd == wall and c["wk_slot"] == slot), None)
+        if sh is None:
+            continue
+        boards = interiors.shelf_boards(sh.data)
+        z = boards[min(board, len(boards) - 1)][0]
+        enc = ph.place("book_encyclopedia_set_01", collection=col, merge=False, max_polys=900,
+                       name=f"zone{k}_encyclopedia{slot}")
+        if enc is None:
+            continue
+        enc.parent = sh
+        enc.location = (-0.3, -0.29 + 0.09, z)
+        reserved[sh.name] = [(min(board, len(boards) - 1), -0.34, 0.3)]
+        books += list(enc.children)
+    for _side, sh in lower + upper:
+        books += interiors.fill_shelf(sh, variants, rnd, reserve=reserved.get(sh.name, ()), collection=col)
+    for i, name in LIB["frames"]:                                      # paintings in the upper tier's gaps
+        slots, _j, _st = interiors.wall_slots(room, "-y", dims[0], dims[1], margin=0.75)
+        if i < len(slots):
+            fr = ph.place(name, collection=col, name=f"zone{k}_painting{i}")
+            if fr is not None:
+                room.place(fr, slots[i][0], -(W / 2) + 0.03, gz + 1.0, face="+y", front="-y")
+
+    # the reading corner: table, lamp, candles, chair, ladder, clock
+    ts, ty, tsc = LIB["table"]
+    table = ph.place("gothic_coffee_table", collection=col, scale=tsc, name=f"zone{k}_table")
+    if table:
+        room.place(table, ts, ty, 0.0, yaw=0.4)
+        top = 0.559 * tsc
+        lamp = ph.place("vintage_oil_lamp", collection=col, name=f"zone{k}_oil_lamp")
+        if lamp:
+            room.place(lamp, ts - 0.2, ty - 0.12, top)
+            interiors.practical(lamp, energy=28.0, temperature=2100.0, part=None, offset=(0, 0, 0.12))
+        cand = ph.place("brass_candleholders", parts=["brass_candleholder_02"], collection=col,
+                        name=f"zone{k}_candles")
+        if cand:
+            room.place(cand, ts + 0.22, ty + 0.15, top, yaw=0.9)
+            interiors.practical(cand, energy=6.0, temperature=1900.0, offset=(0, 0, 0.17))
+        pages = []
+        n_table, n_floor = LIB["pages"]
+        pm = paper.material("library_page", tint=(0.88, 0.83, 0.7), text=True)
+        for i in range(n_table + n_floor):
+            pg = paper.sheet(f"zone{k}_page{i}", 0.15, 0.21, curl=rnd.uniform(0.005, 0.02), mat=pm, collection=col)
+            if i < n_table:                                            # a pile on the table, then strewn on the floor
+                room.place(pg, ts + rnd.uniform(-0.12, 0.12), ty + rnd.uniform(-0.1, 0.1), top + 0.012 + i * 0.002,
+                           yaw=rnd.uniform(-0.5, 0.5))
+            else:
+                room.place(pg, rnd.uniform(-5.0, 5.0), rnd.choice((-1, 1)) * rnd.uniform(0.6, 1.3), 0.01 + 0.002 * i,
+                           yaw=rnd.uniform(0, 6.28))
+            pages.append(pg)
+        interiors.flutter(pages, N, lambda ob: window(k, delay=0.05), start=START, seed=k * 31 + 7)
+    cs, cy, cyaw = LIB["chair"]
+    chair = ph.place("Rockingchair_01", collection=col, name=f"zone{k}_rocking_chair")
+    if chair:
+        room.place(chair, cs, cy, 0.0, face="+s", yaw=cyaw)
+        drive(chair, "rotation_euler", 0, f"{chair.rotation_euler.x:.4f} + 0.07*sin(p*28)")   # rocks by itself
+    ls, ly = LIB["ladder"]
+    ladder = ph.place("wooden_ladder", collection=col, name=f"zone{k}_ladder")
+    if ladder:
+        room.place(ladder, ls, ly, 0.0, face="-y")
+        interiors.lift([ladder], N, window(k), start=START, seed=k * 3 + 1, height=(0.15, 0.3), tumble=0.25)
+    slots, _j, _st = interiors.wall_slots(room, "+y", dims[0], dims[1], margin=0.75)
+    clock = ph.place("vintage_grandfather_clock_01", collection=col, merge=False, name=f"zone{k}_clock")
+    if clock:                                                          # by the exit, beside the last case
+        room.place(clock, slots[-1][0] + dims[0] / 2 + 0.38, W / 2 - 0.25, 0.0, face="-y")
+        for ch in clock.children:                                      # hands: 1 and 12 turns per loop
+            if ch["wk_part"].endswith("HourHand") or ch["wk_part"].endswith("MinuteHand"):
+                turns = 1 if ch["wk_part"].endswith("HourHand") else 12
+                drive(ch, "rotation_euler", 1, f"{ch.rotation_euler.y:.4f} + p*{turns}")
+
+    # light: two chandeliers (2700 K), the lamp and candles above, a cool spill from the rain room ahead
+    for i, (cs_, cy_, bottom) in enumerate(LIB["chandeliers"]):
+        ch = ph.place("lantern_chandelier_01", collection=col, ground=False, name=f"zone{k}_chandelier{i}")
+        if ch is None:
+            continue
+        top = bottom + 0.865
+        room.place(ch, cs_, cy_, top)
+        drive(ch, "rotation_euler", 0, f"0.015*sin(p*9 + {i})")       # a slow sway on its chain
+        interiors.practical(ch, energy=170.0, temperature=2700.0, radius=0.18, offset=(0, 0, -0.1))
+        p0, _ = room.frame(cs_, cy_, top)
+        prims.cylinder(f"zone{k}_chain{i}", p0, (p0.x, p0.y, H - 0.2), 0.012,
+                       lookdev.varied("iron", (0.05, 0.045, 0.04), 0.45, var=0.35, scale=40.0, Metallic=1.0),
+                       collection=col)
+    lights(k, col, n=2, power=45.0)                                    # soft warm fill
+    rim = bpy.data.lights.new(f"zone{k}_portal_spill", "AREA")
+    rim.shape, rim.size, rim.size_y = "RECTANGLE", 2.4, 3.6
+    rim.energy, rim.color = 160.0, (0.62, 0.74, 1.0)
+    ro = bpy.data.objects.new(rim.name, rim)
+    col.objects.link(ro)
+    room.place(ro, R * ZONE / 2 - 0.45, 0.0, 2.3, pitch=math.radians(90), yaw=math.radians(90))
+    volumes.haze_mesh(room.air(collection=col), density=0.012, color=(1.0, 0.88, 0.72), anisotropy=0.5)
+
+    # gravity off: books rise in a wave from the floor up, tumble and bob, then settle as the camera leaves
+    def by_height(ob):
+        z = (ob.parent.location.z if ob.parent else 0.0) + ob.location.z
+        return window(k, delay=-0.10 + 0.04 * z)
+    interiors.lift(books, N, by_height, start=START, seed=k * 17 + 3, height=(0.25, 1.6), tumble=1.1, share=0.45)
+
+
+def _pilaster_mesh(mat):
+    """A flat oak pilaster 2.1 m high (covers the joint between two cases)."""
+    me = bpy.data.meshes.get("library_pilaster")
+    if me:
+        return me
+    bm = bmesh.new()
+    box_bm(bm, 0.09, 0.035, 2.1, (0, 0, 1.05), bevel=0.008)
+    box_bm(bm, 0.12, 0.05, 0.12, (0, 0, 0.06), bevel=0.01)
+    box_bm(bm, 0.12, 0.05, 0.08, (0, 0, 2.06), bevel=0.01)
+    me = bpy.data.meshes.new("library_pilaster")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    return me
 
 
 def zone_upward_rain(k, col, rnd):
@@ -771,9 +889,12 @@ def zone(k, seed=0, review=True):
     """Build zone k (shell, lights, content, the portal after it) into collection loop_zone<k>. Returns it."""
     col = collection(f"loop_zone{k}_{NAMES[k]}")
     BUILDERS[k](k, col, random.Random(1000 * k + seed))
-    portal(k, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85))
+    portal(k, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85), trim=mat_marble())
     if review:
         review_cams(k, col)
+        c = crane(col)                                       # the crane where the centre review camera sees it
+        place(c, k, CRANE_AHEAD, 0.15, CRANE_HEIGHT, yaw_add=-math.pi / 2)
+        c.rotation_euler.y = 0.15
     return col
 
 

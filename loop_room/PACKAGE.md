@@ -11,6 +11,12 @@ checked, reviewed on a GPU turntable/interior sheet) and is approved before the 
 > Here frame 1680 (not rendered) equals frame 0: frames 0..1679 are rendered and the camera's 360° completes one frame
 > after the last. `worldkit.loops.check` proves it on every build (sceneqa `loop_break`).
 
+## 0. The idea
+A paper crane slips out of a library book and flies through eight impossible rooms; each room breaks one rule of
+the world (gravity, rain, the floor, stone, the ground, up and down, light, the way home). At the end it glides back
+into the library and unfolds into the same page, and the video starts again. The crane (`worldkit.paper.crane`)
+rides the ring rig 1.7 m ahead of the lens (`loops.ring_follower`): always in frame, lit by each room.
+
 ## 1. Shot list
 Ring radius 15.3 m (96 m of corridor, 12 m per zone), camera at 1.6 m, 24 mm lens, 1.37 m/s (walking pace). Zone *k* is
 centred on frame 210·k, so the reel opens **inside** zone 1 at the peak of its transformation (the hook) and every
@@ -18,7 +24,7 @@ zone peaks as the camera passes its centre.
 
 | Time | Frames | Zone | Visual action | Camera move | Blender technique |
 |---|---|---|---|---|---|
-| 0.0–4.4 s, 65.6–70 s | 1575–1679, 0–104 | 01 Floating Library | Shelves on both walls; hundreds of books lift off, turn and hang in the air at the peak, then settle | Ring dolly, 45°/8.75 s | Geometry Nodes: Instance on Points (book units), offset by `activation × random height`; activation driver |
+| 0.0–4.4 s, 65.6–70 s | 1575–1679, 0–104 | 01 Floating Library | A two-tier library (scanned oak cases, gallery, coffered ceiling, chandeliers): ~2,800 books rise in a wave from the floor up, loose pages swirl off the reading table; at frame 0 the crane is a printed page, it folds up and flies on | Ring dolly, 45°/8.75 s | `interiors.fill_shelves` + `interiors.lift` (window delayed by height), `interiors.flutter`, crane shape key `sheet` = cos(p)^60 |
 | 4.4–13.1 s | 105–314 | 02 Upward Rain | Rain falls **up** from puddles on a glass floor; drops part around the lens | same | GN points, height = fract(seed + 6·phase) (6 laps per loop, periodic), stretched drop instances |
 | 13.1–21.9 s | 315–524 | 03 Moon Pool | The floor is still water; a huge moon floats in the room; a lone door frame stands in the water | same | Water shader with `loops.loop_noise` bump (the Ocean modifier never loops: replaced) |
 | 21.9–30.6 s | 525–734 | 04 Shatter Hall | A marble head breaks into ~60 pieces that drift apart as you pass, then fly back whole | same | Voronoi fracture by bisect planes (Cell Fracture is an extension: our own, baked once), pieces driven by activation |
@@ -88,17 +94,17 @@ and grain in post (`reel.json` finish: halation 0.12, bloom 0.2, grain 4). Motio
 `base_scene.py` (standalone, any Blender 4.2+): ring camera rig, 8 empty zone markers, camera path, render settings.
 The full build is `scene.py` on blender-worldkit.
 
-## 6. Voiceover (54 words, calm, close mic)
+## 6. Voiceover (53 words, calm, close mic: the crane is the one we follow)
 | Time | Zone | Line |
 |---|---|---|
-| 0.4 s | 01 | "You've been here before." |
-| 5.5 s | 02 | "Then the rain changed its mind." |
-| 14 s | 03 | "The floor learned to hold the moon." |
-| 23 s | 04 | "Stone remembered being sand." |
-| 31.5 s | 05 | "The room took a breath." |
-| 40.5 s | 06 | "Every way was up." |
-| 49 s | 07 | "The light kept count." |
-| 58 s | 08 | "And the dust led you… back." |
+| 0.4 s | 01 | "A page let go of its book." |
+| 5.5 s | 02 | "It learned to fly against the rain." |
+| 14 s | 03 | "It crossed a sea that held the moon." |
+| 23 s | 04 | "Stone broke, and let it through." |
+| 31.5 s | 05 | "The floor breathed under its wings." |
+| 40.5 s | 06 | "Up stopped meaning anything." |
+| 49 s | 07 | "The light counted its wingbeats." |
+| 58 s | 08 | "And the dust showed it the way back… to its book." |
 
 ## 7. Sound design
 | Zone | SFX | Search terms (Freesound / Pixabay) |
@@ -136,7 +142,7 @@ Mix: −14 LUFS, voice ducks the bed 6 dB; the last 0.5 s crossfades into the fi
 - [ ] Motion: no driver that uses `frame` outside the phase `p`; no simulation, no Ocean modifier
 - [ ] Probe run: s/frame and $ estimate under the $2 budget before the final
 - [ ] Text inside 250 px top/bottom margins at 1080×1920 (overlay safe zones)
-- [ ] Voice 54 words, lines inside their zones; audio tail crossfades into the head
+- [ ] Voice 53 words, lines inside their zones; audio tail crossfades into the head
 - [ ] Final encode: frame 1679→0 jump measured like any other pair (no hitch)
 - [ ] Loudness −14 LUFS; captions and hashtags pasted per platform
 - [ ] CREDITS.md lists Poly Haven textures (CC0)

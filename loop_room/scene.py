@@ -37,8 +37,9 @@ def build_ring():
 
 
 def camera(ctx):
-    loops.ring_camera(ctx.scene, radius=rooms.R, frames=rooms.N, start=rooms.START, height=1.6, lens=24.0,
-                      look_ahead_deg=12.0)
+    rig, _cam = loops.ring_camera(ctx.scene, radius=rooms.R, frames=rooms.N, start=rooms.START, height=1.6,
+                                  lens=24.0, look_ahead_deg=12.0)
+    rooms.fly_crane(rig, rooms.crane())                       # the thread: a paper crane just ahead of the lens
     loops.mark(ctx.scene, rooms.N, start=rooms.START)
 
 

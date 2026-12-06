@@ -16,21 +16,34 @@ def _rooms():
     return rooms
 
 
-@register("loop_room.books", doc="The 12 book variants on a line (one view each on the review sheet).",
+@register("loop_room.books", doc="The library's 32 book variants on a line (worldkit.interiors.book_variants).",
           licence=LIC, stage="shot")
 def books(ctx):
-    R = _rooms()
-    out = []
-    for i in range(12):
-        b = R.book(i)
-        b.location = (i * 0.45, 0.0, 0.0)
-        out.append(b)
+    import bpy
+    from worldkit import interiors
+    out, x = [], 0.0
+    for i, me in enumerate(interiors.book_variants(32, seed=11)):
+        ob = bpy.data.objects.new(f"book{i}", me)
+        bpy.context.collection.objects.link(ob)
+        t = me["wk_book"][0]
+        ob.location = (x + t / 2, 0.0, 0.0)
+        x += t + 0.03
+        out.append(ob)
     return out
 
 
-@register("loop_room.bookshelf", doc="Open shelving, 10 m, 4 boards.", licence=LIC)
-def bookshelf(ctx):
-    return _rooms().bookshelf()
+@register("loop_room.crane", doc="The paper crane that flies through the eight rooms (worldkit.paper.crane).",
+          licence=LIC)
+def crane(ctx):
+    return _rooms().crane()
+
+
+@register("loop_room.portal", doc="The arched doorway between two zones (worldkit.prims.arch_portal).", licence=LIC)
+def portal(ctx):
+    R = _rooms()
+    ob = R.prims.arch_portal("portal", 2.7, 4.3, R.W, R.H, 0.6, mat=R.mat_ph("portal_stone", "large_sandstone_blocks",
+                             1.5, bright=0.85), trim=R.mat_marble())
+    return ob
 
 
 @register("loop_room.stair_flight", doc="A free-standing stone flight of 10 steps.", licence=LIC)

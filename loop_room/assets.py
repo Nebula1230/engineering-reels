@@ -3,13 +3,15 @@ reviewed BEFORE the 70 s render. Zones are reviewed from inside (their own camer
 (review_frame = the frame the ring camera reaches the zone centre)."""
 ASSETS = {
     "books": {"plugin": "loop_room.books", "role": "prop", "tags": ["library"]},
-    "bookshelf": {"plugin": "loop_room.bookshelf", "role": "prop", "dims": [10.0, 0.36, 3.6]},
+    "crane": {"plugin": "loop_room.crane", "role": "hero", "dims": [0.265, 0.276, 0.12], "tags": ["thread"],
+              "enhance": {"smooth": False, "bevel": False, "wear": False}},          # paper: crisp folds, clean
+    "portal": {"plugin": "loop_room.portal", "role": "prop", "dims": [4.4, 0.82, 5.5]},
     "stair_flight": {"plugin": "loop_room.stair_flight", "role": "prop"},
     "pillar": {"plugin": "loop_room.pillar", "role": "prop", "dims": [0.45, 0.45, 1.0]},
     "neon_ring": {"plugin": "loop_room.neon_ring", "role": "prop", "dims": [0.1, 3.9, 3.9]},
     "door_frame": {"plugin": "loop_room.door_frame", "role": "prop"},
     "bust": {"plugin": "loop_room.bust", "role": "hero"},
-    "zone0_floating_library": {"plugin": "loop_room.zone", "params": {"k": 0}, "role": "set", "review_frame": 0,
+    "zone0_floating_library": {"plugin": "loop_room.zone", "params": {"k": 0}, "role": "set", "review_frame": [0, 200],
                   "enhance": {"lods": False}},
     "zone1_upward_rain": {"plugin": "loop_room.zone", "params": {"k": 1}, "role": "set", "review_frame": 210,
                   "enhance": {"lods": False}},
