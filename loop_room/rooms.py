@@ -14,7 +14,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
-from worldkit import interiors, lookdev, loops, neon, paper, prims, volumes
+from worldkit import interiors, lookdev, loops, neon, paper, prims, volumes, water
 from worldkit import polyhaven as ph
 
 N, START = 1680, 0
@@ -688,26 +688,129 @@ def zone_upward_rain(k, col, rnd):
     gn_rain(holder, drop)
 
 
+# 03 The Moon Pool: a flooded crypt at night (Poly Haven CC0 scans and textures; s, y, z in metres)
+POOL = {
+    "water": 0.35,                                                   # the lake's surface over the crypt floor
+    "vault": {"spring": 3.3, "rise": 2.05, "bay": 3.0},               # a barrel vault (transverse ribs) under stars
+    "stars": {"density": 14.0, "size": 0.12, "strength": 5.0},
+    "steps": {"n": 3, "rise": 0.2, "tread": 0.3, "top": 0.62, "s": (-5.6, 3.3)},   # quays down into the water
+    "kerb": 0.25,                                                     # stone sills holding the water at both portals
+    "moon": {"s": 4.4, "y": 1.2, "r": 0.7, "rest": 0.12, "risen": 2.55, "light": 420.0, "width_deg": 18.0},
+    # (y 0.5..1.9: clear of the camera's line and the crane; risen only near the peak, sunk when the camera passes)
+    "door": {"s": -1.5, "sunk": 0.15, "open": 1.65, "width_deg": 20.0, "spill": 160.0},
+    "lamps": [(-5.0, 0.6), (-4.0, -0.2), (-3.2, 0.8), (-2.6, -0.8), (-2.1, 0.3), (-0.1, 0.75), (0.1, 0.05),
+              (1.0, 0.6), (2.4, -0.1), (3.0, -0.6), (3.6, 0.1), (5.4, 0.15)],   # (s, y) floating oil lamps, their
+    # drift clear of the trunk, rocks, moon and the door's open leaves
+    "lamp_scale": 1.6, "lamp_energy": 3.0, "lamp_drift": 0.18,
+    "rocks": [("rock_moss_set_02_rock10", 4.6, -1.35, 0.6), ("rock_moss_set_02_rock08", -5.0, -1.05, 1.4),
+              ("rock_moss_set_02_rock12", 2.7, 1.05, 2.2)],          # (part, s, y, yaw): mossy islets
+    "trunk": {"s": 0.8, "y": -1.05, "yaw": 0.35, "scale": 0.55, "z": 0.3},   # a dead trunk half sunk on the steps
+    "ferns": [("fern_02_b", -4.6, 1.85), ("fern_02_c", -2.0, -1.8), ("fern_02_a", 0.6, 1.9), ("fern_02_d", 2.4, -1.9)],
+    "lanterns": [(-3.6, -1.95), (1.6, 1.95)],                        # wooden lanterns on the top quay
+    "mist": {"top": 0.95, "density": 0.11}, "haze": 0.008,
+}
+
+
+def window_at(k, s, width_deg, power=1):
+    """A transformation window in zone k centred where the camera is at corridor position s (worldkit.loops.window)."""
+    return loops.window(centre(k) + s / R, math.radians(width_deg), power)
+
+
 def zone_moon_pool(k, col, rnd):
-    walls = mat_ph("pool_walls", "white_rough_plaster", 2.0, tint=(0.35, 0.42, 0.6), tint_mix=0.6, bright=0.45)
-    shell(k, col, (lookdev.varied("pool_bed", (0.02, 0.03, 0.04), 0.4, var=0.5, scale=2.0), walls, walls))
-    lights(k, col, power=40.0)
-    bm = bmesh.new()
-    a0, a1 = centre(k) - ZONE / 2, centre(k) + ZONE / 2
-    steps = 24
-    ring_in = [bm.verts.new(((R - W / 2) * math.cos(a0 + (a1 - a0) * i / steps),
-                             (R - W / 2) * math.sin(a0 + (a1 - a0) * i / steps), 0.12)) for i in range(steps + 1)]
-    ring_out = [bm.verts.new(((R + W / 2) * math.cos(a0 + (a1 - a0) * i / steps),
-                              (R + W / 2) * math.sin(a0 + (a1 - a0) * i / steps), 0.12)) for i in range(steps + 1)]
-    for i in range(steps):
-        bm.faces.new((ring_in[i], ring_out[i], ring_out[i + 1], ring_in[i + 1]))
-    _obj(f"zone{k}_water", bm, [mat_loop_water()], col)
-    moon = prims.uv_sphere(f"zone{k}_moon", 1.15, segments=64, rings=32, mat=mat_moon())
+    room, cz = seg(k), POOL
+    wz = cz["water"]
+    slate = mat_ph("pool_slate", "castle_wall_slates", 2.0, wet=(wz + 0.12, 0.08), bright=0.8)
+    marble = mat_ph("pool_marble", "marble_01", 1.2, wet=(wz + 0.04, 0.03, 0.55, 0.08))
+    bed = lookdev.varied("pool_bed", (0.02, 0.025, 0.03), 0.4, var=0.5, scale=2.0)
+    vt = cz["vault"]
+    sky = lookdev.starfield("pool_sky", **cz["stars"], seed=k)
+    room.shell((bed, slate, sky), collection=col)
+    v = interiors.vault(room, vt["spring"], rise=vt["rise"], bay=vt["bay"], mat=sky, rib_mat=marble, diagonal=False,
+                        ridge=False, collection=col)
+    interiors.wall_shafts(room, v["bays"][1:-1], vt["spring"], mat=marble, collection=col)
+    for side in ("-y", "+y"):                                         # a string course under the vault
+        interiors.cornice(room, side, profile="plinth", k=1.0, mat=marble, collection=col, z=vt["spring"] - 0.15)
+    st = cz["steps"]
+    for side in ("-y", "+y"):
+        interiors.steps(room, side, n=st["n"], rise=st["rise"], tread=st["tread"], top=st["top"], s0=st["s"][0],
+                        s1=st["s"][1], mat=marble, collection=col, name=f"zone{k}_quay{side}")
+    L_ = room.length / 2
+    for a, b in ((-L_, -L_ + cz["kerb"]), (L_ - cz["kerb"], L_)):       # sills: the water is held, not cut
+        interiors.floor_strip(room, W, a, b, thickness=wz + 0.07, mat=marble, collection=col)
+    # the lake: a dark mirror; rings spread from the door's foot and the moon's as the room peaks
+    md, mo = cz["door"], cz["moon"]
+    pd, _ = room.frame(md["s"], 0.0, wz)
+    pm, _ = room.frame(mo["s"], mo["y"], wz)
+    lake = water.pool_material("pool_water", N, start=START, rings=[(pd.x, pd.y), (pm.x, pm.y)],
+                               ring_gate=window(k))
+    water.pool(room, wz, lake, s0=-L_ + cz["kerb"], s1=L_ - cz["kerb"], collection=col, name=f"zone{k}_water")
+    # the moon: low over the far water, rising out of it at the peak; it lights the room (casting no shadow itself)
+    moon = prims.uv_sphere(f"zone{k}_moon", mo["r"], segments=64, rings=32, mat=mat_moon())   # a 1.4 m moon
     link(moon, col)
-    place(moon, k, 3.8, 0.9, 3.7)
-    drive(moon, "location", 2, f"{moon.location.z:.4f} + 0.25*sin(p*2)")      # the moon breathes, 2 laps a loop
-    df = door_frame(col)
-    place(df, k, -1.6, -1.1, 0.0, yaw_add=0.3)
+    room.place(moon, mo["s"], mo["y"], mo["rest"])
+    moon.visible_shadow = False
+    drive(moon, "location", 2, f"{mo['rest']:.3f} + {mo['risen'] - mo['rest']:.3f}*{window_at(k, 0.0, mo['width_deg'], 2)}")
+    ml = bpy.data.lights.new(f"zone{k}_moonlight", "POINT")
+    ml.energy, ml.color, ml.shadow_soft_size = mo["light"], (0.74, 0.82, 1.0), mo["r"]
+    mlo = bpy.data.objects.new(ml.name, ml)
+    col.objects.link(mlo)
+    mlo.parent = moon
+    # the door: a castle door standing alone in the lake across the corridor; it swings open as the camera nears
+    door = ph.place("large_castle_door", collection=col, merge=False, name=f"zone{k}_door",
+                    expect=(2.01, 0.34, 2.96))
+    if door is not None:
+        room.place(door, md["s"], 0.0, wz - md["sunk"], face="-s")
+        gate = window_at(k, md["s"], md["width_deg"])
+        for leaf in door.children:
+            if leaf.name.endswith("_left") or "left" in leaf.name:
+                interiors.swing_open(leaf, md["open"], N, gate=gate, hinge="min", start=START, collection=col)
+            elif "right" in leaf.name:
+                interiors.swing_open(leaf, -md["open"], N, gate=gate, hinge="max", start=START, collection=col)
+        sp = bpy.data.lights.new(f"zone{k}_door_spill", "AREA")      # silver light waiting behind the door
+        sp.shape, sp.size, sp.size_y = "RECTANGLE", 1.8, 2.6
+        sp.energy, sp.color = md["spill"], (0.72, 0.8, 1.0)
+        spo = bpy.data.objects.new(sp.name, sp)
+        col.objects.link(spo)
+        q, _ = room.frame(md["s"] + 0.35, 0.0, wz + 1.4)
+        tgt, _ = room.frame(md["s"] - 2.0, 0.0, wz + 1.0)
+        spo.location = q
+        spo.rotation_euler = (tgt - q).to_track_quat("-Z", "Y").to_euler()
+    # oil lamps floating on the lake, drifting and bobbing, their flames flickering
+    for j, (s_, y_) in enumerate(cz["lamps"]):
+        lamp = ph.place("brass_diya_lantern", parts=["brass_diya_lantern"], collection=col, ground=True,
+                        scale=cz["lamp_scale"], name=f"zone{k}_lamp{j}")
+        if lamp is None:
+            continue
+        room.place(lamp, s_, y_, wz - 0.015, yaw=rnd.uniform(0, 6.28))
+        interiors.glow(lamp, 2.0, match=("flame",), temperature=1900.0)
+        interiors.practical(lamp, energy=cz["lamp_energy"], temperature=1900.0, radius=0.02, N=N, start=START,
+                            seed=k * 23 + j)
+        interiors.afloat(lamp, N, start=START, seed=k * 31 + j, drift=cz["lamp_drift"], bob=0.008, tilt=0.06)
+    # mossy islets, a sunk trunk, ferns and lanterns on the quays
+    for part, s_, y_, yaw in cz["rocks"]:
+        rk = ph.place("rock_moss_set_02", parts=[part], collection=col, name=f"zone{k}_{part[-6:]}")
+        if rk:
+            room.place(rk, s_, y_, wz - 0.25, yaw=yaw)
+    tr = cz["trunk"]
+    trunk = ph.place("dead_tree_trunk_02", collection=col, scale=tr["scale"], ground=False, name=f"zone{k}_trunk")
+    if trunk:
+        room.place(trunk, tr["s"], tr["y"], tr["z"], yaw=tr["yaw"])
+    for part, s_, y_ in cz["ferns"]:
+        fn = ph.place("fern_02", parts=[part], collection=col, scale=0.8, name=f"zone{k}_{part}")
+        if fn:
+            room.place(fn, s_, y_, st["top"], yaw=rnd.uniform(0, 6.28))
+    for j, (s_, y_) in enumerate(cz["lanterns"]):
+        ln = ph.place("wooden_lantern_01", collection=col, name=f"zone{k}_lantern{j}")
+        if ln:
+            room.place(ln, s_, y_, st["top"], yaw=0.5 * j)
+            interiors.practical(ln, energy=9.0, temperature=2100.0, radius=0.04, N=N, start=START, seed=k * 19 + j,
+                                depth=0.12)
+    lights(k, col, n=2, power=12.0)                                   # a faint cold fill: the moon leads
+    ms = cz["mist"]                                                   # mist lying on the water, a thin haze above
+    volumes.haze_mesh(room.air(z0=wz + 0.01, z1=ms["top"], collection=col, name=f"zone{k}_mist"),
+                      density=ms["density"], color=(0.8, 0.86, 1.0), anisotropy=0.3, noise_scale=1.5, noise_amount=0.6)
+    volumes.haze_mesh(room.air(z0=ms["top"] + 0.01, collection=col), density=cz["haze"], color=(0.85, 0.9, 1.0),
+                      anisotropy=0.6)
 
 
 def zone_shatter_hall(k, col, rnd):
