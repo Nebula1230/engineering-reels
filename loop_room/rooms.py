@@ -375,32 +375,6 @@ def points_mesh(name, pts, attrs, col):
     return ob
 
 
-def gn_rain(holder, drop):
-    """Rain falling UP: z = fract(seed + 6 t) * H (6 laps per loop: periodic)."""
-    ng = _gn("rain_up")
-    N_, L = ng.nodes, ng.links
-    gi, go = N_.new("NodeGroupInput"), N_.new("NodeGroupOutput")
-    pos = N_.new("GeometryNodeInputPosition")
-    sep = N_.new("ShaderNodeSeparateXYZ")
-    L.new(pos.outputs[0], sep.inputs[0])
-    z = _math(ng, "MULTIPLY", _math(ng, "FRACT", _math(ng, "ADD", _attr(ng, "seed"), _loop_t(ng, 6))), H)
-    comb = N_.new("ShaderNodeCombineXYZ")
-    L.new(sep.outputs["X"], comb.inputs["X"])
-    L.new(sep.outputs["Y"], comb.inputs["Y"])
-    L.new(z, comb.inputs["Z"])
-    sp = N_.new("GeometryNodeSetPosition")
-    L.new(gi.outputs[0], sp.inputs["Geometry"])
-    L.new(comb.outputs[0], sp.inputs["Position"])
-    oi = N_.new("GeometryNodeObjectInfo")
-    oi.inputs["Object"].default_value = drop
-    oi.inputs["As Instance"].default_value = True
-    iop = N_.new("GeometryNodeInstanceOnPoints")
-    L.new(sp.outputs[0], iop.inputs["Points"])
-    L.new(oi.outputs["Geometry"], iop.inputs["Instance"])
-    L.new(iop.outputs[0], go.inputs[0])
-    holder.modifiers.new("rain", "NODES").node_group = ng
-
-
 def gn_pillars(holder, unit):
     """Pillar tide: scale Z = 0.3 + 2.1 (0.5 + 0.5 sin(0.9 s - 4 * 2pi t)), ceiling pillars hang (flip)."""
     ng = _gn("pillar_tide")
@@ -624,27 +598,98 @@ def _pilaster_mesh(mat):
     return me
 
 
+# 02 Upward Rain: a back alley at night where the rain falls up, out of the puddles, through the lamplight, into
+# the clouds (Poly Haven CC0 "hidden alley" scans and textures, measured 2026-12-06; s, y, z in metres)
+ALLEY = {
+    "floor": ("cobblestone_floor_08", 1.6), "walls": ("worn_brick_wall", 2.2), "plinth": ("concrete_wall_008", 1.5),
+    "wet": (0.55, 0.12, 0.5, 0.12),                  # soaked below 0.55 m (cobbles, wall feet): darker, glossy
+    "puddles": [(-5.2, -0.9, 0.55, 0.3, 0.4), (-3.9, 0.6, 0.9, 0.45, -0.2), (-2.6, -1.3, 0.6, 0.35, 0.9),
+                (-1.2, 0.2, 1.1, 0.5, 0.1), (0.3, -1.0, 0.7, 0.4, -0.6), (1.7, 0.9, 0.8, 0.35, 0.3),
+                (2.9, -0.4, 1.0, 0.45, -0.1), (4.2, 1.0, 0.55, 0.3, 0.7), (5.2, -1.1, 0.6, 0.35, 0.2)],
+    "ripples": [(7.0, 60, 0.35), (13.0, 83, 0.2)],   # (cells/m, laps, height): drops leaving the water
+    # rain rising out of the puddles and, sparser, off the cobbles; a drizzle that turns into a downpour at the
+    # room's centre; a dry lane along the camera's path (the crane flies in it)
+    "rain": {"puddles": 3600, "floor": 1400, "laps": (20, 30), "length": 0.16, "radius": 0.0035, "rest": 0.25,
+             "lane": 0.45},
+    "sky": {"strength": 1.0, "scale": 0.3},
+    "props": [
+        {"asset": "modular_metal_gutter", "parts": ["modular_metal_gutter_outlet"], "s": -5.4, "wall": "-y", "off": 0.13},
+        *[{"asset": "modular_metal_gutter", "parts": ["modular_metal_gutter_section"], "s": -5.4, "wall": "-y",
+           "off": 0.09, "z": 0.4 + i} for i in range(5)],                       # a downpipe from the roof
+        {"asset": "rollershutter_door", "parts": ["rollershutter_door_graffiti"], "s": -4.3, "wall": "-y", "off": 0.15},
+        {"asset": "rubber_boots", "parts": ["rubber_boots_dirty_l"], "s": -3.3, "wall": "-y", "off": 0.45, "yaw": 0.3},
+        {"asset": "rubber_boots", "parts": ["rubber_boots_dirt_r"], "s": -3.1, "wall": "-y", "off": 0.5, "yaw": -0.2},
+        {"asset": "street_lamp_02", "s": -2.9, "wall": "-y", "off": 0.41, "z": 2.35, "name": "wall_lamp"},
+        {"asset": "utility_box_01", "s": -2.0, "wall": "-y", "off": 0.22},
+        {"asset": "rollershutter_window_02", "parts": ["rollershutter_window_02 "], "s": 0.4, "wall": "-y",
+         "off": 0.09, "z": 0.95},
+        {"asset": "wooden_bucket_01", "s": 1.9, "wall": "-y", "off": 0.4},
+        {"asset": "exterior_aircon_unit", "parts": ["exterior_aircon_unit_rusted"], "s": 2.9, "wall": "-y",
+         "off": 0.19, "z": 2.5},
+        {"asset": "wooden_crate_01", "parts": ["wooden_crate_01", "wooden_crate_01_lid", "wooden_crate_01_latch"],
+         "s": 4.4, "wall": "-y", "off": 0.22, "name": "crate_a"},
+        {"asset": "wooden_crate_01", "parts": ["wooden_crate_01", "wooden_crate_01_lid", "wooden_crate_01_latch"],
+         "s": 4.45, "wall": "-y", "off": 0.25, "on": "crate_a", "yaw": 0.08},
+        {"asset": "old_tyre", "s": -4.6, "wall": "+y", "off": 0.12},
+        {"asset": "trashbag", "s": -2.0, "wall": "+y", "off": 0.32, "yaw": -0.4},
+        {"asset": "metal_trash_can", "parts": ["metal_trash_can_rust", "metal_trash_can_rust_lid",
+                                                "metal_trash_can_rust_handle_left", "metal_trash_can_rust_handle_right"],
+         "s": -1.3, "wall": "+y", "off": 0.3},
+        {"asset": "trashbag", "s": -0.6, "wall": "+y", "off": 0.36, "yaw": 0.8},
+        {"asset": "street_rat", "s": -0.95, "y": 1.5, "yaw": 2.4},              # dry under the bags, watching
+        {"asset": "street_lamp_01", "s": 0.9, "y": 1.8, "name": "street_lamp"},
+        {"asset": "water_manhole_cover", "s": 1.0, "y": 0.0},
+        {"asset": "rollershutter_door", "parts": ["rollershutter_door"], "s": 3.4, "wall": "+y", "off": 0.15},
+        {"asset": "security_light", "s": 3.4, "wall": "+y", "off": 0.21, "z": 2.65, "name": "security_light"},
+        {"asset": "fire_hydrant", "parts": ["fire_hydrant_aged", "fire_hydrant_cap_01_aged", "fire_hydrant_cap_02_aged",
+                                             "fire_hydrant_cap_03_aged", "fire_hydrant_chain_aged"], "s": 5.0, "y": 1.7},
+    ],
+    # lamps: (prop, energy W, kelvin, flicker depth); a sodium street lamp, a cold wall lamp, a buzzing security light
+    "lamps": [("street_lamp", 260.0, 2100.0, 0.03), ("wall_lamp", 150.0, 4200.0, 0.05), ("security_light", 70.0, 5200.0, 0.3)],
+    "fill": {"energy": 110.0, "size": (2.6, 9.0), "colour": (0.62, 0.72, 1.0)},   # the clouds' glow, from above
+    "wall_cables": {"side": "+y", "z": 4.35, "n": 3},
+    "spans": [(-4.6, -4.0, 5.05, 0.35), (-0.6, 0.3, 4.95, 0.45), (3.1, 2.4, 5.1, 0.3)],   # lines across the alley
+    "haze": 0.012,
+}
+
+
 def zone_upward_rain(k, col, rnd):
-    walls = mat_ph("rain_walls", "white_rough_plaster", 2.0, tint=(0.5, 0.6, 0.75), tint_mix=0.55, bright=0.6)
-    floor = lookdev.varied("wet_floor", (0.04, 0.05, 0.06), rough=0.08, var=0.5, scale=1.5, rough_var=0.07)
-    shell(k, col, (floor, walls, walls))
-    lights(k, col, power=140.0)
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.018)
-    for v in bm.verts:
-        v.co.z *= 7.0
-    drop = _hide(_obj("rain_drop", bm, [mat_plain("drop_glass", (0.85, 0.92, 1.0), 0.05, transmission=0.85,
-                                                  ior=1.33, emit=(0.6, 0.75, 1.0), strength=0.35)], protos()))
-    pts, seeds = [], []
-    for _ in range(2600):
-        s, y = rnd.uniform(-6, 6), rnd.uniform(-W / 2 + 0.1, W / 2 - 0.1)
-        if abs(y) < 0.45:                                    # the drops part around the camera's path
+    room, az = seg(k), ALLEY
+    from worldkit import weather
+    floor = mat_ph("alley_cobbles", *az["floor"], wet=az["wet"])
+    floor["wk_glossy"] = True                                          # wet on purpose: it doubles every lamp
+    brick = mat_ph("alley_brick", *az["walls"], tint=(0.9, 0.95, 1.05), tint_mix=0.15, bright=0.8, wet=az["wet"])
+    sky = lookdev.night_clouds("alley_sky", N=N, start=START, **az["sky"])
+    room.shell((floor, brick, sky), collection=col)
+    plinth = mat_ph("alley_plinth", *az["plinth"], bright=0.7, wet=az["wet"])
+    iron = lookdev.varied("alley_iron", (0.035, 0.034, 0.033), 0.5, var=0.4, scale=6.0)       # weathered cable
+    for side in ("-y", "+y"):
+        interiors.wall_band(room, side, 0.0, 0.45, depth=0.04, mat=plinth, collection=col)       # a concrete foot
+        interiors.cornice(room, side, profile="plinth", k=1.0, mat=plinth, collection=col, z=room.height - 0.22)
+    # puddles that ripple as drops leave them; the rain rises out of them (and, sparser, off the cobbles)
+    pm = water.pool_material("alley_puddle", N, start=START, rough=0.03, ripple=0.01, rain=az["ripples"],
+                             rain_gate=window(k), rain_rest=0.35)
+    weather.puddles(room, az["puddles"], pm, z=0.004, seed=k, collection=col, name=f"zone{k}_puddles")
+    rn = az["rain"]
+    common = dict(up=True, z0=0.004, laps=rn["laps"], length=rn["length"], radius=rn["radius"], gate=window(k),
+                  rest=rn["rest"], start=START, lane=(0.0, rn["lane"]), collection=col)
+    weather.rain(room, N, count=rn["puddles"], sources=az["puddles"], seed=k, name=f"zone{k}_rain", **common)
+    weather.rain(room, N, count=rn["floor"], seed=k + 50, name=f"zone{k}_drizzle", **common)
+    props = interiors.dress(room, az["props"], collection=col, prefix=f"zone{k}")
+    for nm, energy, kel, depth in az["lamps"]:
+        ob = props.get(nm)
+        if ob is None:
             continue
-        p, _ = at(k, s, y, 0.0)
-        pts.append(tuple(p))
-        seeds.append(rnd.random())
-    holder = points_mesh(f"zone{k}_rain", pts, {"seed": seeds}, col)
-    gn_rain(holder, drop)
+        interiors.glow(ob, 3.0, match=("bulb",), temperature=kel)
+        interiors.practical(ob, energy=energy, temperature=kel, radius=0.05, material="bulb", N=N, start=START,
+                            seed=k * 13 + len(nm), depth=depth)
+    fl = az["fill"]
+    interiors.spill(room, 0.0, 0.0, room.height - 0.2, (0.0, 0.0, 0.0), energy=fl["energy"], size=fl["size"],
+                    colour=fl["colour"], collection=col, name=f"zone{k}_sky_fill")
+    wc = az["wall_cables"]
+    interiors.cable_run(room, wc["side"], wc["z"], n=wc["n"], mat=iron, collection=col, seed=k)
+    interiors.span_cables(room, az["spans"], mat=iron, clear=2.6, collection=col)   # 1 m over the camera (1.6 m)
+    volumes.haze_mesh(room.air(collection=col), density=az["haze"], color=(0.75, 0.8, 0.9), anisotropy=0.55)
 
 
 # 03 The Moon Pool: a flooded crypt at night (Poly Haven CC0 scans and textures; s, y, z in metres)

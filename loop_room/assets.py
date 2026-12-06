@@ -13,7 +13,7 @@ ASSETS = {
     "bust": {"plugin": "loop_room.bust", "role": "hero"},
     "zone0_floating_library": {"plugin": "loop_room.zone", "params": {"k": 0}, "role": "set", "review_frame": [0, 200],
                   "enhance": {"lods": False}},
-    "zone1_upward_rain": {"plugin": "loop_room.zone", "params": {"k": 1}, "role": "set", "review_frame": 210,
+    "zone1_upward_rain": {"plugin": "loop_room.zone", "params": {"k": 1}, "role": "set", "review_frame": [210, 120],
                   "enhance": {"lods": False}},
     "zone2_moon_pool": {"plugin": "loop_room.zone", "params": {"k": 2}, "role": "set", "review_frame": [420, 300],
                   "enhance": {"lods": False}},
