@@ -820,36 +820,149 @@ def zone_moon_pool(k, col, rnd):
                       anisotropy=0.6)
 
 
+HALL = {
+    "statue": {"s": 1.0, "plinth": (1.75, 1.75, 0.42), "face": "-s", "pieces": 90, "voxel": 0.025},
+    # the burst: whole as the camera enters, cracks glowing from ~5 m, apart (a tunnel of fragments) as the camera
+    # flies through the statue, whole again behind it; widths in degrees of loop phase (1 deg = 0.27 m of travel)
+    "burst": {"lead": 0.4, "width": 15.0, "crack_width": 24.0, "distance": (0.8, 1.8), "lift": 0.25, "spin": 2.0,
+              "crack": 0.025, "glow": 8.0, "glow_colour": (1.0, 0.42, 0.12)},
+    "clear": {"y": 0.1, "z": 1.5, "r": 0.55, "s": (-2.5, 2.5)},       # the lens and the crane: no piece in this tube
+    "keep": {"y": 1.15, "top": 3.6},                                  # the cloud stays off the walls and the spots
+    "rope": {"half": (1.15, 1.25), "height": 0.95, "sag": 0.1},      # a rope barrier round the statue's plinth
+    "pilasters": [-4.0, -2.0, 0.0, 2.0, 4.0], "pilaster_top": 4.55,
+    "dado": 1.0, "frieze": (4.55, 5.0),
+    "coffers": {"every": 2.0, "along": (-1.25, 1.25), "depth": 0.3, "width": 0.28},
+    "laylight": {"width": 2.3, "strength": 1.1, "bars": 0.5},
+    "fill": [(-3.0, 140.0), (3.0, 140.0)],                            # (s, W): daylight from the laylight, unseen
+    # (asset, s, wall, pedestal (w, d, h) or None, extra item keys): sculptures on pedestals along the walls
+    "works": [("bronze_whale_statue", -4.95, "-y", (1.45, 0.95, 0.42), {"face": "+y", "yaw": 1.5708,
+                                                                        "expect": (0.93, 1.37, 1.07)}),
+              ("marble_bust_01", -3.0, "-y", (0.48, 0.48, 1.12), {"face": "+s", "yaw": -0.5,
+                                                                   "expect": (0.272, 0.3, 0.515)}),
+              ("horse_head", 3.0, "-y", (0.46, 0.46, 1.1), {"yaw": -0.3, "expect": (0.215, 0.334, 0.419)}),
+              ("antique_ceramic_vase_01", 5.0, "-y", (0.42, 0.42, 1.0), {"expect": (0.255, 0.255, 0.44)}),
+              ("bull_head", -3.0, "+y", (0.46, 0.46, 1.1), {"yaw": 0.3, "expect": (0.306, 0.281, 0.433)}),
+              ("lion_head", -1.0, "+y", (0.46, 0.46, 1.1), {"yaw": 0.2, "expect": (0.321, 0.207, 0.436)}),
+              ("brass_vase_01", 5.0, "+y", (0.42, 0.42, 0.95), {"expect": (0.227, 0.227, 0.692)})],
+    "wall_items": [{"asset": "fancy_picture_frame_02", "s": -1.0, "wall": "-y", "off": 0.055, "z": 1.85},
+                   {"asset": "ornate_mirror_01", "s": -5.0, "wall": "+y", "off": 0.023, "z": 1.45},
+                   {"asset": "fancy_picture_frame_01", "s": 3.0, "wall": "+y", "off": 0.02, "z": 2.0},
+                   {"asset": "Ottoman_01", "s": -1.0, "y": -1.62, "face": "+y", "expect": (0.885, 0.621, 0.624)},
+                   # on the exit arch's face, high, looking back down the hall at the statue
+                   {"asset": "security_camera_01", "s": 5.42, "y": 1.7, "z": 4.15, "face": "-s",
+                    "expect": (0.17, 0.554, 0.286)}],
+    "rails": {"y": 1.45, "drop": 0.75},
+    "work_spot": (130.0, 16.0, 0.3),                                  # (W, cone deg, aim above the pedestal) each work,
+    # from the rail across the room
+    "spots": [  # (rail side, target (s, y, z), head s or None, W, cone deg)
+        ("-y", (1.0, 0.0, 1.35), -0.6, 320.0, 26.0),                   # the statue's key, from the camera's side
+        ("+y", (1.0, 0.0, 1.55), 2.5, 220.0, 24.0),                    # its rim, from behind
+        ("-y", (3.0, 2.15, 2.0), None, 90.0, 18.0), ("+y", (-1.0, -2.1, 1.85), None, 90.0, 20.0),   # the paintings
+        ("-y", (-5.0, 2.15, 1.8), None, 70.0, 20.0)],                 # the mirror
+    "haze": 0.006,
+}
+
+
 def zone_shatter_hall(k, col, rnd):
-    walls = mat_ph("hall_stone", "large_sandstone_blocks", 2.5, tint=(1.0, 0.97, 0.93), tint_mix=0.2)
-    shell(k, col, (mat_ph("hall_floor", "granite_wall", 2.0, bright=0.8), walls, walls))
-    lights(k, col, power=170.0)
+    """A sculpture gallery: oxblood walls over a dark marble dado, pale pilasters, a coffered ceiling with a
+    laylight, track spots on the works. A weathered gothic statue stands in the camera's path; its seams glow, it
+    bursts into a tunnel of fragments the camera and the crane fly through, and it is whole again behind them."""
     from worldkit import fracture
-    b = bust(col)
-    if not b.material_slots or b.material_slots[0].material is None:
-        b.data.materials.clear()
-        b.data.materials.append(mat_marble())
-    sc_ = 2.4 / max(1e-3, max(b.dimensions))               # a 2.4 m head: the hall's giant
-    b.data.transform(Matrix.Diagonal((sc_, sc_, sc_, 1.0)))
-    b.location, b.rotation_euler, b.scale = (0, 0, 0), (0, 0, 0), (1, 1, 1)
-    place(b, k, 1.2, 0.0, 0.9)
-    bpy.context.view_layer.update()
-    bm = bmesh.new()
-    box_bm(bm, 1.3, 1.3, 0.9, (0, 0, 0.45), bevel=0.02)
-    plinth = _obj(f"zone{k}_plinth", bm, [mat_marble()], col)
-    place(plinth, k, 1.2, 0.0, 0.0)
-    act = activation(k, power=1)
-    core = lookdev.varied("marble_core", (0.8, 0.78, 0.74), 0.6, var=0.18, scale=12.0)
-    pieces = fracture.voronoi(b, n=60, seed=k * 7 + 1, inside=core)
-    cen = b.matrix_world @ (sum((Vector(v.co) for v in b.data.vertices), Vector()) / max(1, len(b.data.vertices)))
-    for pc in pieces:
-        d = (pc.location - cen)
-        d = (d.normalized() if d.length > 1e-4 else Vector((0, 0, 1))) + Vector((0, 0, 0.35))
-        dist = rnd.uniform(0.9, 2.2)
-        for ax in range(3):
-            drive(pc, "location", ax, f"{pc.location[ax]:.4f} + {d[ax] * dist:.4f}*{act}")
-        for ax in range(2):
-            drive(pc, "rotation_euler", ax, f"{pc.rotation_euler[ax]:.4f} + {rnd.uniform(-2.5, 2.5):.3f}*{act}")
+    room, cz = seg(k), HALL
+    floor = mat_ph("hall_floor", "marble_mosaic_tiles", 1.4)
+    red = mat_ph("hall_red", "painted_plaster_wall", 2.0, tint=(0.55, 0.1, 0.08), tint_mix=0.9, bright=0.85)
+    ceil = mat_ph("hall_ceiling", "painted_plaster_wall", 2.0, bright=0.9)
+    dado = mat_ph("hall_dado", "marble_01", 1.0, tint=(0.22, 0.27, 0.25), tint_mix=0.85, bright=0.9)
+    trim = mat_ph("hall_trim", "marble_01", 1.2, bright=0.95)
+    brass = lookdev.varied("hall_brass", (0.62, 0.43, 0.18), 0.32, var=0.2, scale=20.0, Metallic=1.0)
+    iron = lookdev.varied("hall_iron", (0.03, 0.03, 0.032), 0.45, var=0.25, scale=8.0, Metallic=0.8)
+    room.shell((floor, red, ceil), collection=col)
+    H_ = room.height
+    for side in ("-y", "+y"):
+        interiors.wall_band(room, side, 0.0, cz["dado"], depth=0.03, mat=dado, collection=col)
+        interiors.cornice(room, side, profile="plinth", k=0.7, mat=trim, collection=col, z=cz["dado"] - 0.08)
+        interiors.pilasters(room, side, cz["pilasters"], cz["pilaster_top"], mat=trim, collection=col)
+        interiors.wall_band(room, side, cz["frieze"][0], cz["frieze"][1], depth=0.05, mat=trim, collection=col)
+        interiors.cornice(room, side, mat=trim, collection=col)
+    cf, ll = cz["coffers"], cz["laylight"]
+    interiors.coffered_ceiling(room, every=cf["every"], along=cf["along"], depth=cf["depth"], width=cf["width"],
+                               mat=ceil, collection=col)
+    lay = lookdev.laylight("hall_laylight", strength=ll["strength"])
+    interiors.floor_strip(room, ll["width"], y=0.0, z=H_ - 0.02, thickness=0.01, mat=lay, collection=col,
+                          name=f"zone{k}_laylight")
+    half = ll["width"] / 2
+    interiors.coffered_ceiling(room, every=ll["bars"], along=(-half / 2, 0.0, half / 2), depth=0.04, width=0.03,
+                               mat=iron, collection=col, span=(-half, half), z=H_ - 0.021, name=f"zone{k}_bars")
+    for s_, e in cz["fill"]:                                          # the daylight the laylight lets in
+        interiors.spill(room, s_, 0.0, H_ - 0.35, (s_, 0.0, 0.0), energy=e, size=(2.0, 3.6), colour=(0.86, 0.9, 1.0),
+                        collection=col, name=f"zone{k}_daylight{s_:+.0f}")
+    # the works: sculptures on pedestals with brass labels, frames and a mirror on the walls, a bench, a camera
+    items, work_spots = [], []
+    for j, (asset, s_, wall, ped, extra) in enumerate(cz["works"]):
+        sg = 1 if wall == "+y" else -1
+        pw, pd, ph_ = ped
+        y_ = sg * (W / 2 - 0.08 - pd / 2)
+        pe = prims.pedestal(f"zone{k}_pedestal{j}", pw, pd, ph_, mat=dado, trim=trim, plaque=brass, collection=col)
+        room.place(pe, s_, y_, 0.0, face="-y" if sg > 0 else "+y")
+        it = {"asset": asset, "s": s_, "y": y_, "z": ph_, "face": "-y" if sg > 0 else "+y", "name": f"zone{k}_work{j}"}
+        it.update(extra)
+        items.append(it)
+        we, wc, wz = cz["work_spot"]
+        work_spots.append(("-y" if sg > 0 else "+y", (s_, y_, ph_ + wz), None, we, wc))
+    items += cz["wall_items"]
+    interiors.dress(room, items, collection=col, prefix=f"zone{k}")
+    # the statue on its plinth, inside a rope barrier
+    st = cz["statue"]
+    ss = st["s"]
+    pw, pd, ph_ = st["plinth"]
+    plinth = prims.pedestal(f"zone{k}_statue_plinth", pw, pd, ph_, mat=dado, trim=trim, plaque=brass, base=0.08,
+                            cap=0.06, collection=col)
+    room.place(plinth, ss, 0.0, 0.0, face="-s")
+    rh = cz["rope"]
+    a_, b_ = rh["half"]
+    interiors.stanchions(room, [(ss - a_, -b_), (ss + a_, -b_), (ss + a_, b_), (ss - a_, b_)], height=rh["height"],
+                         sag=rh["sag"], closed=True, mat=brass,
+                         rope_mat=lookdev.varied("hall_rope", (0.32, 0.02, 0.03), 0.7, var=0.25, scale=30.0),
+                         collection=col, name=f"zone{k}_rope")
+    statue = ph.place("gothic_statue", collection=col, name=f"zone{k}_statue", expect=(1.477, 1.564, 1.74))
+    if statue is not None:
+        room.place(statue, ss, 0.0, ph_, face=st["face"])
+        bpy.context.view_layer.update()
+        statue.data = statue.data.copy()                              # its own mesh: the cut adds a slot
+        core = lookdev.varied("hall_statue_core", (0.62, 0.6, 0.55), 0.75, var=0.2, scale=14.0)
+        pieces = fracture.voronoi(statue, n=st["pieces"], seed=k * 7 + 1, inside=core, collection=col,
+                                  keep_original=True, voxel=st["voxel"])
+        bu, cl, kp = cz["burst"], cz["clear"], cz["keep"]
+        gate = window_at(k, ss - bu["lead"], bu["width"], 1)
+        crack = window_at(k, ss - bu["lead"], bu["crack_width"], 1)
+        n_tube = 4
+        tube = [(room.frame(ss + cl["s"][0] + (cl["s"][1] - cl["s"][0]) * i / n_tube, cl["y"], cl["z"])[0],
+                 room.frame(ss + cl["s"][0] + (cl["s"][1] - cl["s"][0]) * (i + 1) / n_tube, cl["y"], cl["z"])[0],
+                 cl["r"]) for i in range(n_tube)]
+        fx, fy = pw / 2 + 0.04, pd / 2 + 0.04
+
+        def keep(q, r):                                               # off the walls, the spots and the plinth
+            return room.clamp(q, y=(-kp["y"] + r, kp["y"] - r), z=(r + 0.02, kp["top"] - r),
+                              floors=[(ss - fx - r, ss + fx + r, -fy - r, fy + r, ph_ + r + 0.02)])
+        fracture.burst(pieces, N, gate, start=START, seed=k * 11, distance=bu["distance"], lift=bu["lift"],
+                       spin=bu["spin"], crack=bu["crack"], crack_gate=crack, clear=tube, limit=keep, whole=statue)
+        fracture.seam_glow(core, N, f"{crack}*(1 - {gate})", colour=bu["glow_colour"], strength=bu["glow"],
+                           start=START)
+    # track spots on two rails, one over each side
+    rl = cz["rails"]
+    for side in ("-y", "+y"):
+        sg = 1 if side == "+y" else -1
+        spots = []
+        for rail, at, hs, e, size in cz["spots"] + work_spots:
+            if rail != side:
+                continue
+            d = {"at": at, "energy": e, "size": size}
+            if hs is not None:
+                d["s"] = hs
+            spots.append(d)
+        interiors.track_spots(room, spots, y=sg * rl["y"], drop=rl["drop"], mat=iron, collection=col,
+                              name=f"zone{k}_track{side}")
+    volumes.haze_mesh(room.air(collection=col), density=cz["haze"], color=(1.0, 0.93, 0.85), anisotropy=0.6)
 
 
 def zone_pillar_tide(k, col, rnd):

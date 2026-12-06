@@ -17,7 +17,7 @@ ASSETS = {
                   "enhance": {"lods": False}},
     "zone2_moon_pool": {"plugin": "loop_room.zone", "params": {"k": 2}, "role": "set", "review_frame": [420, 300],
                   "enhance": {"lods": False}},
-    "zone3_shatter_hall": {"plugin": "loop_room.zone", "params": {"k": 3}, "role": "set", "review_frame": 630,
+    "zone3_shatter_hall": {"plugin": "loop_room.zone", "params": {"k": 3}, "role": "set", "review_frame": [640, 560],
                   "enhance": {"lods": False}},
     "zone4_pillar_tide": {"plugin": "loop_room.zone", "params": {"k": 4}, "role": "set", "review_frame": 840,
                   "enhance": {"lods": False}},
