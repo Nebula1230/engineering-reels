@@ -1002,7 +1002,7 @@ def zone_dust_cathedral(k, col, rnd):
     prims.cylinder(f"zone{k}_bell_chain", p0, (p0.x, p0.y, sp + cz["rise"] - 0.15), 0.014, iron, collection=col)
     lights(k, col, n=2, power=30.0)                                    # a faint warm fill: the sun and flames lead
     interiors.dust_motes(room, N, count=cz["dust"], z0=0.3, z1=4.8, start=START, seed=k, collection=col,
-                         name=f"zone{k}_dust")                         # lit specks: they show where the beams cross
+                         clear=(0.0, 1.6, 1.0), name=f"zone{k}_dust")  # lit specks, none by the lens
     volumes.haze_mesh(room.air(collection=col), density=cz["haze"], color=(1.0, 0.9, 0.76), anisotropy=0.7)
 
 
