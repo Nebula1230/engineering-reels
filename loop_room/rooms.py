@@ -821,19 +821,22 @@ def zone_moon_pool(k, col, rnd):
 
 
 HALL = {
-    "statue": {"s": 1.0, "plinth": (1.75, 1.75, 0.42), "face": "-s", "pieces": 90, "voxel": 0.025},
+    "statue": {"s": 1.0, "plinth": (1.75, 1.75, 0.42), "face": "-s", "front": "+y", "pieces": 90, "voxel": 0.025},
+    # (the scan's face, book and sword are on its local +y: they meet the camera coming from -s)
     # the burst: whole as the camera enters, cracks glowing from ~5 m, apart (a tunnel of fragments) as the camera
     # flies through the statue, whole again behind it; widths in degrees of loop phase (1 deg = 0.27 m of travel)
     "burst": {"lead": 0.4, "width": 15.0, "crack_width": 24.0, "distance": (0.8, 1.8), "lift": 0.25, "spin": 2.0,
               "crack": 0.025, "glow": 8.0, "glow_colour": (1.0, 0.42, 0.12)},
-    "clear": {"y": 0.1, "z": 1.5, "r": 0.55, "s": (-2.5, 2.5)},       # the lens and the crane: no piece in this tube
+    "clear": {"y": 0.08, "z": 1.52, "r": 0.45, "s": (-2.5, 2.5)},     # the lens and the crane: no piece in this tube
+    # (0.34 m clear of the lens: pieces stream past inside the frame; 0.55 kept them all out of the 9:16 view)
     "keep": {"y": 1.15, "top": 3.6},                                  # the cloud stays off the walls and the spots
     "rope": {"half": (1.15, 1.25), "height": 0.95, "sag": 0.1},      # a rope barrier round the statue's plinth
     "pilasters": [-4.0, -2.0, 0.0, 2.0, 4.0], "pilaster_top": 4.55,
     "dado": 1.0, "frieze": (4.55, 5.0),
     "coffers": {"every": 2.0, "along": (-1.25, 1.25), "depth": 0.3, "width": 0.28},
-    "laylight": {"width": 2.3, "strength": 1.1, "bars": 0.5},
-    "fill": [(-3.0, 140.0), (3.0, 140.0)],                            # (s, W): daylight from the laylight, unseen
+    "laylight": {"width": 2.3, "strength": 0.75, "bars": 0.5},
+    "fill": [(-3.0, 80.0), (3.0, 80.0)],                              # (s, W): daylight from the laylight, unseen
+    # (dimmer than the first review: the spots lead, a museum's contrast)
     # (asset, s, wall, pedestal (w, d, h) or None, extra item keys): sculptures on pedestals along the walls
     "works": [("bronze_whale_statue", -4.95, "-y", (1.45, 0.95, 0.42), {"face": "+y", "yaw": 1.5708,
                                                                         "expect": (0.93, 1.37, 1.07)}),
@@ -855,8 +858,8 @@ HALL = {
     "work_spot": (130.0, 16.0, 0.3),                                  # (W, cone deg, aim above the pedestal) each work,
     # from the rail across the room
     "spots": [  # (rail side, target (s, y, z), head s or None, W, cone deg)
-        ("-y", (1.0, 0.0, 1.35), -0.6, 320.0, 26.0),                   # the statue's key, from the camera's side
-        ("+y", (1.0, 0.0, 1.55), 2.5, 220.0, 24.0),                    # its rim, from behind
+        ("-y", (1.0, 0.0, 1.35), -0.6, 450.0, 26.0),                   # the statue's key, from the camera's side
+        ("+y", (1.0, 0.0, 1.55), 2.5, 300.0, 24.0),                    # its rim, from behind
         ("-y", (3.0, 2.15, 2.0), None, 90.0, 18.0), ("+y", (-1.0, -2.1, 1.85), None, 90.0, 20.0),   # the paintings
         ("-y", (-5.0, 2.15, 1.8), None, 70.0, 20.0)],                 # the mirror
     "haze": 0.006,
@@ -926,10 +929,11 @@ def zone_shatter_hall(k, col, rnd):
                          collection=col, name=f"zone{k}_rope")
     statue = ph.place("gothic_statue", collection=col, name=f"zone{k}_statue", expect=(1.477, 1.564, 1.74))
     if statue is not None:
-        room.place(statue, ss, 0.0, ph_, face=st["face"])
+        room.place(statue, ss, 0.0, ph_, face=st["face"], front=st["front"])
         bpy.context.view_layer.update()
         statue.data = statue.data.copy()                              # its own mesh: the cut adds a slot
-        core = lookdev.varied("hall_statue_core", (0.62, 0.6, 0.55), 0.75, var=0.2, scale=14.0)
+        core = mat_ph("hall_statue_core", "rock_face_03", 0.6, tint=(0.78, 0.72, 0.62), tint_mix=0.5, bright=0.7)
+        # (freshly broken stone with grain: a flat pale core read as white foam in the first review)
         pieces = fracture.voronoi(statue, n=st["pieces"], seed=k * 7 + 1, inside=core, collection=col,
                                   keep_original=True, voxel=st["voxel"])
         bu, cl, kp = cz["burst"], cz["clear"], cz["keep"]
