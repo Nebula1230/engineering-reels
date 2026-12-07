@@ -30,27 +30,51 @@
   "ref": "model/portal@5"
  },
  "zone0_floating_library": {
-  "approved": "2026-12-06 13:30",
-  "note": "library v3b approved 2026-12-06 (run loop-room-assets-20261206-122018)",
+  "approved": "2026-12-07 23:52",
+  "note": "",
   "qa": "ok",
-  "ref": "model/zone0_floating_library@8"
+  "ref": "model/zone0_floating_library@12"
  },
  "zone1_upward_rain": {
-  "approved": "2026-12-06 23:52",
+  "approved": "2026-12-07 23:52",
   "note": "",
   "qa": "ok",
-  "ref": "model/zone1_upward_rain@8"
+  "ref": "model/zone1_upward_rain@13"
+ },
+ "zone2_moon_pool": {
+  "approved": "2026-12-07 23:52",
+  "note": "",
+  "qa": "ok",
+  "ref": "model/zone2_moon_pool@11"
  },
  "zone3_shatter_hall": {
-  "approved": "2026-12-07 10:20",
+  "approved": "2026-12-07 23:52",
   "note": "",
   "qa": "ok",
-  "ref": "model/zone3_shatter_hall@10"
+  "ref": "model/zone3_shatter_hall@14"
+ },
+ "zone4_pillar_tide": {
+  "approved": "2026-12-07 23:52",
+  "note": "",
+  "qa": "ok",
+  "ref": "model/zone4_pillar_tide@13"
+ },
+ "zone5_escher_stairs": {
+  "approved": "2026-12-07 23:52",
+  "note": "",
+  "qa": "ok",
+  "ref": "model/zone5_escher_stairs@13"
  },
  "zone6_neon_halo": {
-  "approved": "2026-12-06 16:59",
+  "approved": "2026-12-07 23:52",
   "note": "",
   "qa": "ok",
-  "ref": "model/zone6_neon_halo@8"
+  "ref": "model/zone6_neon_halo@13"
+ },
+ "zone7_dust_cathedral": {
+  "approved": "2026-12-07 23:52",
+  "note": "",
+  "qa": "ok",
+  "ref": "model/zone7_dust_cathedral@13"
  }
 }
