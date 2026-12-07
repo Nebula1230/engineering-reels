@@ -604,8 +604,10 @@ ALLEY = {
                                              "fire_hydrant_cap_03_aged", "fire_hydrant_chain_aged"], "s": 5.0, "y": 1.7},
     ],
     # lamps: (prop, energy W, kelvin, flicker depth); a sodium street lamp, a cold wall lamp, a buzzing security light
-    "lamps": [("street_lamp", 260.0, 2100.0, 0.03), ("wall_lamp", 150.0, 4200.0, 0.05), ("security_light", 70.0, 5200.0, 0.3)],
-    "fill": {"energy": 110.0, "size": (2.6, 9.0), "colour": (0.62, 0.72, 1.0)},   # the clouds' glow, from above
+    "lamps": [("street_lamp", 420.0, 2100.0, 0.03), ("wall_lamp", 240.0, 4200.0, 0.05), ("security_light", 110.0, 5200.0, 0.3)],
+    "fill": {"energy": 320.0, "size": (2.6, 9.0), "colour": (0.62, 0.72, 1.0)},   # the clouds' glow, from above
+    # (2026-12-07 preview: 110 W fill and the lamps at 260/150/70 W left the alley at median luma 17-32 of 255:
+    # unreadable on a phone; the lamps still lead, the fill lifts the walls and the rising rain)
     "wall_cables": {"side": "+y", "z": 4.35, "n": 3},
     "spans": [(-4.6, -4.0, 5.05, 0.35), (-0.6, 0.3, 4.95, 0.45), (3.1, 2.4, 5.1, 0.3)],   # lines across the alley
     "haze": 0.012,
@@ -661,22 +663,25 @@ POOL = {
     "moon": {"s": 4.4, "y": 1.2, "r": 0.7, "rest": 0.12, "risen": 2.55, "light": 420.0, "width_deg": 18.0,
              "look": {"glow": 2.2, "seed": 2.0}},
     # (y 0.5..1.9: clear of the camera's line and the crane; risen only near the peak, sunk when the camera passes)
-    "door": {"s": -1.5, "sunk": 0.15, "open": 1.65, "width_deg": 20.0},
+    # ajar at rest, open as the camera comes through the alley's portal: centred `lead` m before the door, wide
+    # (2026-12-07 preview: centred on the door it stayed shut until the camera was on it, a dark door filling frame
+    # 315, the portal view)
+    "door": {"s": -1.5, "sunk": 0.15, "open": 1.65, "width_deg": 28.0, "lead": 2.0, "ajar": 0.25},
     # moonlight waiting behind the door: high over the far water, aimed down through the doorway, above the camera
     # and the crane; a glimmer through the grilles while shut, full as the leaves swing open
-    "spill": {"s": 0.7, "z": 3.1, "toward": (-3.0, 0.0, 0.35), "energy": 90.0, "size": (1.4, 1.4), "rest": 0.08,
+    "spill": {"s": 0.7, "z": 3.1, "toward": (-3.0, 0.0, 0.35), "energy": 160.0, "size": (1.4, 1.4), "rest": 0.3,
               "spread_deg": 70.0},
     "lamps": [(-5.0, 0.6), (-4.0, -0.2), (-3.2, 0.8), (-2.6, -0.8), (-2.1, 0.3), (-0.1, 0.75), (0.1, 0.05),
               (1.0, 0.6), (2.4, -0.1), (3.0, -0.6), (3.6, 0.1), (5.4, 0.15)],   # (s, y) floating oil lamps, their
     # drift clear of the trunk, rocks, moon and the door's open leaves
-    "lamp_scale": 1.6, "lamp_energy": 3.0, "lamp_drift": 0.18,
+    "lamp_scale": 1.6, "lamp_energy": 5.0, "lamp_drift": 0.18,
     "rocks": [("rock_moss_set_02_rock10", 4.6, -1.35, 0.6), ("rock_moss_set_02_rock08", -5.0, -1.05, 1.4),
               ("rock_moss_set_02_rock12", 2.7, 1.05, 2.2)],          # (part, s, y, yaw): mossy islets
     "trunk": {"s": 0.8, "y": -1.05, "yaw": 0.35, "scale": 0.55, "z": 0.3},   # a dead trunk half sunk on the steps
     "ferns": [("fern_02_b", -4.6, 1.85), ("fern_02_c", -2.0, -1.8), ("fern_02_a", 0.6, 1.9), ("fern_02_d", 2.4, -1.9)],
     "lanterns": [(-3.6, -1.95), (-2.5, 1.95), (1.6, 1.95)],           # wooden lanterns on the top quay (one warms
     # the door's face: the moon is behind it)
-    "lantern_energy": 14.0,
+    "lantern_energy": 32.0,
     "mist": {"top": 0.95, "density": 0.11}, "haze": 0.008,
 }
 
@@ -731,7 +736,7 @@ def zone_moon_pool(k, col, rnd):
                     expect=(2.01, 0.34, 2.96))
     if door is not None:
         room.place(door, md["s"], 0.0, wz - md["sunk"], face="-s")
-        gate = window_at(k, md["s"], md["width_deg"])
+        gate = f"({md['ajar']} + {1 - md['ajar']:.2f}*{window_at(k, md['s'] - md['lead'], md['width_deg'])})"
         for leaf in door.children:
             if leaf.name.endswith("_left") or "left" in leaf.name:
                 interiors.swing_open(leaf, md["open"], N, gate=gate, hinge="min", start=START, collection=col)
