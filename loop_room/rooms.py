@@ -931,14 +931,17 @@ def zone_shatter_hall(k, col, rnd):
 
 # 05 Pillar Tide: a pump hall that breathes. Fluted columns slide out of glowing slots in a tread-plate floor
 # and hang out of the ceiling between riveted girders, in a wave that runs toward the camera (Poly Haven CC0
-# scans and textures; s, y, z in metres). A floor scan with long scratches or drips (the worn concrete, the
-# riveted plates) smeared into stripes along the aisle at the camera's grazing view: no grain in one direction.
+# scans and textures; s, y, z in metres)
 TIDE = {
     "floor": ("metal_plate", 1.5), "walls": ("concrete_block_wall", 2.0), "ceiling": ("metal_plate_02", 3.0),
     "girders": ("rusty_painted_metal", 1.0), "stone": ("marble_01", 1.2),
     "dado": 1.1, "stripe": 0.06,                                      # a painted dado and a yellow line over it
     "column": {"length": 3.0, "radius": 0.2, "flutes": 20},
-    "slot": 0.5, "pit": 0.5, "kerb": 0.04,
+    # a 0.6 m slot leaves 10 cm of glowing pit round a 0.4 m column (0.5 m showed 5 cm, under the kerb's glint)
+    "slot": 0.6, "pit": 0.5, "kerb": 0.04,
+    # matte, oily iron: polished (0.38) the kerb tops mirrored the lit room and read as white rings round the
+    # columns; the floor scans (0.54-0.66) mirrored the room's bands as stripes along the aisle at grazing view
+    "kerb_steel": ((0.12, 0.115, 0.11), 0.72), "floor_rough_add": 0.3,
     "every": 1.2,
     # floor rows (y, first s, count, phase), staggered 0.6 m; a row hanging over the aisle between the girders
     "rows": [(-1.7, -4.2, 8, 1.1), (-0.95, -4.8, 9, 0.0), (0.95, -4.8, 9, 0.6), (1.7, -4.2, 8, 1.7)],
@@ -951,9 +954,8 @@ TIDE = {
     # first build at 2.5..10 W read 29% saturated; the floor liner glows too, the bottom alone hides under the
     # column) and four lights in each slot's corners leak round the column (a centre one sat inside it, unlit)
     "glow": {"colour": (1.0, 0.42, 0.1), "rest": 0.4, "peak": 0.95},
-    # the pale column shows in the gap under the floor: 22 W a slot 10 cm from it burned it white (review
-    # 2026-12-07 11:38), a tenth keeps it furnace orange
-    "slot_light": {"energy": 2.4, "temperature": 1800.0, "depth": 0.25, "rest": 0.3, "at": "corners"},
+    # the column under the floor lit furnace orange, held low (10 cm from it)
+    "slot_light": {"energy": 6.0, "temperature": 1800.0, "depth": 0.25, "rest": 0.3, "at": "corners"},
     "lamps": [(-4.2, 1.32), (-1.8, -1.32), (0.6, 1.32), (3.0, -1.32)],   # (s, y) dome pendants between the rows
     "lamp": {"bottom": 3.3, "energy": 150.0, "kelvin": 4300.0, "sway": (0.035, 7), "drop": -0.5},
     "sconces": [-3.6, 0.0, 3.6], "sconce": {"z": 2.95, "energy": 35.0, "kelvin": 3000.0},
@@ -967,13 +969,13 @@ TIDE = {
 
 def zone_pillar_tide(k, col, rnd):
     room, tz = seg(k), TIDE
-    floor = mat_ph("tide_floor", *tz["floor"], bright=0.8)
+    floor = mat_ph("tide_floor", *tz["floor"], bright=0.8, rough_add=tz["floor_rough_add"])
     walls = mat_ph("tide_walls", *tz["walls"], bright=0.85)
     plate = mat_ph("tide_ceiling", *tz["ceiling"], bright=0.55)
     girder = mat_ph("tide_girders", *tz["girders"], bright=0.6)
     paint = lookdev.varied("tide_dado", (0.13, 0.18, 0.16), 0.55, var=0.25, scale=3.0)
     stripe = lookdev.varied("tide_stripe", (0.62, 0.45, 0.08), 0.5, var=0.2, scale=6.0)
-    steel = lookdev.varied("tide_steel", (0.26, 0.25, 0.23), 0.38, var=0.3, scale=10.0, Metallic=1.0)
+    steel = lookdev.varied("tide_steel", *tz["kerb_steel"], var=0.3, scale=10.0, Metallic=1.0)
     liner = lookdev.varied("tide_pit", (0.04, 0.035, 0.03), 0.6, var=0.4, scale=5.0, Metallic=0.6)
     gl = tz["glow"]
     fit = neon.fit_strength(gl["colour"])
