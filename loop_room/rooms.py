@@ -259,21 +259,61 @@ def fly_crane(rig, ob):
 
 
 # ------------------------------------------------------------------ hero units (asset stage units, built at origin)
-def stair_flight(col=None, steps=10, width=1.1, mat=None):
-    """A free-standing flight: steps 0.3 deep, 0.18 high, a thin stringer under them."""
-    mat = mat or mat_ph("stair_stone", "white_sandstone_blocks_02", 2.0)
-    bm = bmesh.new()
-    for i in range(steps):
-        box_bm(bm, 0.3, width, 0.18, (i * 0.3, 0, 0.09 + i * 0.18), bevel=0.01)
-    return _obj("stair_flight", bm, [mat], col)
+def tide_column(col=None):
+    """The pillar tide's unit: a fluted column with a Doric capital and no base (it rises out of a slot), its foot
+    at the origin (worldkit.prims.column)."""
+    c = TIDE["column"]
+    mat = mat_ph("tide_column_stone", *TIDE["stone"], tint=(0.78, 0.74, 0.68), tint_mix=0.35, bright=0.85)
+    return prims.column("tide_column", c["length"], c["radius"], mat=mat, collection=col, flutes=c["flutes"],
+                        base=False)
 
 
-def pillar(col=None, mat=None):
-    """A granite pillar 0.45 m square, 1 m tall (scaled in Z by the tide), origin at its foot."""
-    mat = mat or mat_ph("pillar_stone", "worn_rock_natural_01", 1.5)
-    bm = bmesh.new()
-    box_bm(bm, 0.45, 0.45, 1.0, (0, 0, 0.5), bevel=0.02)
-    return _obj("pillar", bm, [mat], col)
+def escher_mats():
+    ez = ESCHER
+    stone = mat_ph("escher_stone", *ez["stone"])
+    trim = mat_ph("escher_trim", *ez["trim"], bright=0.95)
+    rail = mat_ph("escher_rail", *ez["rail"], tint=(0.32, 0.2, 0.12), tint_mix=0.45, bright=0.75)
+    brass = lookdev.varied("escher_brass", (0.62, 0.43, 0.18), 0.3, var=0.2, scale=20.0, Metallic=1.0)
+    doors = {c: lookdev.varied(f"escher_door_{c}", rgb, 0.45, var=0.15, scale=8.0) for c, rgb in ez["doors"].items()}
+    return {"stone": stone, "trim": trim, "rail": rail, "brass": brass, "doors": doors}
+
+
+def escher_set(name, steps, landing, rails, door, props, mats, col=None):
+    """One Escher set piece built at the origin with local Z its up, its middle on the pivot: a flight
+    (worldkit.interiors.stair) and its landing, a free-standing door standing open on the landing's far end
+    (interiors.doorway, opening off the landing), scanned props on the landing (lanterns lit). Returns
+    (objects, lanterns, length, height)."""
+    fl = ESCHER["flight"]
+    st = interiors.stair(f"{name}_flight", steps=steps, rise=fl["rise"], going=fl["going"], width=fl["width"], landing=landing,
+                         rails=rails, mat=mats["stone"], trim=mats["trim"], rail_mat=mats["rail"], collection=col)
+    L, top = st["wk_stair"]["length"], st["wk_stair"]["top"]
+    x0 = -L / 2                                                       # the pivot at the set's middle
+    st.location = (x0, 0.0, 0.0)
+    objs, lanterns, height = [st], [], top
+    xl = (steps - 1) * fl["going"]
+    if door:
+        fr, _leaf = interiors.doorway(f"{name}_door", width=0.8, height=2.0, mat=mats["trim"],
+                                      leaf_mat=mats["doors"][door], metal=mats["brass"], collection=col)
+        fr.location = (x0 + L - 0.12, 0.0, top + 0.012)
+        fr.rotation_euler = (0.0, 0.0, math.pi / 2)                   # across the landing; the leaf opens off it
+        objs.append(fr)
+        height = top + 2.1
+    slots = [(xl + 0.3, -0.22), (xl + 0.3, 0.25)] if door else [(xl + landing / 2, -0.12), (xl + landing / 2, 0.22)]
+    for (asset, scale), (px, py) in zip(props, slots):
+        ob = ph.place(asset, collection=col, scale=scale, name=f"{name}_{asset}")
+        if ob is None:
+            continue
+        ob.location = (x0 + px, py, top + 0.012)
+        ob.rotation_euler = (0.0, 0.0, 0.6 * px)
+        objs.append(ob)
+        if "lantern" in asset:
+            lanterns.append(ob)
+    return objs, lanterns, L, height
+
+
+def escher_flight(col=None):
+    """The Escher room's set piece for the asset review: a floor flight with its landing, door and a plant."""
+    return escher_set("escher_flight", 7, 0.9, "both", "teal", [("potted_plant_04", 1.4)], escher_mats(), col)[0]
 
 
 def neon_ring(i, col=None, colour=None):
@@ -328,95 +368,7 @@ def bust(col=None):
     return _obj("bust", bm, [mat_marble()], col)
 
 
-# ------------------------------------------------------------------ geometry nodes (periodic in N)
-def _gn(name):
-    ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
-    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-    return ng
-
-
-def _math(nt, op, a=None, b=None):
-    n = nt.nodes.new("ShaderNodeMath")
-    n.operation = op
-    for i, v in enumerate((a, b)):
-        if v is None:
-            continue
-        if isinstance(v, (int, float)):
-            n.inputs[i].default_value = v
-        else:
-            nt.links.new(v, n.inputs[i])
-    return n.outputs[0]
-
-
-def _attr(nt, name):
-    a = nt.nodes.new("GeometryNodeInputNamedAttribute")
-    a.data_type = "FLOAT"
-    a.inputs["Name"].default_value = name
-    return a.outputs["Attribute"]
-
-
-def _loop_t(nt, laps):
-    """laps * frame / N (laps an integer: periodic)."""
-    st = nt.nodes.new("GeometryNodeInputSceneTime")
-    return _math(nt, "MULTIPLY", st.outputs["Frame"], laps / N)
-
-
-def points_mesh(name, pts, attrs, col):
-    """A vertex-only mesh with float point attributes {name: [values]}."""
-    me = bpy.data.meshes.new(name)
-    me.vertices.add(len(pts))
-    me.vertices.foreach_set("co", [c for p in pts for c in p])
-    for an, vals in attrs.items():
-        me.attributes.new(an, "FLOAT", "POINT").data.foreach_set("value", vals)
-    me.update()
-    ob = bpy.data.objects.new(name, me)
-    col.objects.link(ob)
-    return ob
-
-
-def gn_pillars(holder, unit):
-    """Pillar tide: scale Z = 0.3 + 2.1 (0.5 + 0.5 sin(0.9 s - 4 * 2pi t)), ceiling pillars hang (flip)."""
-    ng = _gn("pillar_tide")
-    N_, L = ng.nodes, ng.links
-    gi, go = N_.new("NodeGroupInput"), N_.new("NodeGroupOutput")
-    wave = _math(ng, "SINE", _math(ng, "SUBTRACT", _math(ng, "MULTIPLY", _attr(ng, "s"), 0.9),
-                                   _math(ng, "MULTIPLY", _loop_t(ng, 4), 2 * math.pi)))
-    sz = _math(ng, "ADD", _math(ng, "MULTIPLY", _math(ng, "ADD", _math(ng, "MULTIPLY", wave, 0.5), 0.5), 2.1), 0.3)
-    scl = N_.new("ShaderNodeCombineXYZ")
-    scl.inputs["X"].default_value = scl.inputs["Y"].default_value = 1.0
-    L.new(sz, scl.inputs["Z"])
-    rot = N_.new("ShaderNodeCombineXYZ")
-    L.new(_math(ng, "MULTIPLY", _attr(ng, "flip"), math.pi), rot.inputs["X"])
-    L.new(_attr(ng, "yaw"), rot.inputs["Z"])
-    e2r = N_.new("FunctionNodeEulerToRotation")
-    L.new(rot.outputs[0], e2r.inputs[0])
-    oi = N_.new("GeometryNodeObjectInfo")
-    oi.inputs["Object"].default_value = unit
-    oi.inputs["As Instance"].default_value = True
-    iop = N_.new("GeometryNodeInstanceOnPoints")
-    L.new(gi.outputs[0], iop.inputs["Points"])
-    L.new(oi.outputs["Geometry"], iop.inputs["Instance"])
-    L.new(e2r.outputs[0], iop.inputs["Rotation"])
-    L.new(scl.outputs[0], iop.inputs["Scale"])
-    L.new(iop.outputs[0], go.inputs[0])
-    holder.modifiers.new("tide", "NODES").node_group = ng
-
-
 # ------------------------------------------------------------------ the zones
-def protos():
-    """Hidden prototype collection for instanced units."""
-    c = collection("loop_protos")
-    c.hide_render = c.hide_viewport = False
-    return c
-
-
-def _hide(ob):
-    ob.hide_render = ob.hide_viewport = True
-    for ch in ob.children_recursive:
-        ch.hide_render = ch.hide_viewport = True
-    return ob
-
 
 # 01 The Floating Library: what goes where (Poly Haven CC0 scans, measured 2026-12-06; s, y, z in metres)
 LIB = {
@@ -970,41 +922,199 @@ def zone_shatter_hall(k, col, rnd):
     volumes.haze_mesh(room.air(collection=col), density=cz["haze"], color=(1.0, 0.93, 0.85), anisotropy=0.6)
 
 
+# 05 Pillar Tide: a pump hall that breathes. Fluted columns slide out of glowing slots in the floor and hang out of
+# the ceiling between riveted girders, in a wave that runs toward the camera (Poly Haven CC0 scans and textures;
+# s, y, z in metres)
+TIDE = {
+    "floor": ("concrete_floor_worn_001", 2.0), "walls": ("concrete_block_wall", 2.0), "ceiling": ("metal_plate", 1.5),
+    "girders": ("rusty_painted_metal", 1.0), "stone": ("marble_01", 1.2),
+    "dado": 1.1, "stripe": 0.06,                                      # a painted dado and a yellow line over it
+    "column": {"length": 3.0, "radius": 0.2, "flutes": 20},
+    "slot": 0.5, "pit": 0.5, "kerb": 0.04,
+    "every": 1.2,
+    # floor rows (y, first s, count, phase), staggered 0.6 m; a row hanging over the aisle between the girders
+    "rows": [(-1.7, -4.2, 8, 1.1), (-0.95, -4.8, 9, 0.0), (0.95, -4.8, 9, 0.6), (1.7, -4.2, 8, 1.7)],
+    "hanging": [(0.0, -4.2, 8, math.pi)],
+    # the wave runs toward the camera (negative laps): each column breathes once per room (8 a loop); full swell
+    # at the room's peak, a third of it far off; the hanging row breathes against the floor
+    "wave": {"travel": (0.3, 2.35), "laps": -8, "wavelength": 6.0, "rest": 0.35},
+    "beams": {"every": 1.2, "along": (-0.75, 0.75), "depth": 0.32, "width": 0.22},
+    # the furnace under the slots: its glow (fractions of neon.fit_strength: past 1.0 it shows white, the first
+    # build at 2.5..10 W read 29% saturated) and a light in each floor slot leaking round the column
+    "glow": {"colour": (1.0, 0.42, 0.1), "rest": 0.4, "peak": 0.95},
+    "slot_light": {"energy": 22.0, "temperature": 1800.0, "depth": 0.18, "rest": 0.3},
+    "lamps": [(-4.2, 1.32), (-1.8, -1.32), (0.6, 1.32), (3.0, -1.32)],   # (s, y) dome pendants between the rows
+    "lamp": {"bottom": 3.3, "energy": 150.0, "kelvin": 4300.0, "sway": (0.035, 7), "drop": -0.5},
+    "sconces": [-3.6, 0.0, 3.6], "sconce": {"z": 2.95, "energy": 35.0, "kelvin": 3000.0},
+    "pipes": {"z": 3.45, "off": 0.17, "s": [-4.2, -2.8, -1.4, 0.0, 1.4, 2.8, 4.2]},   # modules end to end
+    "fill": [(-3.0, 70.0), (3.0, 70.0)],                              # (s, W): cold daylight from the roof, unseen
+    "dust": {"count": 1800, "z": (0.08, 1.1), "drift": 0.22},         # low, where the slots light it
+    "haze": 0.008,
+}
+
+
 def zone_pillar_tide(k, col, rnd):
-    walls = mat_ph("tide_walls", "white_rough_plaster", 2.0, tint=(0.8, 0.76, 0.95), tint_mix=0.35)
-    shell(k, col, (mat_ph("tide_floor", "granite_wall", 2.0, bright=0.7), walls, walls))
-    lights(k, col, power=150.0)
-    unit = _hide(pillar(protos()))
-    pts, ss, flip, yaw = [], [], [], []
-    for side in (0, 1):
-        for i in range(15):
-            for j in (-1.5, -0.75, 0.75, 1.5):
-                s = -6.0 + 12.0 * (i + 0.5) / 15
-                p, yw = at(k, s, j, 0.0 if side == 0 else H)
-                pts.append(tuple(p))
-                ss.append(s)
-                flip.append(float(side))
-                yaw.append(yw)
-    holder = points_mesh(f"zone{k}_pillars", pts, {"s": ss, "flip": flip, "yaw": yaw}, col)
-    holder["wk_enclosure"] = True                                     # the camera passes between the pillars
-    gn_pillars(holder, unit)
+    room, tz = seg(k), TIDE
+    floor = mat_ph("tide_floor", *tz["floor"], bright=0.8)
+    walls = mat_ph("tide_walls", *tz["walls"], bright=0.85)
+    plate = mat_ph("tide_ceiling", *tz["ceiling"], bright=0.55)
+    girder = mat_ph("tide_girders", *tz["girders"], bright=0.6)
+    paint = lookdev.varied("tide_dado", (0.13, 0.18, 0.16), 0.55, var=0.25, scale=3.0)
+    stripe = lookdev.varied("tide_stripe", (0.62, 0.45, 0.08), 0.5, var=0.2, scale=6.0)
+    steel = lookdev.varied("tide_steel", (0.26, 0.25, 0.23), 0.38, var=0.3, scale=10.0, Metallic=1.0)
+    liner = lookdev.varied("tide_pit", (0.04, 0.035, 0.03), 0.6, var=0.4, scale=5.0, Metallic=0.6)
+    gl = tz["glow"]
+    fit = neon.fit_strength(gl["colour"])
+    furnace = mat_plain("tide_furnace", (0.1, 0.05, 0.02), rough=0.8, emit=gl["colour"], strength=gl["rest"] * fit)
+    drive(furnace.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"], "default_value", None,
+          f"{gl['rest'] * fit:.3f} + {(gl['peak'] - gl['rest']) * fit:.3f}*{window(k)}")
+    room.shell((floor, walls, plate), collection=col, omit=("floor", "ceiling"))
+    sl, row_s = tz["slot"], tz["every"]
+    floor_spots, hang_spots = [], []
+    for y, s0, n, ph_ in tz["rows"]:
+        floor_spots += [(s0 + row_s * i, y, "floor", ph_) for i in range(n)]
+    for y, s0, n, ph_ in tz["hanging"]:
+        hang_spots += [(s0 + row_s * i, y, "ceiling", ph_) for i in range(n)]
+    deck = dict(pit=tz["pit"], kerb=tz["kerb"], mat=None, kerb_mat=steel, pit_mat=liner, glow_mat=furnace,
+                collection=col)
+    lt = dict(tz["slot_light"], gate=window(k), N=N, start=START)
+    interiors.slotted_deck(room, [(s_, y_, sl, sl) for s_, y_, _, _ in floor_spots], surface="floor",
+                           name=f"zone{k}_floor", light=lt, **dict(deck, mat=floor))
+    interiors.slotted_deck(room, [(s_, y_, sl, sl) for s_, y_, _, _ in hang_spots], surface="ceiling",
+                           name=f"zone{k}_ceiling", **dict(deck, mat=plate, glow_mat=liner))   # dark up there
+    bm_ = tz["beams"]
+    interiors.coffered_ceiling(room, every=bm_["every"], along=bm_["along"], depth=bm_["depth"], width=bm_["width"],
+                               mat=girder, collection=col, name=f"zone{k}_girders")
+    for side in ("-y", "+y"):
+        interiors.wall_band(room, side, 0.0, tz["dado"], depth=0.02, mat=paint, collection=col)
+        interiors.wall_band(room, side, tz["dado"], tz["dado"] + tz["stripe"], depth=0.022, mat=stripe,
+                            collection=col)
+    # the columns: one unit, instanced, sliding in the wave
+    unit = tide_column(col)
+    wv = tz["wave"]
+    interiors.piston_field(room, floor_spots + hang_spots, unit, N, tz["column"]["length"], travel=wv["travel"],
+                           laps=wv["laps"], wavelength=wv["wavelength"], gate=window(k), rest=wv["rest"], start=START,
+                           collection=col, name=f"zone{k}_columns")
+    # pipes along both walls up high, caged wall lamps under them, dome pendants swaying between the rows
+    pp, sc = tz["pipes"], tz["sconce"]
+    items = [{"asset": "modular_industrial_pipes_01", "s": s_, "wall": side, "off": pp["off"], "z": pp["z"],
+              "name": f"zone{k}_pipes{side}{j}"} for side in ("-y", "+y") for j, s_ in enumerate(pp["s"])]
+    items += [{"asset": "industrial_wall_lamp", "s": s_, "wall": side, "off": 0.08, "z": sc["z"],
+               "name": f"zone{k}_sconce{side}{j}"} for side in ("-y", "+y") for j, s_ in enumerate(tz["sconces"])]
+    props = interiors.dress(room, items, collection=col, prefix=f"zone{k}")
+    for nm, ob in props.items():
+        if "sconce" in nm:
+            interiors.practical(ob, energy=sc["energy"], temperature=sc["kelvin"], radius=0.04, N=N, start=START,
+                                seed=k * 17 + len(nm), depth=0.05)
+    lp = tz["lamp"]
+    iron = lookdev.varied("tide_chain", (0.04, 0.04, 0.042), 0.45, var=0.25, scale=8.0, Metallic=0.8)
+    for j, (s_, y_) in enumerate(tz["lamps"]):
+        lamp = ph.place("hanging_industrial_lamp", collection=col, name=f"zone{k}_pendant{j}",
+                        expect=(0.55, 0.55, 1.355))
+        if lamp is None:
+            continue
+        interiors.hang(room, lamp, s_, y_, lp["bottom"], ceiling=room.height, chain_mat=iron, collection=col,
+                       sway=lp["sway"], N=N, start=START, phase=1.3 * j)
+        interiors.practical(lamp, energy=lp["energy"], temperature=lp["kelvin"], radius=0.08,
+                            offset=(0.0, 0.0, lp["drop"]), N=N, start=START, seed=k * 29 + j, depth=0.04)
+    for s_, e in tz["fill"]:
+        interiors.spill(room, s_, 0.0, room.height - 0.6, (s_, 0.0, 0.0), energy=e, size=(1.6, 3.0),
+                        colour=(0.8, 0.88, 1.0), collection=col, name=f"zone{k}_roof{s_:+.0f}")
+    du = tz["dust"]
+    interiors.dust_motes(room, N, count=du["count"], z0=du["z"][0], z1=du["z"][1], drift=du["drift"], start=START,
+                         seed=k, clear=(0.0, 1.6, 0.6), collection=col, name=f"zone{k}_dust")
+    volumes.haze_mesh(room.air(collection=col), density=tz["haze"], color=(1.0, 0.92, 0.85), anisotropy=0.5)
+
+
+# 06 Escher Stairs: a room where every surface is a floor. Flights with their landings, doors and plants stand on
+# the floor, climb the walls and hang from the ceiling, each lit by its own sky; they stand turned and lock into
+# place as the camera arrives; two potted plants water each other, floor to ceiling; a clock runs backwards
+ESCHER = {
+    "stone": ("white_sandstone_blocks_02", 2.5), "trim": ("marble_01", 1.0), "rail": ("oak_veneer_01", 0.6),
+    "flight": {"rise": 0.17, "going": 0.28, "width": 0.9},
+    "doors": {"teal": (0.1, 0.3, 0.32), "oxblood": (0.36, 0.07, 0.06), "ochre": (0.6, 0.4, 0.12)},
+    # (surface, s, u, yaw, steps, landing, rails, door, landing props (asset, scale), turn): u is y on the floor
+    # and the ceiling, z on a wall; the pivot is the set's middle. A wall set stays within 1.4 m of its wall and
+    # has no door or rails, a ceiling set hangs no lower than 2.3 m: the lens and the crane fly along y 0, z 1.6.
+    # A floor set turns 0.15 rad at most: 2.6 m long, turned 0.3 it swung 26 cm into the wall (bounds check)
+    "sets": [("floor", -3.0, 1.44, 0.0, 7, 0.9, "both", "teal", [], 0.15),
+             ("-y", -4.3, 3.0, math.pi / 2, 5, 0.7, "", None, [("potted_plant_02", 0.55)], -0.7),
+             ("ceiling", -1.2, -0.95, 0.0, 6, 0.9, "both", "oxblood", [], 0.3),
+             ("+y", 0.0, 2.0, math.pi, 5, 0.7, "", None, [("wooden_lantern_01", 1.0)], 0.8),
+             ("floor", 1.9, -1.44, math.pi, 7, 0.9, "both", "ochre", [("potted_plant_04", 1.4)], -0.15),
+             ("-y", 3.8, 2.6, 0.0, 5, 0.7, "", None, [("wooden_lantern_01", 1.0)], 0.7),
+             ("ceiling", 3.3, -0.95, math.pi, 6, 0.9, "both", None, [("potted_plant_02", 0.5),
+                                                                     ("wooden_lantern_01", 1.0)], -0.3),
+             ("+y", 4.0, 3.3, math.pi / 2, 5, 0.7, "", None, [("potted_plant_02", 0.55)], -0.8)],
+    "lock": {"lead": 2.0, "width": 24.0},                             # locked 2 m before the camera reaches a set
+    "sky": {"floor": (2.6, 70.0), "ceiling": (2.4, 60.0), "wall": (1.6, 40.0)},   # (height over the set, W)
+    "lantern": (16.0, 2300.0),
+    # two pots watering each other: drops rise from the floor pot into the one hanging from the ceiling above it
+    "drip": {"s": 0.0, "y": -1.8, "pot": ("potted_plant_02", 0.5), "count": 70, "laps": (5, 8), "light": 30.0},
+    "clock": {"s": 2.3, "z": 2.9, "wall": "+y", "scale": 2.0, "turns": {"hour": -1, "minute": -12, "second": -36}},
+    # up-lights for the ceiling's sets and stone (each set has its own sky; a down-fill over the floor hung right
+    # over a floor set and pooled on it 2.1x, a wide up-light lit a wall set's lantern 2.2x: the ring's light check)
+    "fill": [(-1.0, 0.6, 5.0, 55.0), (2.0, 0.6, 5.0, 55.0)],
+    "fill_spread": 60.0,
+    "haze": 0.004,
+}
 
 
 def zone_escher_stairs(k, col, rnd):
-    walls = mat_ph("stairs_walls", "white_sandstone_blocks_02", 2.5)
-    shell(k, col, (walls, walls, walls))
-    lights(k, col, power=150.0, drop=1.5)                            # hung below the ceiling stairs, clear of the walls
-    act = activation(k)
-    # (s, y, z, roll, pitch): flights on the floor, up both walls, across the ceiling
-    spots = [(-4.5, -1.2, 0.0, 0.0, 0.0), (-2.0, W / 2 - 0.05, 1.0, math.radians(90), 0.0),
-             (0.5, -(W / 2 - 0.05), 2.4, math.radians(-90), 0.0), (2.5, 0.6, H - 0.02, math.radians(180), 0.0),
-             (4.0, -1.0, 0.0, 0.0, math.radians(-25)), (-0.8, 0.9, H - 0.02, math.radians(180), math.radians(15))]
-    for i, (s, y, z, roll, pitch) in enumerate(spots):
-        fl = stair_flight(col)
-        fl.name = f"zone{k}_flight{i}"
-        place(fl, k, s, y, z, roll=roll, pitch=pitch)
-        swing = rnd.choice((-1, 1)) * math.radians(70)
-        drive(fl, "rotation_euler", 2, f"{fl.rotation_euler.z:.5f} + {swing:.4f}*(1 - {act})")
+    from worldkit import weather
+    room, ez = seg(k), ESCHER
+    mats = escher_mats()
+    stone = mats["stone"]
+    room.shell((stone, stone, stone), collection=col)                 # every surface the same: each is a floor
+    for side in ("-y", "+y"):
+        interiors.cornice(room, side, mat=mats["trim"], collection=col)
+        interiors.cornice(room, side, profile="plinth", k=1.0, mat=mats["trim"], collection=col, z=0.0)
+    lk = ez["lock"]
+    sky_c = (0.86, 0.9, 1.0)
+    for j, (surf, s_, u, yaw, steps, landing, rails, door, props, turn) in enumerate(ez["sets"]):
+        objs, lanterns, L, height = escher_set(f"zone{k}_set{j}", steps, landing, rails, door, props, mats, col)
+        gate = window_at(k, s_ - lk["lead"], lk["width"], 2)
+        interiors.on_surface(room, objs, surf, s_, u, yaw=yaw, turn=turn, gate=gate, N=N, start=START,
+                             collection=col, name=f"zone{k}_set{j}")
+        for i, ln in enumerate(lanterns):
+            e, kel = ez["lantern"]
+            interiors.practical(ln, energy=e, temperature=kel, radius=0.03, N=N, start=START, seed=k * 41 + j + i,
+                                depth=0.12)
+        hz, e = ez["sky"]["wall" if surf in ("-y", "+y") else surf]   # its own sky, over it along its own up
+        m = room.surface_matrix(surf, s_, u, 0.0)
+        p_light = room.local(m @ Vector((0.0, 0.0, hz)))
+        p_to = room.local(m @ Vector((0.0, 0.0, 0.0)))
+        interiors.spill(room, *p_light, tuple(p_to), energy=e, size=(1.4, 1.4), colour=sky_c, collection=col,
+                        name=f"zone{k}_sky{j}")
+    # two pots watering each other: one on the floor, one hanging upside down from the ceiling above it
+    dr = ez["drip"]
+    pot_a, sc_ = dr["pot"]
+    low = ph.place(pot_a, collection=col, scale=sc_, name=f"zone{k}_pot_floor")
+    high = ph.place(pot_a, collection=col, scale=sc_, name=f"zone{k}_pot_ceiling")
+    if low is not None and high is not None:
+        room.place(low, dr["s"], dr["y"], 0.0, yaw=0.4)
+        interiors.on_surface(room, [high], "ceiling", dr["s"], dr["y"], yaw=1.9, collection=col,
+                             name=f"zone{k}_pot_hang")
+        bpy.context.view_layer.update()
+        top = low.dimensions.z
+        weather.rain(room, N, count=dr["count"], sources=[(dr["s"], dr["y"], 0.09, 0.09, 0.0)], up=True,
+                     z0=top * 0.9, z1=room.height - top * 0.9, laps=dr["laps"], length=0.05, radius=0.0055,
+                     taper=0.6, start=START, seed=k, collection=col, name=f"zone{k}_drip")
+        interiors.spill(room, dr["s"] + 0.8, dr["y"] + 0.9, 2.75, (dr["s"], dr["y"], 2.75), energy=dr["light"],
+                        size=(0.4, 2.4), colour=sky_c, collection=col, name=f"zone{k}_drip_light")
+    # a clock on the wall, running backwards
+    ck = ez["clock"]
+    clk = ph.place("wall_clock", collection=col, scale=ck["scale"], merge=False, name=f"zone{k}_clock",
+                   expect=(0.32, 0.047, 0.32))
+    if clk is not None:
+        wy = room.wall_y(ck["wall"])
+        room.place(clk, ck["s"], wy - (1 if wy > 0 else -1) * 0.03 * ck["scale"], ck["z"] - 0.16 * ck["scale"],
+                   face="-y" if wy > 0 else "+y")
+        interiors.clock_hands(clk, N, turns=ck["turns"], start=START)
+    for s_, z0, z1, e in ez["fill"]:
+        interiors.spill(room, s_, 0.0, z0, (s_, 0.0, z1), energy=e, size=(2.0, 3.0), colour=sky_c, collection=col,
+                        spread_deg=ez["fill_spread"], name=f"zone{k}_fill{s_:+.0f}{'d' if z1 < z0 else 'u'}")
+    volumes.haze_mesh(room.air(collection=col), density=ez["haze"], color=(0.95, 0.95, 1.0), anisotropy=0.4)
 
 
 NEON = {

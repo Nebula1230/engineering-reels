@@ -46,14 +46,16 @@ def portal(ctx):
     return ob
 
 
-@register("loop_room.stair_flight", doc="A free-standing stone flight of 10 steps.", licence=LIC)
-def stair_flight(ctx):
-    return _rooms().stair_flight()
+@register("loop_room.escher_flight", doc="An Escher room set piece: a flight with its landing, balustrade, an open "
+          "door and a plant (worldkit.interiors.stair, doorway).", licence=LIC)
+def escher_flight(ctx):
+    return _rooms().escher_flight()
 
 
-@register("loop_room.pillar", doc="A granite pillar unit, 1 m tall (scaled by the tide).", licence=LIC)
-def pillar(ctx):
-    return _rooms().pillar()
+@register("loop_room.tide_column", doc="The pillar tide's unit: a fluted column with a Doric capital, 3 m, no base "
+          "(it slides out of a slot; worldkit.prims.column).", licence=LIC)
+def tide_column(ctx):
+    return _rooms().tide_column()
 
 
 @register("loop_room.neon_ring", doc="A neon halo ring, 1.9 m radius, in its channel with wall mounts.", licence=LIC)
