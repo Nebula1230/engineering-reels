@@ -30,9 +30,14 @@ def setup(ctx):
 
 
 def build_ring():
+    """The 8 rooms the asset stage built and checked, loaded as they are (worldkit.modeling.add_unit: the approved
+    unit, or the newest with WORLDKIT_ASSET_VERSIONS=latest for a preview), not rebuilt here: a room with no unit
+    is built live. The review's crane is left out (fly_crane flies the ring's own)."""
+    from worldkit import modeling
     rooms.world()
+    assets = modeling.load_assets(os.path.join(HERE, "assets.py"))
     for k in range(8):
-        rooms.zone(k, review=False)
+        modeling.add_unit(f"zone{k}_{rooms.NAMES[k]}", project_dir=HERE, assets=assets, drop=("wk_paper_crane",))
     return None                                                 # no camera keys: the camera hook makes the ring rig
 
 
