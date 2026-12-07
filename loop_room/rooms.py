@@ -929,11 +929,12 @@ def zone_shatter_hall(k, col, rnd):
     volumes.haze_mesh(room.air(collection=col), density=cz["haze"], color=(1.0, 0.93, 0.85), anisotropy=0.6)
 
 
-# 05 Pillar Tide: a pump hall that breathes. Fluted columns slide out of glowing slots in the floor and hang out of
-# the ceiling between riveted girders, in a wave that runs toward the camera (Poly Haven CC0 scans and textures;
-# s, y, z in metres)
+# 05 Pillar Tide: a pump hall that breathes. Fluted columns slide out of glowing slots in a tread-plate floor
+# and hang out of the ceiling between riveted girders, in a wave that runs toward the camera (Poly Haven CC0
+# scans and textures; s, y, z in metres). A floor scan with long scratches or drips (the worn concrete, the
+# riveted plates) smeared into stripes along the aisle at the camera's grazing view: no grain in one direction.
 TIDE = {
-    "floor": ("metal_plate_02", 3.0), "walls": ("concrete_block_wall", 2.0), "ceiling": ("metal_plate", 1.5),
+    "floor": ("metal_plate", 1.5), "walls": ("concrete_block_wall", 2.0), "ceiling": ("metal_plate_02", 3.0),
     "girders": ("rusty_painted_metal", 1.0), "stone": ("marble_01", 1.2),
     "dado": 1.1, "stripe": 0.06,                                      # a painted dado and a yellow line over it
     "column": {"length": 3.0, "radius": 0.2, "flutes": 20},
@@ -950,7 +951,9 @@ TIDE = {
     # first build at 2.5..10 W read 29% saturated; the floor liner glows too, the bottom alone hides under the
     # column) and four lights in each slot's corners leak round the column (a centre one sat inside it, unlit)
     "glow": {"colour": (1.0, 0.42, 0.1), "rest": 0.4, "peak": 0.95},
-    "slot_light": {"energy": 22.0, "temperature": 1800.0, "depth": 0.18, "rest": 0.3, "at": "corners"},
+    # the pale column shows in the gap under the floor: 22 W a slot 10 cm from it burned it white (review
+    # 2026-12-07 11:38), a tenth keeps it furnace orange
+    "slot_light": {"energy": 2.4, "temperature": 1800.0, "depth": 0.25, "rest": 0.3, "at": "corners"},
     "lamps": [(-4.2, 1.32), (-1.8, -1.32), (0.6, 1.32), (3.0, -1.32)],   # (s, y) dome pendants between the rows
     "lamp": {"bottom": 3.3, "energy": 150.0, "kelvin": 4300.0, "sway": (0.035, 7), "drop": -0.5},
     "sconces": [-3.6, 0.0, 3.6], "sconce": {"z": 2.95, "energy": 35.0, "kelvin": 3000.0},
@@ -1045,7 +1048,7 @@ ESCHER = {
               "ochre": {"rgb": (0.6, 0.4, 0.12), "sky": "qwantani_dawn_puresky", "yaw": -1.0},
               "plum": {"rgb": (0.28, 0.1, 0.24), "sky": "belfast_sunset_puresky", "yaw": 1.0}},
     # the sky lights the landing side only (on the leaf's side it burned the open leaf by its hinge, 27x)
-    "beyond": {"level": 0.85, "clamp": 2.5, "light": 30.0, "sway": (0.1, 16)},   # 16 stirs a loop: one every 4.4 s
+    "beyond": {"level": 0.6, "clamp": 2.5, "light": 30.0, "sway": (0.1, 16)},   # 0.85 read washed out, pale   # 16 stirs a loop: one every 4.4 s
     # (surface, s, u, yaw, steps, landing, rails, door, landing props (asset, scale), turn): u is y on the floor
     # and the ceiling, z on a wall; the pivot is the set's middle. A wall set stays within 1.4 m of its wall and
     # has no door or rails, a ceiling set hangs no lower than 2.3 m: the lens and the crane fly along y 0, z 1.6.
