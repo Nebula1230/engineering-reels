@@ -926,7 +926,7 @@ def zone_shatter_hall(k, col, rnd):
 # the ceiling between riveted girders, in a wave that runs toward the camera (Poly Haven CC0 scans and textures;
 # s, y, z in metres)
 TIDE = {
-    "floor": ("concrete_floor_worn_001", 2.0), "walls": ("concrete_block_wall", 2.0), "ceiling": ("metal_plate", 1.5),
+    "floor": ("metal_plate_02", 3.0), "walls": ("concrete_block_wall", 2.0), "ceiling": ("metal_plate", 1.5),
     "girders": ("rusty_painted_metal", 1.0), "stone": ("marble_01", 1.2),
     "dado": 1.1, "stripe": 0.06,                                      # a painted dado and a yellow line over it
     "column": {"length": 3.0, "radius": 0.2, "flutes": 20},
@@ -939,16 +939,18 @@ TIDE = {
     # at the room's peak, a third of it far off; the hanging row breathes against the floor
     "wave": {"travel": (0.3, 2.35), "laps": -8, "wavelength": 6.0, "rest": 0.35},
     "beams": {"every": 1.2, "along": (-0.75, 0.75), "depth": 0.32, "width": 0.22},
-    # the furnace under the slots: its glow (fractions of neon.fit_strength: past 1.0 it shows white, the first
-    # build at 2.5..10 W read 29% saturated) and a light in each floor slot leaking round the column
+    # the furnace under the slots: the pits glow (fractions of neon.fit_strength: past 1.0 it shows white, the
+    # first build at 2.5..10 W read 29% saturated; the floor liner glows too, the bottom alone hides under the
+    # column) and four lights in each slot's corners leak round the column (a centre one sat inside it, unlit)
     "glow": {"colour": (1.0, 0.42, 0.1), "rest": 0.4, "peak": 0.95},
-    "slot_light": {"energy": 22.0, "temperature": 1800.0, "depth": 0.18, "rest": 0.3},
+    "slot_light": {"energy": 22.0, "temperature": 1800.0, "depth": 0.18, "rest": 0.3, "at": "corners"},
     "lamps": [(-4.2, 1.32), (-1.8, -1.32), (0.6, 1.32), (3.0, -1.32)],   # (s, y) dome pendants between the rows
     "lamp": {"bottom": 3.3, "energy": 150.0, "kelvin": 4300.0, "sway": (0.035, 7), "drop": -0.5},
     "sconces": [-3.6, 0.0, 3.6], "sconce": {"z": 2.95, "energy": 35.0, "kelvin": 3000.0},
     "pipes": {"z": 3.45, "off": 0.17, "s": [-4.2, -2.8, -1.4, 0.0, 1.4, 2.8, 4.2]},   # modules end to end
-    "fill": [(-3.0, 70.0), (3.0, 70.0)],                              # (s, W): cold daylight from the roof, unseen
-    "dust": {"count": 1800, "z": (0.08, 1.1), "drift": 0.22},         # low, where the slots light it
+    # (s, W): cold daylight from the roof, unseen, in the gaps of the hanging row (at s = +-3 they sat inside a
+    # column: sceneqa light_buried), small enough to clear the capitals either side
+    "fill": [(-2.4, 70.0), (2.4, 70.0)], "fill_size": (0.6, 0.6),
     "haze": 0.008,
 }
 
@@ -979,7 +981,7 @@ def zone_pillar_tide(k, col, rnd):
                 collection=col)
     lt = dict(tz["slot_light"], gate=window(k), N=N, start=START)
     interiors.slotted_deck(room, [(s_, y_, sl, sl) for s_, y_, _, _ in floor_spots], surface="floor",
-                           name=f"zone{k}_floor", light=lt, **dict(deck, mat=floor))
+                           name=f"zone{k}_floor", light=lt, **dict(deck, mat=floor, pit_mat=furnace))
     interiors.slotted_deck(room, [(s_, y_, sl, sl) for s_, y_, _, _ in hang_spots], surface="ceiling",
                            name=f"zone{k}_ceiling", **dict(deck, mat=plate, glow_mat=liner))   # dark up there
     bm_ = tz["beams"]
@@ -1018,11 +1020,8 @@ def zone_pillar_tide(k, col, rnd):
         interiors.practical(lamp, energy=lp["energy"], temperature=lp["kelvin"], radius=0.08,
                             offset=(0.0, 0.0, lp["drop"]), N=N, start=START, seed=k * 29 + j, depth=0.04)
     for s_, e in tz["fill"]:
-        interiors.spill(room, s_, 0.0, room.height - 0.6, (s_, 0.0, 0.0), energy=e, size=(1.6, 3.0),
+        interiors.spill(room, s_, 0.0, room.height - 0.6, (s_, 0.0, 0.0), energy=e, size=tz["fill_size"],
                         colour=(0.8, 0.88, 1.0), collection=col, name=f"zone{k}_roof{s_:+.0f}")
-    du = tz["dust"]
-    interiors.dust_motes(room, N, count=du["count"], z0=du["z"][0], z1=du["z"][1], drift=du["drift"], start=START,
-                         seed=k, clear=(0.0, 1.6, 0.6), collection=col, name=f"zone{k}_dust")
     volumes.haze_mesh(room.air(collection=col), density=tz["haze"], color=(1.0, 0.92, 0.85), anisotropy=0.5)
 
 
