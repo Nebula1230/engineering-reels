@@ -274,14 +274,17 @@ def escher_mats():
     trim = mat_ph("escher_trim", *ez["trim"], bright=0.95)
     rail = mat_ph("escher_rail", *ez["rail"], tint=(0.32, 0.2, 0.12), tint_mix=0.45, bright=0.75)
     brass = lookdev.varied("escher_brass", (0.62, 0.43, 0.18), 0.3, var=0.2, scale=20.0, Metallic=1.0)
-    doors = {c: lookdev.varied(f"escher_door_{c}", rgb, 0.45, var=0.15, scale=8.0) for c, rgb in ez["doors"].items()}
-    return {"stone": stone, "trim": trim, "rail": rail, "brass": brass, "doors": doors}
+    doors = {c: lookdev.varied(f"escher_door_{c}", d["rgb"], 0.45, var=0.15, scale=8.0) for c, d in ez["doors"].items()}
+    skies = {c: lookdev.sky_portal(f"escher_sky_{c}", ph.hdri(d["sky"]), level=ez["beyond"]["level"],
+                                   clamp=ez["beyond"]["clamp"], yaw=d["yaw"]) for c, d in ez["doors"].items()}
+    return {"stone": stone, "trim": trim, "rail": rail, "brass": brass, "doors": doors, "skies": skies}
 
 
-def escher_set(name, steps, landing, rails, door, props, mats, col=None):
+def escher_set(name, steps, landing, rails, door, props, mats, col=None, phase=0.0):
     """One Escher set piece built at the origin with local Z its up, its middle on the pivot: a flight
     (worldkit.interiors.stair) and its landing, a free-standing door standing open on the landing's far end
-    (interiors.doorway, opening off the landing), scanned props on the landing (lanterns lit). Returns
+    (interiors.doorway, opening off the landing) onto a sky of its own that lights the landing, its leaf
+    stirring in the draught (`phase`), scanned props on the landing (lanterns lit). Returns
     (objects, lanterns, length, height)."""
     fl = ESCHER["flight"]
     st = interiors.stair(f"{name}_flight", steps=steps, rise=fl["rise"], going=fl["going"], width=fl["width"], landing=landing,
@@ -292,8 +295,12 @@ def escher_set(name, steps, landing, rails, door, props, mats, col=None):
     objs, lanterns, height = [st], [], top
     xl = (steps - 1) * fl["going"]
     if door:
+        by = ESCHER["beyond"]
         fr, _leaf = interiors.doorway(f"{name}_door", width=0.8, height=2.0, mat=mats["trim"],
-                                      leaf_mat=mats["doors"][door], metal=mats["brass"], collection=col)
+                                      leaf_mat=mats["doors"][door], metal=mats["brass"], beyond=mats["skies"][door],
+                                      beyond_light={"energy": by["light"], "subject": st.name, "sides": ("+",)},
+                                      sway=(by["sway"][0], by["sway"][1], phase),
+                                      N=N, start=START, collection=col)
         fr.location = (x0 + L - 0.12, 0.0, top + 0.012)
         fr.rotation_euler = (0.0, 0.0, math.pi / 2)                   # across the landing; the leaf opens off it
         objs.append(fr)
@@ -1031,7 +1038,14 @@ def zone_pillar_tide(k, col, rnd):
 ESCHER = {
     "stone": ("white_sandstone_blocks_02", 2.5), "trim": ("marble_01", 1.0), "rail": ("oak_veneer_01", 0.6),
     "flight": {"rise": 0.17, "going": 0.28, "width": 0.9},
-    "doors": {"teal": (0.1, 0.3, 0.32), "oxblood": (0.36, 0.07, 0.06), "ochre": (0.6, 0.4, 0.12)},
+    # each door opens onto a sky of its own (Poly Haven CC0 skies, seen through the frame in the set's own
+    # gravity: lookdev.sky_portal), which lights its landing; the leaves stir in a draught
+    "doors": {"teal": {"rgb": (0.1, 0.3, 0.32), "sky": "kloofendal_48d_partly_cloudy_puresky", "yaw": 0.0},
+              "oxblood": {"rgb": (0.36, 0.07, 0.06), "sky": "qwantani_sunset_puresky", "yaw": 2.2},
+              "ochre": {"rgb": (0.6, 0.4, 0.12), "sky": "qwantani_dawn_puresky", "yaw": -1.0},
+              "plum": {"rgb": (0.28, 0.1, 0.24), "sky": "belfast_sunset_puresky", "yaw": 1.0}},
+    # the sky lights the landing side only (on the leaf's side it burned the open leaf by its hinge, 27x)
+    "beyond": {"level": 0.85, "clamp": 2.5, "light": 30.0, "sway": (0.1, 16)},   # 16 stirs a loop: one every 4.4 s
     # (surface, s, u, yaw, steps, landing, rails, door, landing props (asset, scale), turn): u is y on the floor
     # and the ceiling, z on a wall; the pivot is the set's middle. A wall set stays within 1.4 m of its wall and
     # has no door or rails, a ceiling set hangs no lower than 2.3 m: the lens and the crane fly along y 0, z 1.6.
@@ -1042,11 +1056,16 @@ ESCHER = {
              ("+y", 0.0, 2.0, math.pi, 5, 0.7, "", None, [("wooden_lantern_01", 1.0)], 0.8),
              ("floor", 1.9, -1.44, math.pi, 7, 0.9, "both", "ochre", [("potted_plant_04", 1.4)], -0.15),
              ("-y", 3.8, 2.6, 0.0, 5, 0.7, "", None, [("wooden_lantern_01", 1.0)], 0.7),
-             ("ceiling", 3.3, -0.95, math.pi, 6, 0.9, "both", None, [("potted_plant_02", 0.5),
-                                                                     ("wooden_lantern_01", 1.0)], -0.3),
+             ("ceiling", 3.3, -0.95, math.pi, 6, 0.9, "both", "plum", [("potted_plant_02", 0.5),
+                                                                       ("wooden_lantern_01", 1.0)], -0.3),
              ("+y", 4.0, 3.3, math.pi / 2, 5, 0.7, "", None, [("potted_plant_02", 0.55)], -0.8)],
     "lock": {"lead": 2.0, "width": 24.0},                             # locked 2 m before the camera reaches a set
-    "sky": {"floor": (2.6, 70.0), "ceiling": (2.4, 60.0), "wall": (1.6, 40.0)},   # (height over the set, W)
+    # each set's own sun: (height over the set, W), small and warm, raking across its flight from the side
+    # `rake` m off its middle, the side away from the lens (hard shadows falling eight different ways), against
+    # the cool up-fills
+    "sky": {"floor": (2.6, 90.0), "ceiling": (2.4, 80.0), "wall": (1.6, 50.0)},
+    "sun": {"colour": (1.0, 0.84, 0.64), "size": 0.3, "rake": 1.3},
+    "sun_at": {5: (1.3, 0.0)},          # set -> its sun's (x, y) offset: raked up the wall it sat in set 6's flight
     "lantern": (16.0, 2300.0),
     # two pots watering each other: drops rise from the floor pot into the one hanging from the ceiling above it
     "drip": {"s": 0.0, "y": -1.8, "pot": ("potted_plant_02", 0.5), "count": 70, "laps": (5, 8), "light": 30.0},
@@ -1055,7 +1074,7 @@ ESCHER = {
     # over a floor set and pooled on it 2.1x, a wide up-light lit a wall set's lantern 2.2x: the ring's light check)
     "fill": [(-1.0, 0.6, 5.0, 55.0), (2.0, 0.6, 5.0, 55.0)],
     "fill_spread": 60.0,
-    "haze": 0.004,
+    "haze": 0.008,                                                    # the suns and doors read as beams
 }
 
 
@@ -1071,7 +1090,8 @@ def zone_escher_stairs(k, col, rnd):
     lk = ez["lock"]
     sky_c = (0.86, 0.9, 1.0)
     for j, (surf, s_, u, yaw, steps, landing, rails, door, props, turn) in enumerate(ez["sets"]):
-        objs, lanterns, L, height = escher_set(f"zone{k}_set{j}", steps, landing, rails, door, props, mats, col)
+        objs, lanterns, L, height = escher_set(f"zone{k}_set{j}", steps, landing, rails, door, props, mats, col,
+                                               phase=1.7 * j)
         gate = window_at(k, s_ - lk["lead"], lk["width"], 2)
         interiors.on_surface(room, objs, surf, s_, u, yaw=yaw, turn=turn, gate=gate, N=N, start=START,
                              collection=col, name=f"zone{k}_set{j}")
@@ -1081,10 +1101,15 @@ def zone_escher_stairs(k, col, rnd):
                                 depth=0.12)
         hz, e = ez["sky"]["wall" if surf in ("-y", "+y") else surf]   # its own sky, over it along its own up
         m = room.surface_matrix(surf, s_, u, 0.0)
-        p_light = room.local(m @ Vector((0.0, 0.0, hz)))
+        sun = ez["sun"]                                                # raking from the side away from the lens
+        if j in ez["sun_at"]:
+            p_light = room.local(m @ Vector((*ez["sun_at"][j], hz)))
+        else:
+            p_light = max((room.local(m @ Vector((0.0, r_, hz))) for r_ in (sun["rake"], -sun["rake"])),
+                          key=lambda q: math.hypot(q[1], q[2] - 1.6))
         p_to = room.local(m @ Vector((0.0, 0.0, 0.0)))
-        interiors.spill(room, *p_light, tuple(p_to), energy=e, size=(1.4, 1.4), colour=sky_c, collection=col,
-                        name=f"zone{k}_sky{j}")
+        interiors.spill(room, *p_light, tuple(p_to), energy=e, size=(sun["size"], sun["size"]), colour=sun["colour"],
+                        collection=col, name=f"zone{k}_sky{j}")
     # two pots watering each other: one on the floor, one hanging upside down from the ceiling above it
     dr = ez["drip"]
     pot_a, sc_ = dr["pot"]
