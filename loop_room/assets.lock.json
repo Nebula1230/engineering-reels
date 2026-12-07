@@ -41,6 +41,12 @@
   "qa": "ok",
   "ref": "model/zone1_upward_rain@8"
  },
+ "zone3_shatter_hall": {
+  "approved": "2026-12-07 10:20",
+  "note": "",
+  "qa": "ok",
+  "ref": "model/zone3_shatter_hall@10"
+ },
  "zone6_neon_halo": {
   "approved": "2026-12-06 16:59",
   "note": "",
