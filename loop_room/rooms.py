@@ -14,7 +14,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
-from worldkit import interiors, lookdev, loops, neon, paper, prims, volumes, water
+from worldkit import interiors, life, lookdev, loops, neon, paper, prims, vessels, volumes, water
 from worldkit import polyhaven as ph
 
 N, START = 1680, 0
@@ -1356,75 +1356,172 @@ def zone_dust_cathedral(k, col, rnd):
 # objects a prop may stand on (a name part); keep_out: corridor boxes ((s0, s1), (y0, y1), (z0, z1)) left clear;
 # lane: (half width, z0, z1) kept clear along the camera's path: by default the walkway itself (a vase or a candle
 # in the middle of the aisle, under the lens, read as dropped there); the pump hall keeps low crates in its aisle.
+# the hall's own painted ware (worldkit.vessels): Geometric-period bands (heights as fractions of the vessel)
+VESSELS = {
+    "amphora_dipylon": {"shape": "neck_amphora", "height": 0.72, "seed": 1, "bands": [
+        {"z": (0.035, 0.12), "pattern": "rays"}, {"z": (0.13, 0.16), "pattern": "lines", "n": 2},
+        {"z": (0.2, 0.29), "pattern": "zigzag"}, {"z": (0.31, 0.34), "pattern": "lines", "n": 3},
+        {"z": (0.4, 0.55), "pattern": "meander"}, {"z": (0.57, 0.6), "pattern": "lines", "n": 3},
+        {"z": (0.63, 0.72), "pattern": "lattice"}, {"z": (0.8, 0.91), "pattern": "meander"},
+        {"z": (0.95, 1.0), "pattern": "solid"}]},
+    "krater_waves": {"shape": "bell_krater", "height": 0.5, "seed": 2, "bands": [
+        {"z": (0.0, 0.16), "pattern": "solid"}, {"z": (0.18, 0.3), "pattern": "tongues"},
+        {"z": (0.32, 0.62), "pattern": "solid"}, {"z": (0.66, 0.84), "pattern": "wave"},
+        {"z": (0.88, 1.0), "pattern": "solid"}]},
+    "lekythos_white": {"shape": "lekythos", "height": 0.42, "seed": 3, "clay": (0.86, 0.8, 0.68), "bands": [
+        {"z": (0.0, 0.3), "pattern": "solid"}, {"z": (0.34, 0.37), "pattern": "lines", "n": 2},
+        {"z": (0.52, 0.6), "pattern": "meander"}, {"z": (0.6, 0.66), "pattern": "tongues"},
+        {"z": (0.68, 1.0), "pattern": "solid"}]},
+    "hydria_dots": {"shape": "hydria", "height": 0.55, "seed": 4, "bands": [
+        {"z": (0.0, 0.3), "pattern": "solid"}, {"z": (0.32, 0.42), "pattern": "rays"},
+        {"z": (0.46, 0.53), "pattern": "dots"}, {"z": (0.58, 0.66), "pattern": "checker"},
+        {"z": (0.68, 0.77), "pattern": "tongues"}, {"z": (0.8, 1.0), "pattern": "solid"}]},
+}
+
+
+def make_vessel(key, name, col=None):
+    """One of the VESSELS, built (worldkit.vessels) into `col`."""
+    v = dict(VESSELS[key])
+    ob = vessels.vessel(name, collection=col, **v)
+    return ob
+
+
 CLUTTER_LANE = (0.5, 0.0, 2.8)
 _POT = {"asset": "potted_plant_02", "scale": (0.75, 0.9), "max": 1}
 _RUST_CAN = {"asset": "metal_trash_can", "parts": ["metal_trash_can_rust", "metal_trash_can_rust_handle_left",
                                                    "metal_trash_can_rust_handle_right"], "where": "wall", "max": 1}
+# a rat (a 15 cm scan: a real one's size) dashing along a wall and back, pausing at the ends (life.scurry)
+_RAT = {"asset": "street_rat", "scale": (2.0, 2.4), "max": 3, "life": {"kind": "scurry", "run": 1.4, "laps": 5}}
+_BROOM = {"asset": "plastic_broom", "where": "wall", "max": 1, "max_polys": 4000}    # the scan: 53k triangles
+_ROCKER = {"asset": "Rockingchair_01", "max": 1, "life": {"kind": "rock", "amp": 0.08, "laps": 11}}
+_PICTURES = [{"asset": "hanging_picture_frame_01", "where": "hang", "at": (1.3, 2.2), "front": "+y", "max": 1},
+             {"asset": "hanging_picture_frame_02", "where": "hang", "at": (1.4, 2.4), "front": "+y", "max": 1},
+             {"asset": "hanging_picture_frame_03", "where": "hang", "at": (1.3, 2.3), "max": 1}]
 _ESCHER_KIT = [{"asset": "potted_plant_04", "scale": (1.5, 2.0)}, {"asset": "planter_pot_clay"},
+               {"asset": "potted_plant_01", "scale": (0.7, 0.85), "max": 1},
                {"asset": "wicker_basket_01"}, {"asset": "wicker_basket_02"}, {"asset": "ceramic_vase_01"},
                {"asset": "ceramic_vase_04"}, {"asset": "wooden_lantern_01", "max": 1},
-               {"asset": "Ottoman_01", "max": 1}, {"asset": "Rockingchair_01", "max": 1}]
+               {"asset": "Ottoman_01", "max": 1}, dict(_ROCKER), {"asset": "side_table_01", "max": 1},
+               {"asset": "painted_wooden_chair_01", "max": 1}, {"asset": "throw_pillows_01", "max": 1},
+               {"asset": "alarm_clock_01", "rise": 0.6, "max": 1}, {"make": "book_pile_small", "rise": 0.6, "max": 1}]
 CLUTTER = {
-    # reading-room leftovers: piles of books, a footstool, vases, a candelabra; small things on the table
-    0: {"surfaces": [("floor", 12, [
-        {"make": "book_pile", "weight": 4}, {"asset": "Ottoman_01", "max": 1},
+    # a reading room in use (its books fly out of the shelves: the floor before them is their path, so no armchair
+    # fits there): piles of books, a side table with tea steaming, spectacles, a magnifier, a chess game, clocks,
+    # vases and a candelabra
+    0: {"surfaces": [("floor", 20, [
+        {"make": "book_pile", "weight": 4}, {"asset": "side_table_01", "where": "wall", "slide": 0.9, "max": 2},
+        {"asset": "tea_set_01", "scale": 0.45, "rise": 0.7, "max": 1, "steam": {"height": 0.45, "width": 0.18}},
+        {"asset": "chess_set", "scale": 0.8, "rise": 0.7, "max": 1},
+        {"asset": "magnifying_glass_01", "rise": 0.7, "max": 1}, {"asset": "round_spectacles", "rise": 0.7, "max": 1},
+        {"asset": "mantel_clock_01", "rise": 0.7, "max": 1}, {"asset": "alarm_clock_01", "rise": 0.7, "max": 1},
         {"asset": "antique_ceramic_vase_01", "max": 1}, {"asset": "brass_vase_01", "scale": (0.8, 1.0), "max": 1},
-        {"asset": "brass_candleholders", "parts": ["brass_candleholder_03"], "max": 1}, _POT,
+        {"asset": "brass_vase_02", "max": 1},
+        {"asset": "brass_candleholders", "parts": ["brass_candleholder_03"], "max": 1},
         {"asset": "wicker_basket_02", "max": 1}, {"asset": "ceramic_vase_04", "rise": 0.7, "max": 1},
-        {"make": "book_pile_small", "rise": 0.7, "max": 2}])]},
-    # the alley's rubbish: bags, crates, a tyre, a bucket, boots left out, rats
-    1: {"surfaces": [("floor", 12, [
-        {"asset": "trashbag", "weight": 2}, {"asset": "wooden_crate_02", "parts": ["wooden_crate_02_crate",
-                                                                                   "wooden_crate_02_lid"],
-                                             "where": "wall", "max": 1},
+        {"make": "book_pile_small", "rise": 0.7, "max": 4}])]},
+    # the alley's life and rubbish: rats running, bags, boxes, barrels, a hydrant, a payphone, brooms, cans
+    1: {"surfaces": [("floor", 28, [
+        {"asset": "trashbag", "weight": 3}, {"asset": "cardboard_box_01", "weight": 2},
+        {"asset": "wooden_crate_02", "parts": ["wooden_crate_02_crate", "wooden_crate_02_lid"], "where": "wall",
+         "max": 1}, {"asset": "wooden_crate_01", "where": "wall", "max": 1},
         {"asset": "plastic_crate_02", "where": "wall"}, {"asset": "plastic_crate_01", "rise": 0.5},
-        {"asset": "old_tyre", "where": "wall", "max": 1}, {"asset": "wooden_bucket_01"}, _RUST_CAN,
-        {"asset": "street_rat", "max": 2}, {"asset": "concrete_road_barrier", "where": "wall", "max": 1},
-        {"asset": "rubber_boots", "parts": ["rubber_boots_l", "rubber_boots_r"], "max": 1}])]},
-    # the crypt's offerings on the quays and their steps (never on the water): candles, urns, ferns, roots
-    2: {"support": "quay", "surfaces": [("floor", 12, [
-        {"asset": "wooden_candlestick", "rise": 0.75, "weight": 3, "max": 4, "lit": True},
-        {"asset": "brass_vase_01", "rise": 0.75, "scale": (0.6, 0.8)},
+        {"asset": "plastic_crate_03", "rise": 0.5, "max": 1}, {"asset": "Barrel_01", "where": "wall", "max": 1},
+        {"asset": "old_tyre", "where": "wall", "max": 1}, {"asset": "rusted_wheel_rim_01", "where": "wall", "max": 1},
+        {"asset": "wooden_bucket_01"}, _RUST_CAN, dict(_RAT), {"asset": "concrete_road_barrier", "where": "wall",
+                                                             "max": 1},
+        {"asset": "rubber_boots", "parts": ["rubber_boots_l", "rubber_boots_r"], "max": 1},
+        {"asset": "spray_paint_bottles_02", "rise": 0.6, "max": 1}, {"asset": "can_rusted", "max": 2},
+        {"asset": "wooden_broom", "where": "wall", "max": 1}, _BROOM,
+        {"asset": "fire_hydrant", "where": "wall", "max": 1},
+        {"asset": "korean_public_payphone_01", "where": "hang", "at": (1.0, 1.2), "max": 1},
+        {"asset": "utility_box_01", "where": "hang", "at": (1.2, 1.8), "max": 1},
+        {"asset": "fire_alarm", "where": "hang", "at": (1.6, 2.0), "max": 1}])]},
+    # the crypt's offerings on the quays and their steps (never on the water): candles, urns, shells, ferns, roots
+    2: {"support": "quay", "surfaces": [("floor", 18, [
+        {"asset": "wooden_candlestick", "rise": 0.75, "weight": 3, "max": 6, "lit": True},
+        {"asset": "brass_vase_01", "rise": 0.75, "scale": (0.6, 0.8)}, {"asset": "brass_vase_03", "rise": 0.75},
         {"asset": "antique_ceramic_vase_01", "rise": 0.75, "max": 1}, {"asset": "ceramic_vase_03", "rise": 0.75},
+        {"asset": "ceramic_vase_02", "rise": 0.75, "max": 1}, {"asset": "lambis_shell", "rise": 0.75, "scale": 1.5},
+        {"asset": "brass_goblets", "rise": 0.75, "scale": 0.6, "max": 1},
         {"asset": "fern_02", "parts": ["fern_02_c"], "rise": 0.75, "scale": 0.7, "max": 1},
         {"asset": "root_cluster_02", "parts": ["root_cluster_02_d"], "rise": 0.75, "max": 1},
         {"asset": "namaqualand_stones_01", "parts": ["namaqualand_stones_01_b", "namaqualand_stones_01_c",
                                                      "namaqualand_stones_01_e"], "rise": 0.75},
         {"asset": "planter_pot_clay", "rise": 0.75, "max": 1}])]},
-    # more of the collection along the walls (out of the burst): vases and a bust on plinths, the cleaner's
-    # bucket and sign, one more camera
-    3: {"keep_out": [((-1.9, 3.9), (-1.35, 1.35), (0.0, 3.8))], "surfaces": [("floor", 7, [
-        {"make": "plinth:ceramic_vase_01", "where": "wall", "off": 0.08},
-        {"make": "plinth:ceramic_vase_04", "where": "wall", "off": 0.08},
-        {"make": "plinth:ceramic_vase_03", "where": "wall", "off": 0.08, "max": 1},
+    # more of the collection along the walls (out of the burst): bronzes, vases and a bust on plinths, easels,
+    # pictures, a bench, the cleaner's bucket, broom and sign, a camera panning
+    3: {"keep_out": [((-1.9, 3.9), (-1.35, 1.35), (0.0, 3.8))], "surfaces": [("floor", 15, [
+        {"make": "plinth:vessel:amphora_dipylon", "where": "wall", "off": 0.08, "max": 1, "weight": 3},
+        {"make": "plinth:vessel:krater_waves", "where": "wall", "off": 0.08, "max": 1, "weight": 3},
+        {"make": "plinth:vessel:lekythos_white", "where": "wall", "off": 0.08, "max": 1, "weight": 3},
+        {"make": "plinth:vessel:hydria_dots", "where": "wall", "off": 0.08, "max": 1, "weight": 3},
         {"make": "plinth:marble_bust_01", "where": "wall", "off": 0.08, "max": 1},
+        {"make": "plinth:bronze_shark_statue", "where": "wall", "off": 0.08, "max": 1},
+        {"make": "plinth:bronze_ray_statue", "where": "wall", "off": 0.08, "max": 1},
+        {"make": "plinth:horse_statue_01", "where": "wall", "off": 0.08, "max": 1},
+        {"make": "plinth:brass_vase_02", "where": "wall", "off": 0.08, "max": 1},
+        {"asset": "painted_wooden_bench", "where": "wall", "max": 1},
         {"asset": "WetFloorSign_01", "max": 1}, {"asset": "wooden_bucket_01", "max": 1},
+        _BROOM,
+        {"asset": "fire_alarm", "where": "hang", "at": (1.5, 1.8), "max": 1},
         {"asset": "security_camera_02", "parts": ["security_camera_02", "security_camera_02_mount"],
-         "where": "hang", "at": (3.3, 3.9), "max": 1}])]},
-    # the pump hall's kit: control boxes and a camera on the walls, crates and buckets in the aisle, a cart
-    4: {"lane": (0.8, 0.5, 2.8), "surfaces": [("floor", 9, [
+         "where": "hang", "at": (3.3, 3.9), "max": 1, "life": {"kind": "rock", "axis": "z", "at": "top",
+                                                                "amp": 0.6, "laps": 4}}] + _PICTURES)]},
+    # the pump hall's kit: control boxes and a camera on the walls, crates, barrels, gas, tools, a hand truck, rats
+    4: {"lane": (0.8, 0.5, 2.8), "surfaces": [("floor", 20, [
         {"asset": "power_box_01", "where": "hang", "at": (1.3, 2.1), "weight": 2},
         {"asset": "security_camera_02", "parts": ["security_camera_02", "security_camera_02_mount"],
-         "where": "hang", "at": (3.7, 4.2), "max": 1},
-        {"asset": "plastic_crate_01", "weight": 2}, {"asset": "wooden_bucket_01"},
+         "where": "hang", "at": (3.7, 4.2), "max": 1, "life": {"kind": "rock", "axis": "z", "at": "top",
+                                                                "amp": 0.5, "laps": 3}},
+        {"asset": "plastic_crate_01", "weight": 2}, {"asset": "plastic_crate_03", "max": 1},
+        {"asset": "wooden_bucket_01"}, {"asset": "Barrel_01", "where": "wall", "max": 1},
+        {"asset": "barrel_03", "where": "wall", "max": 1}, {"asset": "metal_tool_chest", "where": "wall", "max": 1},
+        {"asset": "metal_toolbox", "rise": 0.7, "max": 1}, {"asset": "hand_truck", "where": "wall", "max": 1},
+        {"asset": "propane_tank", "where": "wall", "max": 1}, {"asset": "small_lpg_tank", "max": 1},
+        {"asset": "metal_jerrycan", "max": 1}, {"asset": "oil_tin", "rise": 0.7, "max": 1},
+        {"asset": "cement_bag", "max": 1}, {"asset": "cardboard_box_01", "max": 2},
         {"asset": "korean_fire_extinguisher_01", "where": "wall", "max": 1}, {"asset": "tool_cart", "max": 1},
-        {"asset": "wooden_barrels_01", "parts": ["wooden_barrels_01_barrel01"], "max": 1}])]},
-    # a home where every surface is a floor: pots, baskets, a stool and a rocking chair on all of them
-    5: {"surfaces": [("floor", 4, _ESCHER_KIT), ("ceiling", 4, _ESCHER_KIT), ("-y", 2, _ESCHER_KIT),
-                     ("+y", 2, _ESCHER_KIT)]},
-    # the service tunnel's mess: crates, bags, a bin, rats, a barrier, a tyre
-    6: {"surfaces": [("floor", 10, [
-        {"asset": "plastic_crate_01"}, {"asset": "plastic_crate_02", "where": "wall"}, {"asset": "trashbag"},
-        _RUST_CAN, {"asset": "street_rat", "max": 2}, {"asset": "concrete_road_barrier", "where": "wall", "max": 1},
-        {"asset": "old_tyre", "where": "wall", "max": 1}])]},
-    # the nave: hymn books on the pews, candles, baskets for the offering, a candelabra, flowers
-    7: {"surfaces": [("floor", 12, [
+        {"asset": "wooden_barrels_01", "parts": ["wooden_barrels_01_barrel01"], "max": 1},
+        dict(_RAT, max=2), {"asset": "fire_alarm", "where": "hang", "at": (1.5, 1.9), "max": 1}])]},
+    # a home where every surface is a floor: pots, baskets, chairs, a table, a rocking chair rocking, on all of them
+    5: {"surfaces": [("floor", 8, _ESCHER_KIT), ("ceiling", 7, _ESCHER_KIT), ("-y", 4, _ESCHER_KIT),
+                     ("+y", 4, _ESCHER_KIT)]},
+    # the service tunnel's life and mess: rats, crates, bags, boxes, a barrel, a boombox, a chair, a payphone
+    6: {"surfaces": [("floor", 22, [
+        {"asset": "plastic_crate_01"}, {"asset": "plastic_crate_02", "where": "wall"}, {"asset": "trashbag", "weight": 2},
+        {"asset": "cardboard_box_01", "weight": 2}, {"asset": "Barrel_01", "where": "wall", "max": 1}, _RUST_CAN,
+        dict(_RAT), {"asset": "concrete_road_barrier", "where": "wall", "max": 1},
+        {"asset": "old_tyre", "where": "wall", "max": 1}, {"asset": "boombox", "scale": 0.7, "max": 1},
+        {"asset": "plastic_monobloc_chair_01", "where": "wall", "max": 1},
+        {"asset": "spray_paint_bottles_02", "max": 1}, {"asset": "can_rusted", "max": 2},
+        {"asset": "korean_public_payphone_01", "where": "hang", "at": (1.0, 1.2), "max": 1},
+        {"asset": "utility_box_02", "where": "hang", "at": (1.1, 1.6), "max": 1},
+        {"asset": "fire_alarm", "where": "hang", "at": (1.6, 2.0), "max": 1}])]},
+    # the nave in use: hymn books on the pews, candles lit, offering baskets, goblets, flowers, chairs, a lantern
+    7: {"surfaces": [("floor", 24, [
         {"make": "book_pile_small", "rise": 0.6, "weight": 3},
-        {"asset": "wooden_candlestick", "rise": 0.6, "max": 3, "lit": True},
+        {"asset": "wooden_candlestick", "rise": 0.6, "max": 5, "lit": True},
         {"asset": "wicker_basket_01", "rise": 0.6}, {"asset": "brass_candleholders",
-                                                       "parts": ["brass_candleholder_03"], "max": 2},
-        {"asset": "brass_vase_01", "max": 1}, {"asset": "antique_ceramic_vase_01", "max": 1},
-        {"asset": "wooden_bucket_01", "max": 1}, _POT])]},
+                                                       "parts": ["brass_candleholder_03"], "max": 3},
+        {"asset": "brass_goblets", "scale": 0.6, "rise": 0.6, "max": 1},
+        {"asset": "brass_vase_01", "max": 1}, {"asset": "brass_vase_02", "max": 1},
+        {"asset": "antique_ceramic_vase_01", "max": 1}, {"asset": "wooden_bucket_01", "max": 1}, _POT,
+        {"asset": "potted_plant_01", "scale": (0.75, 0.9), "max": 1},
+        {"asset": "painted_wooden_chair_01", "where": "wall", "max": 2},
+        {"asset": "wooden_stool_01", "where": "wall", "max": 1},
+        {"asset": "Lantern_01", "max": 2, "lit": True}, _BROOM])]},
+}
+# what lives in the air: moths or flies round the lamps (objects named <prefix> or <prefix><n>: round the bulb, its
+# interiors.practical light, `core` m out: the shade's size; a lamp without one: round its bounds), fireflies over
+# the water ((s, y, z) centre, (along, across, up) radius, count), steam rising ((s, y, z), height, width)
+LIFE = {
+    0: {"swarms": [("zone0_chandelier", "moth", 6, 0.4)]},
+    1: {"swarms": [("street_lamp", "moth", 8, 0.3), ("wall_lamp", "moth", 5, 0.3)],
+        "steam": [((1.0, 0.0, 0.02), 1.5, 0.7)]},
+    2: {"fireflies": [((0.0, 0.0, 1.1), (5.0, 1.4, 0.45), 36)]},
+    4: {"swarms": [("zone4_pendant", "moth", 5, 0.3)]},
+    6: {"swarms": [("zone6_fluo", "fly", 5, None)], "steam": [((-3.0, 0.0, 0.0), 2.2, 0.9)]},
+    7: {"swarms": [("zone7_chandelier", "moth", 7, 0.45)]},
 }
 
 
@@ -1437,7 +1534,8 @@ def zone_frames(k, n=15):
 def dress_clutter(k, col, makes=None):
     """Zone k's themed clutter (CLUTTER[k]): random, seeded, set down where each piece fits, clear of what moves
     through the zone (sampled over its frames) and of the lens lane. makes: {name: callable(name) -> object} for
-    the kit's "make" entries ("plinth:<asset>" is built here); "lit" props get a candle flame."""
+    the kit's "make" entries ("plinth:<asset>" is built here); "lit" props get a candle flame, "steam" ones a
+    wisp rising from their top (life.steam); "life" ones move in the loop (life, through clutter.scatter)."""
     from worldkit import clutter
     cz = CLUTTER[k]
     room = seg(k)
@@ -1455,13 +1553,41 @@ def dress_clutter(k, col, makes=None):
         kit = [dict(e, make=make_of(e["make"]), name=e["make"].replace(":", "_")) if "make" in e else e for e in kit]
         out += clutter.scatter(room, kit, count, seed=1000 * k + 17 * j, surface=surface, frames=zone_frames(k),
                                keep_out=cz.get("keep_out", ()), support=support, lane=cz.get("lane", CLUTTER_LANE),
-                               collection=col,
-                               prefix=f"zone{k}_clutter_{surface}")
-    lit = {e.get("asset") for _s, _c, kit in cz["surfaces"] for e in kit if e.get("lit")}
+                               collection=col, N=N, start=START, prefix=f"zone{k}_clutter_{surface}")
+    entries = [e for _s, _c, kit in cz["surfaces"] for e in kit]
+    lit = {e.get("asset") for e in entries if e.get("lit")}
     for j, ob in enumerate(o for o in out if o["wk_clutter"] in lit):
         interiors.candle(ob, energy=4.0, N=N, start=START, seed=k * 37 + j, collection=col,
                          name=f"zone{k}_clutter_candle{j}")
+    steams = {e["asset"]: e["steam"] for e in entries if e.get("steam")}
+    for j, ob in enumerate(o for o in out if o["wk_clutter"] in steams):
+        st = steams[ob["wk_clutter"]]
+        life.steam(interiors.top_of(ob), N, height=st["height"], width=st["width"], start=START, collection=col,
+                   name=f"zone{k}_clutter_steam{j}")
     return out
+
+
+def dress_life(k, col):
+    """Zone k's life in the air (LIFE[k]): swarms round its lamps, fireflies, steam."""
+    import re
+    lz = LIFE.get(k, {})
+    room = seg(k)
+    for j, (prefix, kind, n, core) in enumerate(lz.get("swarms", ())):
+        pat = re.compile(rf"^{re.escape(prefix)}\d*$")
+        lamps = sorted((o for o in col.all_objects if pat.match(o.name)), key=lambda o: o.name)
+        if not lamps:
+            raise KeyError(f"dress_life zone{k}: no lamp named {prefix}[n] for the {kind}s")
+        for i, lamp in enumerate(lamps):
+            bulb = next((c for c in lamp.children_recursive if c.type == "LIGHT"), None)
+            life.swarm(bulb or lamp, N, n=n, kind=kind, core=core, start=START, seed=k * 101 + j * 11 + i,
+                       collection=col, name=f"zone{k}_{kind}{j}_{i}")
+    for j, ((s_, y_, z_), rad, n) in enumerate(lz.get("fireflies", ())):
+        p, yaw = room.frame(s_, y_, z_)
+        life.swarm(p, N, n=n, kind="firefly", radius=rad, yaw=yaw, start=START, seed=k * 103 + j, collection=col,
+                   name=f"zone{k}_fireflies{j}")
+    for j, ((s_, y_, z_), height, width) in enumerate(lz.get("steam", ())):
+        life.steam(room.frame(s_, y_, z_)[0], N, height=height, width=width, start=START, collection=col,
+                   name=f"zone{k}_steam{j}")
 
 
 def _makes(k, col, rnd):
@@ -1473,17 +1599,26 @@ def _makes(k, col, rnd):
             "book_pile_small": lambda n: interiors.book_pile(n, v, rnd.randint(2, 4), rnd, collection=col)}
 
 
-def plinth_with(name, asset, col, size=(0.42, 0.42, 1.0)):
-    """A museum plinth (prims.pedestal, the hall's marble and brass) with a scanned piece on it, as one prop."""
+def plinth_with(name, asset, col, size=(0.42, 0.42, 1.0), margin=0.08):
+    """A museum plinth (prims.pedestal, the hall's marble and brass) with a scanned piece on it, as one prop: the
+    plinth at least `size`, wider where the piece is (its footprint + `margin` each side: a shark or a ray never
+    hangs over its edge)."""
+    if asset.startswith("vessel:"):                         # the hall's own ware (VESSELS)
+        ob = make_vessel(asset.split(":", 1)[1], f"{name}_piece", col)
+    else:
+        ob = ph.place(asset, collection=col, name=f"{name}_piece")
     w, d, h = size
+    lo = hi = None
+    if ob is not None:
+        lo, hi = life.bounds(ob)                             # its own space: centred on the top, standing on it
+        w, d = max(w, hi.x - lo.x + 2 * margin), max(d, hi.y - lo.y + 2 * margin)
     pe = prims.pedestal(name, w, d, h, mat=bpy.data.materials.get("hall_dado"),
                         trim=bpy.data.materials.get("hall_trim"), plaque=bpy.data.materials.get("hall_brass"),
                         collection=col)
-    ob = ph.place(asset, collection=col, name=f"{name}_piece")
     if ob is not None:
         ob.parent = pe
         ob.matrix_parent_inverse = Matrix()
-        ob.location = (0.0, 0.0, h)
+        ob.location = (-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, h - lo.z)
     return pe
 
 
@@ -1497,6 +1632,7 @@ def zone(k, seed=0, review=True):
     BUILDERS[k](k, col, random.Random(1000 * k + seed))
     portal(k, col, mat_ph("portal_stone", "large_sandstone_blocks", 1.5, bright=0.85), trim=mat_marble())
     dress_clutter(k, col, makes=_makes(k, col, random.Random(9000 + k)))
+    dress_life(k, col)
     if review:                                               # built alone for the asset review
         interiors.review_cameras(seg(k), collection=col)  # entry, centre, exit looking back
         ve = VISTA_ENERGY.get(k, 90.0)

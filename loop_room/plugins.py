@@ -73,6 +73,12 @@ def bust(ctx):
     return _rooms().bust()
 
 
+@register("loop_room.vessel", doc="One of the shatter hall's painted vessels (rooms.VESSELS, worldkit.vessels).",
+          params={"name": P("str", "amphora_dipylon")}, licence="procedural (worldkit)")
+def vessel(ctx, name):
+    return _rooms().make_vessel(name, name)
+
+
 @register("loop_room.zone", doc="One zone of the ring corridor at its place (shell, lights, content, portal, review "
           "cameras inside).", params={"k": P("int", 0, range=(0, 7))}, licence=LIC, cost="cpu-heavy")
 def zone(ctx, k):
