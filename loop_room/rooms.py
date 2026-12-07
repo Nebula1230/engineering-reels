@@ -821,8 +821,9 @@ def zone_moon_pool(k, col, rnd):
 
 
 HALL = {
-    "statue": {"s": 1.0, "plinth": (1.75, 1.75, 0.42), "face": "-s", "front": "+y", "pieces": 90, "voxel": 0.025},
-    # (the scan's face, book and sword are on its local +y: they meet the camera coming from -s)
+    "statue": {"s": 1.0, "plinth": (1.75, 1.75, 0.42), "face": "-s", "front": "-y", "pieces": 90, "voxel": 0.025},
+    # (the scan's face, book and sword are on its local -y: they meet the camera coming from -s; "+y" turned them
+    # toward the exit, the second hall review 2026-12-07)
     # the burst: whole as the camera enters, cracks glowing from ~5 m, apart (a tunnel of fragments) as the camera
     # flies through the statue, whole again behind it; widths in degrees of loop phase (1 deg = 0.27 m of travel)
     "burst": {"lead": 0.4, "width": 15.0, "crack_width": 24.0, "distance": (0.8, 1.8), "lift": 0.25, "spin": 2.0,
